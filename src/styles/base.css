@@ -1,0 +1,105 @@
+/* Global base: document defaults, focus, motion, utilities and the pm-shell layout geometry.
+   Every value comes from tokens.css. */
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-canvas);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+iconify-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+[hidden]:not([hidden="until-found"]),
+dialog:not([open]) {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Eyebrow / table-header label: mono, uppercase, tracked. */
+.label-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* ---- Layout geometry (shared by every page inside the pm-shell) ---- */
+.layout-container {
+  width: 100%;
+  max-width: var(--container-page);
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--space-6);
+  container: page / inline-size;
+}
+
+.layout-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.layout-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.layout-stack > *,
+.layout-cluster > * {
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .layout-container {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
