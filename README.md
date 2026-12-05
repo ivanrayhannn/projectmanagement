@@ -21,6 +21,10 @@ npm run build      # production build to dist/
 npm run preview    # serve the build at http://localhost:4173
 ```
 
+**Live demo:** https://ivanrayhannn.github.io/projectmanagement/ — built and deployed by
+`.github/workflows/deploy-pages.yml` on every push to the working branch (GitHub Pages, source
+"GitHub Actions").
+
 ## Pages
 
 | Route | Page | Source |
