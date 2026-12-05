@@ -9,7 +9,7 @@ export default function App() {
   const Page = page.component
 
   useEffect(() => {
-    document.title = `${page.title} · Axis Delivery`
+    document.title = `${page.title} · DX Hub`
   }, [page])
 
   return (

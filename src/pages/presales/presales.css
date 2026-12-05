@@ -1,0 +1,100 @@
+/* Presales pipeline board. Prefix: ps- */
+.ps-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.ps-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-glass);
+}
+
+.ps-column__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ps-column__count {
+  color: var(--color-text-faint);
+}
+
+.ps-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.ps-card__top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ps-card__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-body-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.ps-card__client {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-muted);
+}
+
+.ps-card__facts {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.ps-card__facts dt {
+  font-size: var(--text-label-sm);
+  color: var(--color-text-faint);
+}
+
+.ps-card__facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-body-sm);
+  color: var(--color-text);
+}
+
+.ps-card__project {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
+.ps-card__owner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline) solid var(--color-border);
+  font-size: var(--text-body-sm);
+  color: var(--color-text-faint);
+}
+
+.ps-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}

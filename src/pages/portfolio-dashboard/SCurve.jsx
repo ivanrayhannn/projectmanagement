@@ -79,8 +79,8 @@ export default function SCurve({ values, plan }) {
 
       <details className="pf-scurve__data">
         <summary>View chart data</summary>
-        <div className="pf-scroll">
-          <table className="pf-data-table">
+        <div className="table-scroll">
+          <table className="chart-data-table">
             <caption>Cumulative percent complete by week</caption>
             <thead>
               <tr>

@@ -2,13 +2,16 @@ import Icon from '../../components/ui/Icon.jsx'
 import StatusPill from '../../components/ui/StatusPill.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
+import Segmented from '../../components/ui/Segmented.jsx'
 import { STATUS } from '../../data/status.js'
+import { PROJECT_CATEGORIES } from '../../data/portfolio.js'
+import { formatDate } from '../../lib/dates.js'
 
 function SortHeader({ label, sortKey, sort, onSort, className }) {
   const state = sort.key === sortKey ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'
   return (
     <th scope="col" className={['label-mono', className].filter(Boolean).join(' ')} aria-sort={state}>
-      <button type="button" className="pf-sort" onClick={() => onSort(sortKey)}>
+      <button type="button" className="sort-btn" onClick={() => onSort(sortKey)}>
         {label}
         <Icon name="arrow-up-down" />
       </button>
@@ -26,22 +29,19 @@ function overdueTone(overdue) {
  * Sortable portfolio table. Clicking a row (or the project name) selects it and drives
  * the detail column. PIC and Overdue hide between 1180px and 1359px.
  */
-export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort }) {
+export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort, category, onCategory, categoryOptions }) {
   return (
     <section className="card pf-projects" data-node-id="dashboard.projects">
-      <div className="pf-panel-head">
-        <div className="pf-panel-head__text">
+      <div className="panel-head">
+        <div className="panel-head__text">
           <h2 className="card-title">Projects</h2>
-          <span className="pf-hint">Select a row to load its S-curve and actions</span>
+          <span className="hint">Select a row to load its S-curve and actions</span>
         </div>
-        <span className="meta-chip">
-          <Icon name="filter" />
-          All owners
-        </span>
+        <Segmented label="Project category" options={categoryOptions} value={category} onChange={onCategory} />
       </div>
 
-      <div className="pf-scroll">
-        <table className="pf-table">
+      <div className="table-scroll">
+        <table className="data-table">
           <caption className="sr-only">Portfolio projects with status, progress, owner and go-live target</caption>
           <thead>
             <tr>
@@ -50,17 +50,20 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort 
               <SortHeader label="Progress" sortKey="progress" sort={sort} onSort={onSort} />
               <th scope="col" className="label-mono pf-col-pic">PIC</th>
               <SortHeader label="Go-live" sortKey="target" sort={sort} onSort={onSort} className="pf-col-target" />
-              <SortHeader label="Overdue" sortKey="overdue" sort={sort} onSort={onSort} className="pf-col-overdue" />
+              <SortHeader label="Overdue" sortKey="overdue" sort={sort} onSort={onSort} className="pf-col-overdue num" />
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 ? (
+              <tr><td colSpan={6} className="empty">No projects in this category.</td></tr>
+            ) : null}
             {rows.map(p => {
               const active = p.id === selectedId
               const behind = p.actual < p.plan
               return (
                 <tr
                   key={p.id}
-                  className="pf-row"
+                  className="data-row"
                   data-node-id={'dashboard.project.' + p.id}
                   aria-current={active ? 'true' : undefined}
                   onClick={() => onSelect(p.id)}
@@ -81,7 +84,7 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort 
                         </button>
                         {active ? <span className="pf-viewing-tag" aria-hidden="true">VIEWING</span> : null}
                       </span>
-                      <span className="pf-mono-faint">{p.code} · {p.method} · {p.tasks} tasks</span>
+                      <span className="mono-faint">{p.code} · {PROJECT_CATEGORIES[p.category].short} · {p.method} · {p.tasks} tasks</span>
                     </span>
                   </td>
                   <td><StatusPill status={p.status} /></td>
@@ -100,8 +103,8 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort 
                     <Avatar name={p.pic} size="sm" title={p.pic} />
                     <span className="sr-only">{p.pic}</span>
                   </td>
-                  <td className="pf-target pf-col-target">{p.target}</td>
-                  <td className="pf-overdue pf-col-overdue">
+                  <td className="pf-target pf-col-target">{formatDate(p.target)}</td>
+                  <td className="pf-overdue pf-col-overdue num">
                     <span
                       className="pf-overdue__value"
                       style={{ color: overdueTone(p.overdue), fontWeight: p.overdue > 10 ? 600 : 400 }}

@@ -1,4 +1,5 @@
 import { MILESTONES } from '../../data/portfolio.js'
+import { formatDate } from '../../lib/dates.js'
 
 // Upcoming portfolio milestones, dot-coloured by project status.
 export default function MilestoneList() {
@@ -8,7 +9,7 @@ export default function MilestoneList() {
       <ul>
         {MILESTONES.map(m => (
           <li key={m.name} className="pf-milestone">
-            <span className="pf-milestone__date">{m.date}</span>
+            <span className="pf-milestone__date">{formatDate(m.date)}</span>
             <span className="pf-milestone__body">
               <span className="pf-milestone__name">{m.name}</span>
               <span className={'pf-milestone__project tone-' + m.status}>

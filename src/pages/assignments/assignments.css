@@ -1,0 +1,103 @@
+/* Assignment & My Tasks. Prefix: as- */
+.as-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.as-member {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) ease-out;
+}
+
+.as-member:hover {
+  border-color: var(--color-border-strong);
+}
+
+.as-member[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.as-member:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.as-member__id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.as-member__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.as-member__text strong {
+  font-size: var(--text-body-md);
+  color: var(--color-text-strong);
+}
+
+.as-member__load {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.as-member__nums {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  color: var(--color-text-muted);
+}
+
+.as-tasks {
+  overflow: hidden;
+}
+
+.as-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .as-groups {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+.as-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.as-group__title {
+  margin: 0;
+  color: var(--status-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-member {
+    transition: none;
+  }
+}

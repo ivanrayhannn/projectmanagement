@@ -1,14 +1,14 @@
 import { Fragment } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
-import KpiCard from './KpiCard.jsx'
+import KpiCard from '../../components/ui/KpiCard.jsx'
 import { KPI } from '../../data/portfolio.js'
 
 // The four portfolio KPIs: total tasks, overdue, plan vs actual, manpower utilisation.
 export default function KpiRow({ planPct, actualPct }) {
   const gap = actualPct - planPct
   return (
-    <section aria-label="Portfolio KPIs" className="pf-kpi-grid" data-node-id="dashboard.kpis">
+    <section aria-label="Portfolio KPIs" className="kpi-grid" data-node-id="dashboard.kpis">
       <KpiCard
         id="tasks"
         icon="list-checks"
@@ -18,9 +18,9 @@ export default function KpiRow({ planPct, actualPct }) {
         deltaTone="var(--color-text-faint)"
         foot={KPI.tasks.foot}
       >
-        <div className="pf-kpi__meter">
+        <div className="kpi__meter">
           <ProgressBar value={KPI.tasks.donePct} />
-          <span className="pf-kpi__meter-label">{KPI.tasks.donePct}%</span>
+          <span className="kpi__meter-label">{KPI.tasks.donePct}%</span>
         </div>
       </KpiCard>
 
@@ -33,11 +33,11 @@ export default function KpiRow({ planPct, actualPct }) {
         deltaTone="var(--color-danger)"
         foot={KPI.overdue.foot}
       >
-        <div className="pf-kpi__hotspots">
+        <div className="kpi__hotspots">
           {KPI.overdue.hotspots.map((spot, i) => (
             <Fragment key={spot.label}>
-              {i > 0 ? <span className="pf-kpi__divider" aria-hidden="true"></span> : null}
-              <span className="pf-kpi__hotspot-count" style={{ color: spot.tone }}>
+              {i > 0 ? <span className="kpi__divider" aria-hidden="true"></span> : null}
+              <span className="kpi__hotspot-count" style={{ color: spot.tone }}>
                 {spot.icon ? <Icon name={spot.icon} /> : null}
                 {spot.count}
               </span>
@@ -57,13 +57,13 @@ export default function KpiRow({ planPct, actualPct }) {
         deltaTone={gap < 0 ? 'var(--color-warning)' : 'var(--color-positive)'}
         foot={'Plan ' + planPct + '% · Actual ' + actualPct + '%'}
       >
-        <div className="pf-kpi__meters">
-          <div className="pf-kpi__meter">
-            <span className="pf-kpi__meter-key">PLAN</span>
+        <div className="kpi__meters">
+          <div className="kpi__meter">
+            <span className="kpi__meter-key">PLAN</span>
             <ProgressBar value={planPct} tone="var(--color-text-faint)" />
           </div>
-          <div className="pf-kpi__meter">
-            <span className="pf-kpi__meter-key">ACT</span>
+          <div className="kpi__meter">
+            <span className="kpi__meter-key">ACT</span>
             <ProgressBar value={actualPct} />
           </div>
         </div>
@@ -79,9 +79,9 @@ export default function KpiRow({ planPct, actualPct }) {
         deltaTone="var(--color-warning)"
         foot={KPI.manpower.foot}
       >
-        <div className="pf-kpi__bands" aria-hidden="true">
+        <div className="kpi__bands" aria-hidden="true">
           {KPI.manpower.bands.map(band => (
-            <span key={band.tone} className="pf-kpi__band" style={{ flex: band.share, background: band.tone }}></span>
+            <span key={band.tone} className="kpi__band" style={{ flex: band.share, background: band.tone }}></span>
           ))}
         </div>
       </KpiCard>

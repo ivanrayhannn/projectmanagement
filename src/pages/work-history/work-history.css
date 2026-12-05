@@ -1,0 +1,97 @@
+/* Work History & Man-hours. Prefix: wh- */
+.wh-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-flow li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wh-flow__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--status-bg);
+  color: var(--status-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.wh-flow__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.wh-flow__text strong {
+  font-size: var(--text-body-md);
+  color: var(--color-text-strong);
+}
+
+.wh-flow > li > iconify-icon {
+  color: var(--color-text-faint);
+}
+
+.wh-list {
+  overflow: hidden;
+}
+
+.wh-work {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+}
+
+.wh-note {
+  font-size: var(--text-body-sm);
+  color: var(--color-warning);
+}
+
+.wh-target {
+  max-width: 200px;
+}
+
+.wh-people-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.wh-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-people li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.wh-people li .progress {
+  grid-column: 1 / -1;
+}
+
+.wh-people__name {
+  overflow: hidden;
+  font-size: var(--text-body-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

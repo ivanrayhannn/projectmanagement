@@ -1,0 +1,98 @@
+/* Freshdesk Tickets. Prefix: tk- */
+.tk-list,
+.tk-history {
+  overflow: hidden;
+}
+
+.tk-filter {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.tk-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+}
+
+.tk-ticket strong {
+  font-weight: var(--weight-semibold);
+}
+
+.tk-target {
+  max-width: 240px;
+}
+
+.tk-target .link-chip {
+  display: flex;
+}
+
+.tk-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tk-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-glass);
+  font-size: var(--text-body-md);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tk-drop > iconify-icon {
+  font-size: 22px;
+  color: var(--color-accent);
+}
+
+.tk-drop:hover,
+.tk-drop:focus-within {
+  border-color: var(--color-accent);
+}
+
+.tk-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.tk-preview p {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-body-md);
+}
+
+.tk-history ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk-history li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.tk-history li:last-child {
+  border-bottom: 0;
+}
+
+.tk-history__file {
+  overflow-wrap: anywhere;
+  font-size: var(--text-body-md);
+}

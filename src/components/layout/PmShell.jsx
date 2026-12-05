@@ -33,7 +33,7 @@ function Brand() {
   return (
     <a href="#/" className="pm-shell__brand">
       <span className="pm-shell__brand-mark" aria-hidden="true">
-        <Icon name="git-branch" />
+        <Icon name="workflow" />
       </span>
       <span className="pm-shell__brand-text">
         <strong className="pm-shell__brand-name">{WORKSPACE.name}</strong>

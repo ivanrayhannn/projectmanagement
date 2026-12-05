@@ -1,31 +1,35 @@
-// Primary navigation of the pm-shell. Only "/" (Dashboard) is built so far;
-// the other routes fall back to the dashboard until their designs exist.
+// Primary navigation of the pm-shell, grouped by the DX Hub flow:
+// intake → delivery → contract & reporting.
 export const NAV_GROUPS = [
   {
-    label: 'Plan',
+    label: 'Overview',
     items: [
-      { route: '/', label: 'Dashboard', icon: 'layout-dashboard' },
-      { route: '/projects', label: 'Projects', icon: 'folder-kanban' },
-      { route: '/function-list', label: 'Function List', icon: 'list-tree' },
-      { route: '/schedule', label: 'Schedule', icon: 'gantt-chart' },
-      { route: '/backlog', label: 'Backlog & Sprint', icon: 'layers' },
+      { route: '/', label: 'DX Hub', icon: 'layout-dashboard' },
+      { route: '/timeline', label: 'Overall Timeline', icon: 'calendar-range' },
     ],
   },
   {
-    label: 'Execute',
+    label: 'Intake',
     items: [
-      { route: '/resources', label: 'Resources', icon: 'users-round' },
-      { route: '/progress', label: 'Daily Progress', icon: 'clipboard-check' },
-      { route: '/board', label: 'Kanban Board', icon: 'columns-3' },
-      { route: '/testing', label: 'Testing', icon: 'flask-conical' },
-      { route: '/risk', label: 'Risk & Issue Log', icon: 'shield-alert' },
+      { route: '/tickets', label: 'Freshdesk Tickets', icon: 'ticket' },
+      { route: '/presales', label: 'Presales', icon: 'briefcase-business' },
+      { route: '/change-requests', label: 'Change Requests', icon: 'file-diff' },
     ],
   },
   {
-    label: 'Oversee',
+    label: 'Delivery',
     items: [
-      { route: '/reports', label: 'Reports', icon: 'file-bar-chart' },
-      { route: '/settings', label: 'Settings', icon: 'settings' },
+      { route: '/projects', label: 'Project Management', icon: 'folder-kanban' },
+      { route: '/board', label: 'Ticket & Task Board', icon: 'columns-3' },
+      { route: '/assignments', label: 'Assignment & My Tasks', icon: 'users-round' },
+      { route: '/work-history', label: 'Work History', icon: 'history' },
+    ],
+  },
+  {
+    label: 'Contract & reporting',
+    items: [
+      { route: '/maintenance', label: 'Maintenance Agreements', icon: 'file-badge' },
+      { route: '/reports', label: 'Monthly Report', icon: 'file-spreadsheet' },
     ],
   },
 ]

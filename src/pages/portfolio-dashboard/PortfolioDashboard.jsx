@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
-import { BRIEFING_SUMMARY, PROJECTS, REPORTING_PERIOD } from '../../data/portfolio.js'
+import PageHeader from '../../components/ui/PageHeader.jsx'
+import { PROJECT_CATEGORIES, PROJECTS, REPORTING_PERIOD } from '../../data/portfolio.js'
 import { STATUS_RANK } from '../../data/status.js'
 import KpiRow from './KpiRow.jsx'
 import ProjectTable from './ProjectTable.jsx'
@@ -32,14 +33,29 @@ function weightedProgress(projects) {
   return { planPct: Math.round(totals.plan / totals.weight), actualPct: Math.round(totals.actual / totals.weight) }
 }
 
-/** Route "/": Project & Portfolio Dashboard ("Portfolio briefing"). Mock data only. */
+/** Route "/projects": Project Management — portfolio briefing across DX After Order, DX Before Order and CR projects. Mock data only. */
 export default function PortfolioDashboard() {
   const [selectedId, setSelectedId] = useState('crm')
   const [sort, setSort] = useState({ key: 'status', dir: 'asc' })
+  const [category, setCategory] = useState('all')
 
   const selected = PROJECTS.find(p => p.id === selectedId) ?? PROJECTS[0]
   const { planPct, actualPct } = useMemo(() => weightedProgress(PROJECTS), [])
-  const rows = useMemo(() => sortProjects(PROJECTS, sort), [sort])
+  const rows = useMemo(
+    () => sortProjects(category === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === category), sort),
+    [sort, category],
+  )
+  const categoryOptions = [
+    { value: 'all', label: 'All', count: PROJECTS.length },
+    ...Object.entries(PROJECT_CATEGORIES).map(([value, meta]) => ({
+      value,
+      label: meta.short,
+      count: PROJECTS.filter(p => p.category === value).length,
+    })),
+  ]
+  const offTrack = PROJECTS.filter(p => p.status !== 'on-track').length
+  const overdue = PROJECTS.reduce((sum, p) => sum + p.overdue, 0)
+  const tasks = PROJECTS.reduce((sum, p) => sum + p.tasks, 0)
   const attention = useMemo(
     () =>
       PROJECTS.filter(p => p.status !== 'on-track')
@@ -57,33 +73,40 @@ export default function PortfolioDashboard() {
   }
 
   return (
-    <main className="pf-main" data-node-id="dashboard.main">
+    <main className="page" data-node-id="dashboard.main">
       <div className="layout-stack">
-        <section className="pf-header" data-node-id="dashboard.header">
-          <div className="pf-header__text">
-            <span className="pf-eyebrow label-mono">
-              <Icon name="clock" />
-              {REPORTING_PERIOD}
-            </span>
-            <h1 className="pf-title" data-node-id="dashboard.title">Portfolio briefing</h1>
-            <p className="pf-summary">{BRIEFING_SUMMARY}</p>
-          </div>
-          <div className="layout-cluster">
-            <button type="button" className="btn btn--secondary">
-              <Icon name="download" />
-              Export brief
-            </button>
-            <a href="#/projects" className="btn btn--primary">
-              <Icon name="plus" />
-              New project
-            </a>
-          </div>
-        </section>
+        <PageHeader
+          nodeId="dashboard.header"
+          eyebrow={REPORTING_PERIOD}
+          title="Portfolio briefing"
+          summary={`${PROJECTS.length} active projects · ${offTrack} need attention · ${overdue} overdue tasks across ${tasks.toLocaleString('en-US')} tasks`}
+          actions={
+            <>
+              <button type="button" className="btn btn--secondary">
+                <Icon name="download" />
+                Export brief
+              </button>
+              <button type="button" className="btn btn--primary">
+                <Icon name="plus" />
+                New project
+              </button>
+            </>
+          }
+        />
 
         <KpiRow planPct={planPct} actualPct={actualPct} />
 
         <section className="pf-board" data-node-id="dashboard.board">
-          <ProjectTable rows={rows} selectedId={selected.id} onSelect={setSelectedId} sort={sort} onSort={toggleSort} />
+          <ProjectTable
+            rows={rows}
+            selectedId={selected.id}
+            onSelect={setSelectedId}
+            sort={sort}
+            onSort={toggleSort}
+            category={category}
+            onCategory={setCategory}
+            categoryOptions={categoryOptions}
+          />
           <section className="pf-detail" data-node-id="dashboard.detail">
             <ProjectSpotlight project={selected} />
             <MilestoneList />

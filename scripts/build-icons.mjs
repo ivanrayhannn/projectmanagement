@@ -5,12 +5,13 @@ import { icons as lucide } from '@iconify-json/lucide'
 import { getIcons } from '@iconify/utils'
 
 const ICONS = [
-  'alarm-clock', 'arrow-right', 'arrow-up-down', 'bell', 'chevron-down', 'circle-check',
-  'clipboard-check', 'clock', 'columns-3', 'download', 'file-bar-chart', 'filter',
-  'flask-conical', 'folder-kanban', 'folders', 'gantt-chart', 'git-branch', 'globe', 'layers',
-  'layout-dashboard', 'list-checks', 'list-tree', 'menu', 'octagon-alert', 'plus', 'radar',
-  'search', 'settings', 'shield-alert', 'trending-down', 'triangle-alert', 'user-round',
-  'users-round', 'x',
+  'alarm-clock', 'arrow-right', 'arrow-up-down', 'arrow-up-right', 'badge-check', 'bell',
+  'briefcase-business', 'calendar', 'calendar-range', 'chevron-down', 'circle-check',
+  'circle-pause', 'clock', 'columns-3', 'download', 'file-badge', 'file-diff', 'file-spreadsheet',
+  'file-text', 'folder', 'folder-kanban', 'folders', 'gauge', 'globe', 'history', 'hourglass',
+  'info', 'layout-dashboard', 'link', 'list-checks', 'menu', 'octagon-alert', 'plus', 'radar',
+  'search', 'ticket', 'trending-down', 'trending-up', 'triangle-alert', 'upload', 'user-check',
+  'user-round', 'users-round', 'workflow', 'x',
 ]
 
 const subset = getIcons(lucide, ICONS)

@@ -1,5 +1,6 @@
 import Icon from '../../components/ui/Icon.jsx'
 import StatusPill from '../../components/ui/StatusPill.jsx'
+import { formatDate } from '../../lib/dates.js'
 
 // Up to three off-track projects, worst first; clicking a card loads it in the detail panel.
 export default function AttentionList({ projects, onSelect }) {
@@ -10,7 +11,7 @@ export default function AttentionList({ projects, onSelect }) {
           <Icon name="radar" />
           Needs attention
         </h2>
-        <span className="pf-hint">Sorted by schedule gap</span>
+        <span className="hint">Top {projects.length} by schedule gap</span>
       </div>
       <div className="pf-attn-grid">
         {projects.map(p => (
@@ -27,7 +28,7 @@ export default function AttentionList({ projects, onSelect }) {
             </div>
             <span className="pf-attn-card__id">
               <strong className="pf-attn-card__name">{p.name}</strong>
-              <span className="pf-mono-faint">{p.code} · {p.overdue} overdue · go-live {p.target}</span>
+              <span className="mono-faint">{p.code} · {p.overdue} overdue · go-live {formatDate(p.target)}</span>
             </span>
             <span className="pf-attn-card__note">{p.note}</span>
             <span className="pf-attn-card__cta">
