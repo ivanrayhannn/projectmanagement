@@ -3,7 +3,7 @@ import { daysBetween, monthEnd, monthLabel, monthRange, TODAY } from '../../lib/
 /**
  * Month-scale Gantt. rows: [{ id, label, sublabel?, start, end, tone, group? }]
  * Bars are clipped to the visible range; a dashed "Today" line marks TODAY.
- * Rows with a `group` value get a group header when the group changes.
+ * Rows with a `group` value get a group header when the group changes. Rows with `href` link their label.
  */
 export default function Gantt({ rows, from, to, label = 'Timeline' }) {
   const months = monthRange(from, to)
@@ -38,7 +38,7 @@ export default function Gantt({ rows, from, to, label = 'Timeline' }) {
               <span className="gantt__label" role="rowheader">
                 <span className={"gantt__swatch tone-" + row.tone} aria-hidden="true"></span>
                 <span className="gantt__label-text">
-                  <span>{row.label}</span>
+                  {row.href ? <a href={row.href} className="gantt__link">{row.label}</a> : <span>{row.label}</span>}
                   {row.sublabel ? <span className="mono-faint">{row.sublabel}</span> : null}
                 </span>
               </span>

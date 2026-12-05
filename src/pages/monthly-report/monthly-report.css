@@ -10,6 +10,15 @@
   min-width: 220px;
 }
 
+.mr-contract__link {
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.mr-contract__link:hover {
+  text-decoration: underline;
+}
+
 .mr-contract strong {
   font-weight: var(--weight-semibold);
 }

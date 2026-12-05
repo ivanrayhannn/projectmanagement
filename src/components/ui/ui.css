@@ -826,7 +826,17 @@ th[aria-sort='descending'] .sort-btn {
   min-width: 0;
 }
 
-.gantt__label-text > span:first-child {
+.gantt__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gantt__link:hover {
+  color: var(--sys-color-link);
+  text-decoration: underline;
+}
+
+.gantt__label-text > :first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

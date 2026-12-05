@@ -7,7 +7,8 @@ quota sheets, monthly Excel reports) with one shared data set. Every unit of wor
 **task** that is charged to either a **project** or a **maintenance agreement (MA)**, and
 every hour logged against a task updates progress, contract usage and the monthly report.
 
-Status: UI concept with mock data (`src/data/`). No backend yet.
+Status: clickable prototype with mock data (`src/data/`, held in `src/store/`). No backend yet.
+The README lists every action the prototype supports.
 
 ## Flow
 

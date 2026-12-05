@@ -1,14 +1,13 @@
 // Builds Gantt rows for the Overall Timeline from projects and maintenance agreements.
-import { PROJECT_CATEGORIES, PROJECTS } from './portfolio.js'
-import { MAINTENANCE_AGREEMENTS } from './maintenance.js'
+import { PROJECT_CATEGORIES } from './portfolio.js'
 import { TODAY } from '../lib/dates.js'
 
 const MA_GROUP = 'Active Maintenance Agreements'
 
-/** One row per project and per active/upcoming MA, grouped by category. */
-export function timelineRows() {
+/** One row per project and per active/upcoming MA, grouped by category. Each row links to its record. */
+export function timelineRows(db) {
   const projectRows = Object.entries(PROJECT_CATEGORIES).flatMap(([category, meta]) =>
-    PROJECTS.filter(p => p.category === category).map(p => ({
+    db.projects.filter(p => p.category === category).map(p => ({
       id: p.id,
       group: meta.label,
       groupKey: category,
@@ -17,9 +16,10 @@ export function timelineRows() {
       start: p.start,
       end: p.target,
       tone: meta.tone,
+      href: `#/projects?id=${p.id}`,
     })),
   )
-  const maRows = MAINTENANCE_AGREEMENTS.filter(ma => ma.end >= TODAY).map(ma => ({
+  const maRows = db.agreements.filter(ma => ma.end >= TODAY).map(ma => ({
     id: ma.id,
     group: MA_GROUP,
     groupKey: 'ma',
@@ -28,15 +28,16 @@ export function timelineRows() {
     start: ma.start,
     end: ma.end,
     tone: 'positive',
+    href: `#/maintenance?id=${ma.id}`,
   }))
   return [...projectRows, ...maRows]
 }
 
 /** One summary row per group: earliest start to latest end, with an item count. */
-export function timelineSummaryRows() {
+export function timelineSummaryRows(db) {
   const groups = new Map()
-  for (const row of timelineRows()) {
-    const g = groups.get(row.groupKey) ?? { id: row.groupKey, label: row.group, start: row.start, end: row.end, tone: row.tone, count: 0 }
+  for (const row of timelineRows(db)) {
+    const g = groups.get(row.groupKey) ?? { id: row.groupKey, label: row.group, start: row.start, end: row.end, tone: row.tone, count: 0, href: `#/timeline?group=${row.groupKey}` }
     g.start = row.start < g.start ? row.start : g.start
     g.end = row.end > g.end ? row.end : g.end
     g.count += 1

@@ -1,30 +1,49 @@
+import { useState } from 'react'
 import Icon from './Icon.jsx'
 import Avatar from './Avatar.jsx'
 import Tag from './Tag.jsx'
 import TargetLink from './TargetLink.jsx'
 import { memberById } from '../../data/lookup.js'
 import { formatShort, TODAY } from '../../lib/dates.js'
+import { setHashParams } from '../../lib/useHashRoute.js'
 
 export const PRIORITY_TONE = { Urgent: 'danger', High: 'warning', Medium: 'info', Low: 'neutral' }
 
-// Task card for boards and lists: id, priority, title, project/MA link, source ticket, assignee and due date.
-export default function TaskCard({ task, showAssignee = true }) {
+/**
+ * Task card for boards and lists: id, priority, title, project/MA link, source ticket, assignee and due date.
+ * Clicking the card opens the task panel (?task=<id>). draggable: the board passes it to allow drag and drop.
+ */
+export default function TaskCard({ task, showAssignee = true, draggable = false }) {
+  const [dragging, setDragging] = useState(false)
   const member = memberById[task.assignee]
   const overdue = task.status !== 'done' && task.due < TODAY
   return (
-    <article className="task-card">
+    <article
+      className={'task-card' + (dragging ? ' is-dragging' : '')}
+      draggable={draggable || undefined}
+      onDragStart={draggable ? event => {
+        event.dataTransfer.setData('text/plain', task.id)
+        event.dataTransfer.effectAllowed = 'move'
+        setDragging(true)
+      } : undefined}
+      onDragEnd={draggable ? () => setDragging(false) : undefined}
+    >
       <div className="task-card__top">
         <span className="mono-faint">{task.id}</span>
         <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
       </div>
-      <h3 className="task-card__title">{task.title}</h3>
+      <h3 className="task-card__title">
+        <button type="button" className="task-card__open" onClick={() => setHashParams({ task: task.id })}>
+          {task.title}
+        </button>
+      </h3>
       <TargetLink target={task.target} />
       {task.ticketId ? (
-        <a className="link-chip" href="#/tickets" title="Source Freshdesk ticket">
+        <button type="button" className="link-chip" title="Source Freshdesk ticket" onClick={() => setHashParams({ ticket: task.ticketId })}>
           <Icon name="ticket" />
           <span className="mono-faint">{task.ticketId}</span>
           <span>Ticket ↔ task</span>
-        </a>
+        </button>
       ) : null}
       {task.blocker ? (
         <p className="task-card__blocker">

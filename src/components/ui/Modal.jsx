@@ -1,0 +1,90 @@
+import { useEffect, useId, useRef } from 'react'
+import Icon from './Icon.jsx'
+
+/**
+ * Modal dialog on the native <dialog> element (focus trap, Esc to close, backdrop click closes).
+ * side: slides in from the right as a detail panel. Content is only mounted while open,
+ * so forms inside start fresh every time.
+ */
+export default function Modal({ open, onClose, title, eyebrow, side = false, children }) {
+  const ref = useRef(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // Forms start in their first field; detail panels start on the panel itself.
+      const field = side ? null : dialog.querySelector('.modal__body .input:not([type=hidden]):not([disabled])')
+      ;(field ?? dialog.querySelector('.modal__inner'))?.focus()
+    }
+    if (!open && dialog.open) dialog.close()
+  }, [open, side])
+
+  return (
+    <dialog
+      ref={ref}
+      className={'modal' + (side ? ' modal--side' : '')}
+      aria-labelledby={titleId}
+      onClose={() => open && onClose()}
+      onCancel={event => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={event => {
+        if (event.target === ref.current) onClose()
+      }}
+    >
+      {open ? (
+        <div className="modal__inner" tabIndex={-1}>
+          <header className="modal__head">
+            <div className="modal__titles">
+              {eyebrow ? <span className="label-mono modal__eyebrow">{eyebrow}</span> : null}
+              <h2 id={titleId} className="card-title">{title}</h2>
+            </div>
+            <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
+              <Icon name="x" />
+            </button>
+          </header>
+          <div className="modal__body">{children}</div>
+        </div>
+      ) : null}
+    </dialog>
+  )
+}
+
+/**
+ * Modal with a form. onSubmit receives the form values (by input name); return false to keep it open.
+ * Uses native validation (required, min, max) so the prototype needs no form library.
+ */
+export function FormModal({ open, onClose, title, eyebrow, submitLabel = 'Save', onSubmit, side, children }) {
+  function handleSubmit(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const values = Object.fromEntries(new FormData(form))
+    if (onSubmit(values, form) !== false) onClose()
+  }
+  return (
+    <Modal open={open} onClose={onClose} title={title} eyebrow={eyebrow} side={side}>
+      <form className="form" onSubmit={handleSubmit}>
+        {children}
+        <div className="form__actions">
+          <button type="button" className="btn btn--secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn--primary">{submitLabel}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Labelled form control. Put an <input className="input">, <select> or <textarea> inside. */
+export function Field({ label, hint, wide = false, children }) {
+  return (
+    <label className={'field' + (wide ? ' field--wide' : '')}>
+      <span className="field__label">{label}</span>
+      {children}
+      {hint ? <span className="hint">{hint}</span> : null}
+    </label>
+  )
+}

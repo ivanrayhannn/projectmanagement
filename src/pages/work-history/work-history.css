@@ -14,6 +14,28 @@
   gap: var(--space-3);
 }
 
+.wh-flow__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wh-flow__btn:hover {
+  border-color: var(--color-border-strong);
+}
+
+.wh-flow__btn[aria-pressed='true'] {
+  border-color: var(--status-fg);
+}
+
 .wh-flow__step {
   display: inline-flex;
   align-items: center;
@@ -65,24 +87,42 @@
 .wh-people-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3);
 }
 
 .wh-people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.wh-people li {
+.wh-people__btn {
   display: grid;
+  width: 100%;
+  padding: var(--space-2);
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1) var(--space-2);
+}
+
+.wh-people__btn:hover {
+  background: var(--color-surface-muted);
+}
+
+.wh-people__btn[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
 
 .wh-people li .progress {

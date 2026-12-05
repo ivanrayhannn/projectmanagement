@@ -8,7 +8,7 @@ import SCurve from './SCurve.jsx'
 
 // Detail panel for the selected project: status, category, key numbers, WBS S-curve (plan vs actual),
 // latest note, recovery plan when off-track, owner + CTA.
-export default function ProjectSpotlight({ project }) {
+export default function ProjectSpotlight({ project, onEdit, onAddTask }) {
   const stats = [
     { label: 'Actual', value: project.actual + '%' },
     { label: 'Plan', value: project.plan + '%' },
@@ -40,7 +40,7 @@ export default function ProjectSpotlight({ project }) {
         <span className="hint">10 weeks</span>
       </div>
 
-      <SCurve key={project.id} values={project.scurve} plan={project.plan} />
+      <SCurve key={project.id + project.plan + project.actual} values={project.scurve} plan={project.plan} />
 
       <p className={'pf-note tone-' + project.status}>
         <Icon name={STATUS[project.status].icon} />
@@ -62,7 +62,15 @@ export default function ProjectSpotlight({ project }) {
           {project.pic} · target {formatDate(project.target)}
         </span>
         <div className="layout-cluster">
-          <a href="#/board" className="btn btn--secondary">
+          <button type="button" className="btn btn--secondary" onClick={onEdit}>
+            <Icon name="trending-up" />
+            Update
+          </button>
+          <button type="button" className="btn btn--secondary" onClick={onAddTask}>
+            <Icon name="plus" />
+            Add task
+          </button>
+          <a href={`#/board?target=project:${project.id}`} className="btn btn--secondary">
             <Icon name="columns-3" />
             Open tasks
           </a>

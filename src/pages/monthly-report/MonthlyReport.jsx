@@ -1,18 +1,19 @@
-import { useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import { usageTone } from '../../components/ui/UsageMeter.jsx'
-import { REPORT_ENTRIES, REPORT_MONTHS } from '../../data/reportEntries.js'
-import { MAINTENANCE_AGREEMENTS, BASIS_UNIT } from '../../data/maintenance.js'
-import { maById, memberById } from '../../data/lookup.js'
+import { BASIS_UNIT } from '../../data/maintenance.js'
+import { getAgreement, memberById } from '../../data/lookup.js'
+import { useDb } from '../../store/db.js'
+import { reportMonths } from './reportMonths.js'
+import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { formatShort, monthLabel } from '../../lib/dates.js'
 import { downloadCsv } from '../../lib/exportCsv.js'
 import './monthly-report.css'
 
-function perContract(month) {
-  return MAINTENANCE_AGREEMENTS.map(ma => {
-    const entries = REPORT_ENTRIES.filter(e => e.maId === ma.id && e.date.startsWith(month))
+function perContract(db, month) {
+  return db.agreements.map(ma => {
+    const entries = db.reportEntries.filter(e => e.maId === ma.id && e.date.startsWith(month))
     const used = entries.reduce((sum, e) => sum + e.qty, 0)
     return { ma, used, entries: entries.length, pct: Math.round((ma.used / ma.quota) * 100) }
   }).filter(row => row.entries > 0)
@@ -20,10 +21,15 @@ function perContract(month) {
 
 /** Route "/reports": monthly usage report per contract or per work date, exportable to Excel (CSV). */
 export default function MonthlyReport() {
-  const [month, setMonth] = useState(REPORT_MONTHS[REPORT_MONTHS.length - 1])
-  const [view, setView] = useState('contract')
-  const contracts = perContract(month)
-  const entries = REPORT_ENTRIES.filter(e => e.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date))
+  const db = useDb()
+  const { params } = useHashRoute()
+  const months = reportMonths(db.reportEntries)
+  const month = months.includes(params.get('month')) ? params.get('month') : months[months.length - 1]
+  const setMonth = value => setHashParams({ month: value })
+  const view = params.get('view') === 'date' ? 'date' : 'contract'
+  const setView = value => setHashParams({ view: value === 'contract' ? null : value })
+  const contracts = perContract(db, month)
+  const entries = db.reportEntries.filter(e => e.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date))
 
   function exportReport() {
     if (view === 'contract') {
@@ -33,7 +39,7 @@ export default function MonthlyReport() {
     } else {
       downloadCsv(`dx-monthly-report-${month}-per-tanggal.csv`,
         ['Date', 'Contract', 'PIC', 'Activity', 'Quantity', 'Unit'],
-        entries.map(e => [e.date, e.maId, memberById[e.member].name, e.activity, e.qty, BASIS_UNIT[maById[e.maId].basis]]))
+        entries.map(e => [e.date, e.maId, memberById[e.member].name, e.activity, e.qty, BASIS_UNIT[getAgreement(e.maId).basis]]))
     }
   }
 
@@ -60,7 +66,7 @@ export default function MonthlyReport() {
               <span className="hint">{entries.length} entries · {contracts.length} contracts</span>
             </div>
             <div className="wrap-row">
-              <Segmented label="Month" options={REPORT_MONTHS.map(m => ({ value: m, label: monthLabel(m) }))} value={month} onChange={setMonth} />
+              <Segmented label="Month" options={months.slice(-4).map(m => ({ value: m, label: monthLabel(m) }))} value={month} onChange={setMonth} />
               <Segmented label="Report view" options={[{ value: 'contract', label: 'Per kontrak' }, { value: 'date', label: 'Per tanggal kerja' }]} value={view} onChange={setView} />
             </div>
           </div>
@@ -83,7 +89,7 @@ export default function MonthlyReport() {
                     <tr key={r.ma.id}>
                       <td>
                         <span className="mr-contract">
-                          <strong>{r.ma.name}</strong>
+                          <a href={`#/maintenance?id=${r.ma.id}`} className="mr-contract__link">{r.ma.name}</a>
                           <span className="mono-faint">{r.ma.id} · {r.ma.client}</span>
                         </span>
                       </td>
@@ -110,12 +116,12 @@ export default function MonthlyReport() {
                 </thead>
                 <tbody>
                   {entries.map(e => (
-                    <tr key={e.date + e.maId + e.member}>
+                    <tr key={(e.worklogId ?? '') + e.date + e.maId + e.member + e.activity}>
                       <td className="mono">{formatShort(e.date)}</td>
-                      <td><span className="mono-faint">{e.maId}</span> {maById[e.maId].name}</td>
+                      <td><span className="mono-faint">{e.maId}</span> {getAgreement(e.maId).name}</td>
                       <td>{memberById[e.member].name.split(' ')[0]}</td>
                       <td>{e.activity}</td>
-                      <td className="num">{e.qty} {BASIS_UNIT[maById[e.maId].basis]}</td>
+                      <td className="num">{e.qty} {BASIS_UNIT[getAgreement(e.maId).basis]}</td>
                     </tr>
                   ))}
                 </tbody>

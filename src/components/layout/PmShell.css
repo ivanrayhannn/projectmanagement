@@ -423,3 +423,39 @@
     transition: none;
   }
 }
+
+/* Prototype widgets: search results, notifications and account popovers. */
+.pm-shell__search-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 240px;
+  max-width: 400px;
+}
+.pm-shell__search-wrap .pm-shell__search {
+  flex: 1;
+  max-width: none;
+}
+.pm-shell__search-pop {
+  right: auto;
+  left: 0;
+  width: min(440px, calc(100vw - 24px));
+}
+.pm-shell__pop-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.pm-shell__avatar-btn {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+.pm-shell__user-pop {
+  width: 280px;
+}
+@media (max-width: 1023px) {
+  .pm-shell__search-wrap {
+    display: none;
+  }
+}

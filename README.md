@@ -5,7 +5,9 @@ The visual system (tokens, shell, Project Management page) comes from the BikinP
 **"DesainPakeAI — Project Management Enterprise"** (`.bikinpakeai/design/DESIGN.md`).
 The module concept is described in [`docs/CONCEPT.md`](docs/CONCEPT.md).
 
-> **Status: UI only.** Every screen uses mock data from `src/data/`. There is no
+> **Status: clickable prototype.** Every screen uses mock data from `src/data/`, held in a
+> browser-side store (`src/store/`). Create, edit and status changes work across pages and are
+> kept in `localStorage`; **Account menu → Reset demo data** restores the seed. There is no
 > backend, database or API yet; those come later with the full-stack tasks.
 
 ## Run it
@@ -37,6 +39,27 @@ npm run preview    # serve the build at http://localhost:4173
 
 Unknown routes fall back to the DX Hub overview.
 
+## What you can click (prototype)
+
+| Where | Action | Effect in the mock data |
+| --- | --- | --- |
+| Topbar | Search (⌘K / Ctrl+K), notifications, scope switcher, account menu | Opens the record; marks notifications read; jumps to a project category or MAs; resets demo data |
+| Freshdesk Tickets | Import CSV (own file, drag & drop, or **Try sample file**) | Adds new tickets, skips duplicate IDs, records the import batch |
+| Ticket panel (`?ticket=`) | Route to project / MA / presales, change status, **Create task**, **Mark order confirmed** | Links ticket ↔ task; an order turns the project into DX After Order |
+| Presales | Move stage, **Start Before Order**, **Confirm order**, New opportunity | Creates a DX Before Order project, then converts it to After Order |
+| Change Requests | New CR, Submit, Approve / Reject (with note), Mark delivered, Add WBS task | Approval trail grows with each step |
+| Project Management | New project, **Update** (status, plan/actual, note, recovery plan), Add task, Export brief, Open tasks | Board opens filtered on that project |
+| Ticket & Task Board | New task, drag cards between columns (Pending asks for the blocker), filters | Done resolves the source ticket |
+| Task panel (`?task=`) | Edit every field, quick status, **Log work** | Hours appear in Work History |
+| Assignment & My Tasks | Pick a person, Assign task, open a task to reassign | Workload bars recalculate |
+| Work History | Log work, Review, Review all, Adjust (hours + reason) | Reviewed hours on MA tasks raise contract usage and the Monthly Report |
+| Maintenance Agreements | New agreement, Add task, open tasks | — |
+| Monthly Report | Month and view switch, Export Excel (CSV) | Includes newly reviewed entries |
+| Overall Timeline | Group filter, click a bar label | Opens the project or MA |
+
+Selections and filters live in the URL (for example `#/board?task=TSK-210` or
+`#/projects?category=before-order`), so a link opens the same view.
+
 ## Structure
 
 ```
@@ -49,9 +72,12 @@ src/
   components/layout/     PmShell: sidebar, topbar, mobile drawer
   components/ui/         shared UI: PageHeader, KpiCard, Tag, Segmented, UsageMeter,
                          Gantt, TaskCard, TargetLink, StatusPill, ProgressBar, Avatar
-  data/                  mock data (tickets, presales, CRs, projects, tasks, work logs,
-                         maintenance agreements, report entries, team) + lookup helpers
-  lib/                   dates (mock "today" = 26 Nov 2026), hash routing, CSV export, icons
+  components/records/     task and ticket side panels, new-task and log-work forms
+  store/                 db.js: shared mock data store (localStorage) + toasts;
+                         actions.js: every create/update the prototype can do
+  data/                  seed mock data (tickets, presales, CRs, projects, tasks, work logs,
+                         maintenance agreements, report entries, team, notifications) + lookups
+  lib/                   dates (mock "today" = 26 Nov 2026), hash routing with params, CSV import/export, icons
   styles/                design tokens + base styles
 ```
 

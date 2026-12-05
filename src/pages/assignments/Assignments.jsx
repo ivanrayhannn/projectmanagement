@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Icon from '../../components/ui/Icon.jsx'
+import NewTaskModal from '../../components/records/NewTaskModal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
@@ -6,24 +8,29 @@ import Segmented from '../../components/ui/Segmented.jsx'
 import TaskCard from '../../components/ui/TaskCard.jsx'
 import { usageTone } from '../../components/ui/UsageMeter.jsx'
 import { TEAM, CURRENT_MEMBER_ID } from '../../data/team.js'
-import { TASKS, TASK_STATUSES } from '../../data/tasks.js'
-import { WORKLOGS } from '../../data/worklogs.js'
+import { TASK_STATUSES } from '../../data/tasks.js'
+import { useDb } from '../../store/db.js'
+import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import './assignments.css'
 
-function memberLoad(member) {
-  const open = TASKS.filter(t => t.assignee === member.id && t.status !== 'done')
+function memberLoad(db, member) {
+  const open = db.tasks.filter(t => t.assignee === member.id && t.status !== 'done')
   const planned = open.reduce((sum, t) => sum + t.estimate, 0)
-  const logged = WORKLOGS.filter(w => w.member === member.id).reduce((sum, w) => sum + w.hours, 0)
+  const logged = db.worklogs.filter(w => w.member === member.id).reduce((sum, w) => sum + w.hours, 0)
   return { open: open.length, planned, logged, pct: Math.round((planned / member.capacity) * 100) }
 }
 
 /** Route "/assignments": team workload and per-person task list ("My tasks" for the signed-in user). */
 export default function Assignments() {
-  const [selectedId, setSelectedId] = useState(CURRENT_MEMBER_ID)
+  const db = useDb()
+  const { params } = useHashRoute()
+  const selectedId = TEAM.some(m => m.id === params.get('member')) ? params.get('member') : CURRENT_MEMBER_ID
+  const setSelectedId = id => setHashParams({ member: id === CURRENT_MEMBER_ID ? null : id })
   const [showDone, setShowDone] = useState('open')
+  const [creating, setCreating] = useState(false)
   const selected = TEAM.find(m => m.id === selectedId)
   const isMe = selected.id === CURRENT_MEMBER_ID
-  const tasks = TASKS.filter(t => t.assignee === selected.id && (showDone === 'all' || t.status !== 'done'))
+  const tasks = db.tasks.filter(t => t.assignee === selected.id && (showDone === 'all' || t.status !== 'done'))
 
   return (
     <main className="page">
@@ -32,12 +39,12 @@ export default function Assignments() {
           eyebrow="Delivery · Assignment"
           eyebrowIcon="users-round"
           title="Assignment & My Tasks"
-          summary="Who is working on what this week. Planned hours come from open task estimates; logged hours from Work History."
+          summary="Who is working on what this week. Planned hours come from open task estimates; logged hours from Work History. Click a task to reassign it or change its status."
         />
 
         <section aria-label="Team workload" className="as-team">
           {TEAM.map(member => {
-            const load = memberLoad(member)
+            const load = memberLoad(db, member)
             return (
               <button
                 key={member.id}
@@ -72,12 +79,18 @@ export default function Assignments() {
               <h2 id="as-tasks-title" className="card-title">{isMe ? 'My tasks' : `${selected.name.split(' ')[0]}'s tasks`}</h2>
               <span className="hint">{selected.group} · grouped by status</span>
             </div>
-            <Segmented
-              label="Task filter"
-              options={[{ value: 'open', label: 'Open work' }, { value: 'all', label: 'Include done' }]}
-              value={showDone}
-              onChange={setShowDone}
-            />
+            <div className="wrap-row">
+              <Segmented
+                label="Task filter"
+                options={[{ value: 'open', label: 'Open work' }, { value: 'all', label: 'Include done' }]}
+                value={showDone}
+                onChange={setShowDone}
+              />
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setCreating(true)}>
+                <Icon name="plus" />
+                Assign task
+              </button>
+            </div>
           </div>
           <div className="as-groups">
             {TASK_STATUSES.filter(s => showDone === 'all' || s.id !== 'done').map(status => {
@@ -93,6 +106,7 @@ export default function Assignments() {
           </div>
         </section>
       </div>
+      <NewTaskModal open={creating} onClose={() => setCreating(false)} initial={{ assignee: selected.id }} />
     </main>
   )
 }

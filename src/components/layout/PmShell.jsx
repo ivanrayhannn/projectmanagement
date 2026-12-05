@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon.jsx'
 import Avatar from '../ui/Avatar.jsx'
+import TaskDetail from '../records/TaskDetail.jsx'
+import TicketDetail from '../records/TicketDetail.jsx'
+import { GlobalSearch, NotificationsMenu, ToastHost, UserMenu } from './ShellWidgets.jsx'
 import { NAV_GROUPS } from '../../navigation.js'
-import { CURRENT_USER, PROJECT_SCOPES, UNREAD_NOTIFICATIONS, WORKSPACE } from '../../data/workspace.js'
+import { CURRENT_USER, PROJECT_SCOPES, WORKSPACE } from '../../data/workspace.js'
+import { navigate, useHashRoute } from '../../lib/useHashRoute.js'
 import './PmShell.css'
 
 function NavList({ activeRoute, onNavigate }) {
@@ -43,11 +47,19 @@ function Brand() {
   )
 }
 
-function ProjectSwitcher() {
+// Scope switcher jumps to the matching list: a project category or the maintenance agreements.
+function ProjectSwitcher({ route, params }) {
+  const value = route === '/maintenance' ? 'ma' : route === '/projects' ? params.get('category') ?? 'all' : 'all'
+  function onChange(event) {
+    const scope = event.target.value
+    if (scope === 'ma') navigate('#/maintenance')
+    else if (scope === 'all') navigate('#/projects')
+    else navigate('#/projects?category=' + scope)
+  }
   return (
     <label className="pm-shell__control pm-shell__switcher">
       <Icon name="folders" />
-      <select defaultValue="all" aria-label="Project scope">
+      <select value={value} onChange={onChange} aria-label="Project scope">
         {PROJECT_SCOPES.map(scope => (
           <option key={scope.value} value={scope.value}>{scope.label}</option>
         ))}
@@ -63,6 +75,7 @@ function ProjectSwitcher() {
  * below 1024px. Page content is rendered inside the 1440px layout container.
  */
 export default function PmShell({ activeRoute, children }) {
+  const { route, params } = useHashRoute()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawerRef = useRef(null)
 
@@ -105,33 +118,16 @@ export default function PmShell({ activeRoute, children }) {
               <Icon name="menu" />
             </button>
 
-            <label className="pm-shell__search">
-              <Icon name="search" />
-              <span className="sr-only">Global search</span>
-              <input
-                className="pm-shell__search-input"
-                type="search"
-                placeholder="Search issues, projects, people"
-                aria-label="Global search"
-              />
-              <kbd className="pm-shell__kbd">⌘K</kbd>
-            </label>
+            <GlobalSearch />
 
             <div className="pm-shell__actions">
               <span className="pm-shell__tz">
                 <Icon name="globe" />
                 {WORKSPACE.timezone}
               </span>
-              <ProjectSwitcher />
-              <button
-                type="button"
-                className="pm-shell__control pm-shell__icon-btn"
-                aria-label={`Notifications, ${UNREAD_NOTIFICATIONS} unread`}
-              >
-                <Icon name="bell" />
-                {UNREAD_NOTIFICATIONS > 0 ? <span className="pm-shell__badge" aria-hidden="true"></span> : null}
-              </button>
-              <Avatar name={CURRENT_USER.name} outlined title={`${CURRENT_USER.name}, ${CURRENT_USER.role}`} />
+              <ProjectSwitcher route={route} params={params} />
+              <NotificationsMenu />
+              <UserMenu />
             </div>
           </div>
         </header>
@@ -159,6 +155,10 @@ export default function PmShell({ activeRoute, children }) {
 
         <div className="layout-container">{children}</div>
       </div>
+
+      <TaskDetail taskId={params.get('task')} />
+      <TicketDetail ticketId={params.get('ticket')} />
+      <ToastHost />
     </div>
   )
 }

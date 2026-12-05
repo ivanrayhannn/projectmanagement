@@ -16,8 +16,18 @@
   min-width: 220px;
 }
 
-.tk-ticket strong {
+.tk-ticket__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
   font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.tk-ticket__open:hover {
+  text-decoration: underline;
 }
 
 .tk-target {
@@ -95,4 +105,8 @@
 .tk-history__file {
   overflow-wrap: anywhere;
   font-size: var(--text-body-md);
+}
+
+.tk-target .btn {
+  margin-bottom: var(--space-1);
 }

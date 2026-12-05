@@ -6,17 +6,14 @@ import Avatar from '../../components/ui/Avatar.jsx'
 import UsageMeter from '../../components/ui/UsageMeter.jsx'
 import Gantt from '../../components/ui/Gantt.jsx'
 import HubModule from './HubModule.jsx'
-import { PROJECT_CATEGORIES, PROJECTS, REPORTING_PERIOD } from '../../data/portfolio.js'
-import { TICKETS, IMPORT_BATCHES } from '../../data/tickets.js'
-import { PRESALES } from '../../data/presales.js'
-import { CHANGE_REQUESTS } from '../../data/changeRequests.js'
-import { TASKS, TASK_STATUSES } from '../../data/tasks.js'
+import { PROJECT_CATEGORIES, REPORTING_PERIOD } from '../../data/portfolio.js'
+import { TASK_STATUSES } from '../../data/tasks.js'
 import { TEAM } from '../../data/team.js'
-import { WORKLOGS } from '../../data/worklogs.js'
-import { MAINTENANCE_AGREEMENTS, BASIS_LABEL, BASIS_UNIT } from '../../data/maintenance.js'
-import { REPORT_ENTRIES, REPORT_MONTHS } from '../../data/reportEntries.js'
+import { BASIS_LABEL, BASIS_UNIT } from '../../data/maintenance.js'
 import { timelineSummaryRows } from '../../data/timeline.js'
 import { memberById } from '../../data/lookup.js'
+import { useDb } from '../../store/db.js'
+import { reportMonths } from '../monthly-report/reportMonths.js'
 import { formatLong, formatShort, monthLabel, TODAY } from '../../lib/dates.js'
 import './hub.css'
 
@@ -57,17 +54,21 @@ const PILLARS = [
 
 /** Route "/": DX Hub overview. Shows how every module connects, with live counts from the mock data. */
 export default function DxHub() {
-  const lastImport = IMPORT_BATCHES[0]
+  const db = useDb()
+  const { tickets: TICKETS, presales: PRESALES, changeRequests: CHANGE_REQUESTS, tasks: TASKS, worklogs: WORKLOGS, agreements: MAINTENANCE_AGREEMENTS, reportEntries: REPORT_ENTRIES, projects: PROJECTS } = db
+  const REPORT_MONTHS = reportMonths(REPORT_ENTRIES).slice(-3)
+  const lastImport = db.importBatches[0]
   const dxTeam = TEAM.filter(m => m.group === 'DX Team')
   const weekHours = WORKLOGS.reduce((sum, w) => sum + w.hours, 0)
   const recentLogs = WORKLOGS.slice(0, 3)
   const activeMas = MAINTENANCE_AGREEMENTS.filter(ma => ma.start <= TODAY && ma.end >= TODAY)
-  const featuredMa = MAINTENANCE_AGREEMENTS.find(ma => ma.id === 'MA-2026-07')
+  const featuredMa = MAINTENANCE_AGREEMENTS.find(ma => ma.id === 'MA-2026-07') ?? MAINTENANCE_AGREEMENTS[0]
   const currentMonth = REPORT_MONTHS[REPORT_MONTHS.length - 1]
   const monthEntries = REPORT_ENTRIES.filter(e => e.date.startsWith(currentMonth))
   const monthContracts = new Set(monthEntries.map(e => e.maId)).size
-  const weightedPlan = Math.round(PROJECTS.reduce((s, p) => s + p.plan * p.tasks, 0) / PROJECTS.reduce((s, p) => s + p.tasks, 0))
-  const weightedActual = Math.round(PROJECTS.reduce((s, p) => s + p.actual * p.tasks, 0) / PROJECTS.reduce((s, p) => s + p.tasks, 0))
+  const weight = PROJECTS.reduce((s, p) => s + p.tasks, 0) || 1
+  const weightedPlan = Math.round(PROJECTS.reduce((s, p) => s + p.plan * p.tasks, 0) / weight)
+  const weightedActual = Math.round(PROJECTS.reduce((s, p) => s + p.actual * p.tasks, 0) / weight)
 
   return (
     <main className="page">
@@ -95,7 +96,7 @@ export default function DxHub() {
             <HubModule icon="ticket" tone="info" title="Freshdesk Tickets" href="#/tickets"
               footer={<Tag tone="info" icon="upload">Import CSV</Tag>}>
               <p className="hub-stat"><strong>{count(TICKETS, t => t.status === 'open')}</strong> open · {count(TICKETS, t => t.status === 'pending')} pending</p>
-              <p className="hint">Last import {formatShort(lastImport.at)} · {lastImport.imported} rows</p>
+              {lastImport ? <p className="hint">Last import {formatShort(lastImport.at)} · {lastImport.imported} rows</p> : null}
             </HubModule>
 
             <HubModule icon="briefcase-business" tone="warning" title="Presales" href="#/presales"
@@ -182,7 +183,7 @@ export default function DxHub() {
           <Connector label="Periode & kuota" icon="gauge" />
 
           <Lane step="03" title="Contract & reporting" className="hub-lane--contract">
-            <HubModule icon="file-badge" tone="positive" title="Maintenance Agreement" href="#/maintenance"
+            <HubModule icon="file-badge" tone="positive" title="Maintenance Agreement" href={`#/maintenance?id=${featuredMa.id}`}
               footer={
                 <>
                   <Tag tone="neutral">{featuredMa.party}</Tag>
@@ -223,7 +224,7 @@ export default function DxHub() {
             </a>
           </div>
           <div className="table-scroll">
-            <Gantt rows={timelineSummaryRows()} from="2026-10" to="2027-01" label="Overall timeline summary" />
+            <Gantt rows={timelineSummaryRows(db)} from="2026-10" to="2027-01" label="Overall timeline summary" />
           </div>
         </section>
 

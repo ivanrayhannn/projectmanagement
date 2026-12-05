@@ -5,7 +5,12 @@ export function downloadCsv(filename, header, rows) {
     return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
   }
   const csv = [header, ...rows].map(row => row.map(escape).join(',')).join('\r\n')
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
+  downloadText(filename, '﻿' + csv)
+}
+
+/** Download a text file built in the browser. */
+export function downloadText(filename, text, type = 'text/csv;charset=utf-8') {
+  const blob = new Blob([text], { type })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url

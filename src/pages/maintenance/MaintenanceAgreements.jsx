@@ -4,10 +4,15 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import UsageMeter from '../../components/ui/UsageMeter.jsx'
 import TaskCard from '../../components/ui/TaskCard.jsx'
-import { MAINTENANCE_AGREEMENTS, BASIS_LABEL, BASIS_UNIT } from '../../data/maintenance.js'
-import { REPORT_ENTRIES, REPORT_MONTHS } from '../../data/reportEntries.js'
-import { TASKS } from '../../data/tasks.js'
+import { FormModal, Field } from '../../components/ui/Modal.jsx'
+import NewTaskModal from '../../components/records/NewTaskModal.jsx'
+import { MemberSelect } from '../../components/records/TaskFields.jsx'
+import { BASIS_LABEL, BASIS_UNIT } from '../../data/maintenance.js'
 import { memberById } from '../../data/lookup.js'
+import { useDb } from '../../store/db.js'
+import { createAgreement } from '../../store/actions.js'
+import { reportMonths } from '../monthly-report/reportMonths.js'
+import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { daysBetween, formatLong, monthLabel, TODAY } from '../../lib/dates.js'
 import './maintenance.css'
 
@@ -22,15 +27,21 @@ export function contractState(ma) {
 
 /** Route "/maintenance": maintenance agreements with period, internal/vendor, hours/visits basis and quota usage. */
 export default function MaintenanceAgreements() {
-  const [selectedId, setSelectedId] = useState(MAINTENANCE_AGREEMENTS[0].id)
-  const selected = MAINTENANCE_AGREEMENTS.find(ma => ma.id === selectedId)
-  const monthly = REPORT_MONTHS.map(m => ({
+  const db = useDb()
+  const { params } = useHashRoute()
+  const [creating, setCreating] = useState(false)
+  const [addingTask, setAddingTask] = useState(false)
+  const agreements = db.agreements
+  const selected = agreements.find(ma => ma.id === params.get('id')) ?? agreements[0]
+  const selectedId = selected.id
+  const setSelectedId = id => setHashParams({ id })
+  const monthly = reportMonths(db.reportEntries).slice(-3).map(m => ({
     month: m,
-    qty: REPORT_ENTRIES.filter(e => e.maId === selected.id && e.date.startsWith(m)).reduce((sum, e) => sum + e.qty, 0),
+    qty: db.reportEntries.filter(e => e.maId === selected.id && e.date.startsWith(m)).reduce((sum, e) => sum + e.qty, 0),
   }))
   const maxQty = Math.max(1, ...monthly.map(m => m.qty))
-  const openTasks = TASKS.filter(t => t.target.type === 'ma' && t.target.id === selected.id && t.status !== 'done')
-  const nearQuota = MAINTENANCE_AGREEMENTS.filter(ma => ma.used / ma.quota >= 0.8).length
+  const openTasks = db.tasks.filter(t => t.target.type === 'ma' && t.target.id === selected.id && t.status !== 'done')
+  const nearQuota = agreements.filter(ma => ma.used / ma.quota >= 0.8).length
 
   return (
     <main className="page">
@@ -39,9 +50,9 @@ export default function MaintenanceAgreements() {
           eyebrow="Contract · Maintenance Agreement"
           eyebrowIcon="file-badge"
           title="Maintenance Agreements"
-          summary={`${MAINTENANCE_AGREEMENTS.length} contracts · ${nearQuota} at 80% of quota or more · usage comes from reviewed work entries`}
+          summary={`${agreements.length} contracts · ${nearQuota} at 80% of quota or more · usage comes from reviewed work entries`}
           actions={
-            <button type="button" className="btn btn--primary">
+            <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
               <Icon name="plus" />
               New agreement
             </button>
@@ -50,7 +61,7 @@ export default function MaintenanceAgreements() {
 
         <div className="split">
           <section className="ma-grid" aria-label="Agreements">
-            {MAINTENANCE_AGREEMENTS.map(ma => {
+            {agreements.map(ma => {
               const state = contractState(ma)
               return (
                 <button key={ma.id} type="button" className="ma-card" aria-pressed={ma.id === selectedId} onClick={() => setSelectedId(ma.id)}>
@@ -101,17 +112,76 @@ export default function MaintenanceAgreements() {
                   </li>
                 ))}
               </ul>
-              <a href="#/reports" className="link-chip"><Icon name="file-spreadsheet" /><span>Open monthly report</span></a>
+              <a href={`#/reports?month=${monthly[monthly.length - 1]?.month ?? ''}`} className="link-chip"><Icon name="file-spreadsheet" /><span>Open monthly report</span></a>
             </div>
 
             <div className="ma-tasks">
-              <h3 className="label-mono section-label">Open tasks charged here · {openTasks.length}</h3>
+              <div className="ma-tasks__head">
+                <h3 className="label-mono section-label">Open tasks charged here · {openTasks.length}</h3>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAddingTask(true)}>
+                  <Icon name="plus" />
+                  Add task
+                </button>
+              </div>
               {openTasks.map(task => <TaskCard key={task.id} task={task} />)}
               {openTasks.length === 0 ? <p className="hint">No open tasks.</p> : null}
             </div>
           </article>
         </div>
       </div>
+
+      <NewTaskModal open={addingTask} onClose={() => setAddingTask(false)} initial={{ target: { type: 'ma', id: selected.id }, assignee: selected.pic }} />
+
+      <FormModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        eyebrow="Maintenance Agreement"
+        title="New agreement"
+        submitLabel="Create agreement"
+        onSubmit={(values, form) => {
+          if (values.end < values.start) {
+            form.elements.end.setCustomValidity('End date must be after the start date')
+            form.elements.end.reportValidity()
+            return false
+          }
+          const ma = createAgreement(values)
+          setHashParams({ id: ma.id })
+        }}
+      >
+        <Field label="Agreement name" wide>
+          <input className="input" name="name" required placeholder="e.g. Application Support — HR Portal" />
+        </Field>
+        <Field label="Client" wide>
+          <input className="input" name="client" required />
+        </Field>
+        <Field label="Type">
+          <select className="input" name="party" defaultValue="Internal">
+            <option>Internal</option>
+            <option>Vendor</option>
+          </select>
+        </Field>
+        <Field label="Billed in">
+          <select className="input" name="basis" defaultValue="hours">
+            <option value="hours">Hours</option>
+            <option value="visits">Visits</option>
+          </select>
+        </Field>
+        <Field label="Start">
+          <input className="input" type="date" name="start" required defaultValue="2026-12-01" />
+        </Field>
+        <Field label="End">
+          <input className="input" type="date" name="end" required defaultValue="2027-05-31" onInput={e => e.currentTarget.setCustomValidity('')} />
+        </Field>
+        <Field label="Quota">
+          <input className="input" type="number" name="quota" min="1" required defaultValue="120" />
+        </Field>
+        <Field label="PIC">
+          <MemberSelect name="pic" />
+        </Field>
+        <Field label="Scope" wide>
+          <textarea className="input" name="scope" placeholder="What the agreement covers" />
+        </Field>
+      </FormModal>
     </main>
   )
 }

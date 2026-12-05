@@ -1,8 +1,16 @@
 import { useMemo, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
-import { PROJECT_CATEGORIES, PROJECTS, REPORTING_PERIOD } from '../../data/portfolio.js'
-import { STATUS_RANK } from '../../data/status.js'
+import { PROJECT_CATEGORIES, REPORTING_PERIOD } from '../../data/portfolio.js'
+import { STATUS, STATUS_RANK } from '../../data/status.js'
+import { TEAM } from '../../data/team.js'
+import { FormModal, Field } from '../../components/ui/Modal.jsx'
+import NewTaskModal from '../../components/records/NewTaskModal.jsx'
+import { useDb } from '../../store/db.js'
+import { createProject, updateProject } from '../../store/actions.js'
+import { downloadCsv } from '../../lib/exportCsv.js'
+import { TODAY } from '../../lib/dates.js'
+import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import KpiRow from './KpiRow.jsx'
 import ProjectTable from './ProjectTable.jsx'
 import ProjectSpotlight from './ProjectSpotlight.jsx'
@@ -30,20 +38,28 @@ function weightedProgress(projects) {
     (acc, p) => ({ plan: acc.plan + p.plan * p.tasks, actual: acc.actual + p.actual * p.tasks, weight: acc.weight + p.tasks }),
     { plan: 0, actual: 0, weight: 0 },
   )
-  return { planPct: Math.round(totals.plan / totals.weight), actualPct: Math.round(totals.actual / totals.weight) }
+  const weight = totals.weight || 1
+  return { planPct: Math.round(totals.plan / weight), actualPct: Math.round(totals.actual / weight) }
 }
 
 /** Route "/projects": Project Management — portfolio briefing across DX After Order, DX Before Order and CR projects. Mock data only. */
 export default function PortfolioDashboard() {
-  const [selectedId, setSelectedId] = useState('crm')
+  const db = useDb()
+  const PROJECTS = db.projects
+  const { params } = useHashRoute()
   const [sort, setSort] = useState({ key: 'status', dir: 'asc' })
-  const [category, setCategory] = useState('all')
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [addingTask, setAddingTask] = useState(false)
+  const category = PROJECT_CATEGORIES[params.get('category')] ? params.get('category') : 'all'
+  const setCategory = value => setHashParams({ category: value === 'all' ? null : value })
+  const setSelectedId = id => setHashParams({ id })
 
-  const selected = PROJECTS.find(p => p.id === selectedId) ?? PROJECTS[0]
-  const { planPct, actualPct } = useMemo(() => weightedProgress(PROJECTS), [])
+  const selected = PROJECTS.find(p => p.id === params.get('id')) ?? PROJECTS.find(p => p.id === 'crm') ?? PROJECTS[0]
+  const { planPct, actualPct } = useMemo(() => weightedProgress(PROJECTS), [PROJECTS])
   const rows = useMemo(
     () => sortProjects(category === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === category), sort),
-    [sort, category],
+    [PROJECTS, sort, category],
   )
   const categoryOptions = [
     { value: 'all', label: 'All', count: PROJECTS.length },
@@ -61,8 +77,14 @@ export default function PortfolioDashboard() {
       PROJECTS.filter(p => p.status !== 'on-track')
         .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || (a.actual - a.plan) - (b.actual - b.plan))
         .slice(0, 3),
-    [],
+    [PROJECTS],
   )
+
+  function exportBrief() {
+    downloadCsv(`dx-portfolio-brief-${TODAY}.csv`,
+      ['Code', 'Project', 'Category', 'Method', 'Status', 'Plan %', 'Actual %', 'Tasks', 'Overdue', 'PIC', 'Start', 'Target go-live', 'Note'],
+      PROJECTS.map(p => [p.code, p.name, PROJECT_CATEGORIES[p.category].label, p.method, STATUS[p.status].label, p.plan, p.actual, p.tasks, p.overdue, p.pic, p.start, p.target, p.note]))
+  }
 
   function toggleSort(key) {
     setSort(prev =>
@@ -82,11 +104,11 @@ export default function PortfolioDashboard() {
           summary={`${PROJECTS.length} active projects · ${offTrack} need attention · ${overdue} overdue tasks across ${tasks.toLocaleString('en-US')} tasks`}
           actions={
             <>
-              <button type="button" className="btn btn--secondary">
+              <button type="button" className="btn btn--secondary" onClick={exportBrief}>
                 <Icon name="download" />
                 Export brief
               </button>
-              <button type="button" className="btn btn--primary">
+              <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
                 <Icon name="plus" />
                 New project
               </button>
@@ -108,13 +130,93 @@ export default function PortfolioDashboard() {
             categoryOptions={categoryOptions}
           />
           <section className="pf-detail" data-node-id="dashboard.detail">
-            <ProjectSpotlight project={selected} />
+            <ProjectSpotlight project={selected} onEdit={() => setEditing(true)} onAddTask={() => setAddingTask(true)} />
             <MilestoneList />
           </section>
         </section>
 
         <AttentionList projects={attention} onSelect={setSelectedId} />
       </div>
+
+      <NewTaskModal open={addingTask} onClose={() => setAddingTask(false)} initial={{ target: { type: 'project', id: selected.id } }} />
+
+      <FormModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        eyebrow="Project Management"
+        title="New project"
+        submitLabel="Create project"
+        onSubmit={values => {
+          const project = createProject(values)
+          setHashParams({ id: project.id, category: null })
+        }}
+      >
+        <Field label="Project name" wide>
+          <input className="input" name="name" required />
+        </Field>
+        <Field label="Code">
+          <input className="input" name="code" required placeholder="e.g. HRP-01" pattern="[A-Za-z0-9\-]{2,12}" title="2–12 letters, digits or dashes" />
+        </Field>
+        <Field label="Category">
+          <select className="input" name="category" defaultValue="after-order">
+            {Object.entries(PROJECT_CATEGORIES).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Method">
+          <select className="input" name="method" defaultValue="Agile">
+            <option>Agile</option>
+            <option>Waterfall</option>
+          </select>
+        </Field>
+        <Field label="PIC">
+          <select className="input" name="pic" defaultValue={TEAM[0].name}>
+            {TEAM.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Start">
+          <input className="input" type="date" name="start" required defaultValue={TODAY} />
+        </Field>
+        <Field label="Target go-live">
+          <input className="input" type="date" name="target" required defaultValue="2027-03-31" />
+        </Field>
+      </FormModal>
+
+      <FormModal
+        open={editing}
+        onClose={() => setEditing(false)}
+        eyebrow={`${selected.code} · ${selected.name}`}
+        title="Weekly update"
+        submitLabel="Save update"
+        onSubmit={values => updateProject(selected.id, {
+          status: values.status,
+          plan: Number(values.plan),
+          actual: Number(values.actual),
+          target: values.target,
+          note: values.note,
+          recovery: values.status === 'on-track' ? undefined : values.recovery.split('\n').map(line => line.trim()).filter(Boolean),
+        })}
+      >
+        <Field label="Status">
+          <select className="input" name="status" defaultValue={selected.status}>
+            {Object.entries(STATUS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Target go-live">
+          <input className="input" type="date" name="target" required defaultValue={selected.target} />
+        </Field>
+        <Field label="Plan %">
+          <input className="input" type="number" name="plan" min="0" max="100" required defaultValue={selected.plan} />
+        </Field>
+        <Field label="Actual %">
+          <input className="input" type="number" name="actual" min="0" max="100" required defaultValue={selected.actual} />
+        </Field>
+        <Field label="Latest note" wide>
+          <textarea className="input" name="note" required defaultValue={selected.note} />
+        </Field>
+        <Field label="Recovery plan (one action per line)" wide hint="Kept for at-risk and delayed projects">
+          <textarea className="input" name="recovery" defaultValue={(selected.recovery ?? []).join('\n')} />
+        </Field>
+      </FormModal>
     </main>
   )
 }
