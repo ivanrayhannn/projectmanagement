@@ -36,6 +36,15 @@
   border-spacing: 0;
 }
 
+/* Width of the frozen columns, so month labels can stick just right of them. */
+.ms-table {
+  --ms-frozen: calc(var(--ms-name) + var(--ms-start) + var(--ms-end) + var(--ms-days) + var(--ms-var) + var(--ms-progress));
+}
+
+.ms-table[data-columns='name'] {
+  --ms-frozen: var(--ms-name);
+}
+
 .ms-scroll {
   max-height: 70vh;
   overflow: auto;
@@ -233,7 +242,8 @@
 
 /* Timeline */
 
-.ms-table .ms-track {
+.ms-table .ms-track,
+.ms-table .ms-track:last-child {
   padding: 0;
 }
 
@@ -241,8 +251,8 @@
   position: relative;
   height: 100%;
   min-height: 43px;
-  /* Week grid lines. */
-  background-image: repeating-linear-gradient(to right, var(--color-border) 0 1px, transparent 1px 35px);
+  /* Grid lines of the zoom (timeScale.js), set on the table as --ms-grid. */
+  background-image: var(--ms-grid);
 }
 
 .ms-track--head .ms-track__inner {
@@ -272,19 +282,37 @@
   white-space: nowrap;
 }
 
+/* The name of a month stays in view while its days scroll under the frozen columns. */
+.ms-month > span {
+  position: sticky;
+  left: calc(var(--ms-frozen) + var(--space-2));
+}
+
 .ms-weeks {
-  display: flex;
+  position: relative;
   height: 24px;
 }
 
 .ms-week {
-  flex: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
   padding-left: 4px;
   border-left: var(--border-hairline) solid var(--color-border);
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 24px;
   color: var(--color-text-faint);
+}
+
+.ms-week.is-weekend {
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+.ms-table[data-zoom='day'] .ms-week {
+  padding-left: 0;
+  text-align: center;
 }
 
 .ms-bar {
@@ -529,6 +557,7 @@
 @media (max-width: 1024px) {
   .ms-table {
     --ms-name: 216px;
+    --ms-frozen: var(--ms-name);
   }
 
   .ms-col--start,

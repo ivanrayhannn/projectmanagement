@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
@@ -9,14 +9,11 @@ import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { DEPENDENCY_TYPES, buildSchedule } from '../../lib/schedule.js'
-import { TODAY, addDays, daysBetween, formatDate, monthLabel, monthRange, toDate, weekStart } from '../../lib/dates.js'
+import { TODAY, formatDate } from '../../lib/dates.js'
 import BaselinePanel from './BaselinePanel.jsx'
 import DependencyLines from './DependencyLines.jsx'
+import { ZOOM_OPTIONS, buildRange } from './timeScale.js'
 import './master-schedule.css'
-
-// Week zoom: one day is DAY_PX wide, one week WEEK_PX. Zoom levels come with a later task.
-const DAY_PX = 5
-const WEEK_PX = DAY_PX * 7
 
 const COLUMN_OPTIONS = [
   { value: 'all', label: 'All columns' },
@@ -44,34 +41,6 @@ function nodesById(modules) {
   }
   modules.forEach(m => m.children.forEach(walk))
   return out
-}
-
-/** Visible window: whole weeks, one spare week before the first date (baseline or current) and two after the last. */
-function buildRange(rows) {
-  const starts = rows.flatMap(r => [r.baselineStart, r.current.start])
-  const ends = rows.flatMap(r => [r.baselineEnd, r.current.end])
-  const first = starts.reduce((min, d) => (d < min ? d : min), TODAY)
-  const last = ends.reduce((max, d) => (d > max ? d : max), TODAY)
-  const start = addDays(weekStart(first), -7)
-  const end = addDays(weekStart(last), 20)
-  const weeks = []
-  for (let day = start; day <= end; day = addDays(day, 7)) weeks.push(day)
-  const x = iso => daysBetween(start, iso) * DAY_PX
-  const MIN_LABEL_PX = 64
-  const spans = monthRange(start.slice(0, 7), end.slice(0, 7)).map((ym, i) => {
-    const from = i === 0 ? start : ym + '-01'
-    const [y, m] = ym.split('-').map(Number)
-    const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10)
-    const to = next > end ? addDays(end, 7) : next
-    return { ym, y, m, left: x(from), width: x(to) - x(from) }
-  })
-  // A month too narrow for its name stays blank; the first named month and every January carry the year.
-  const firstNamed = spans.findIndex(s => s.width >= MIN_LABEL_PX)
-  const months = spans.map((s, i) => ({
-    ...s,
-    label: s.width < MIN_LABEL_PX ? '' : i === firstNamed || s.m === 1 ? `${monthLabel(s.ym)} ${s.y}` : monthLabel(s.ym),
-  }))
-  return { start, weeks, months, width: weeks.length * WEEK_PX, x }
 }
 
 function Progress({ value }) {
@@ -125,13 +94,13 @@ function DateCell({ baseline, current, forecast, kind }) {
 // Slip label on the timeline, just past whichever ends later: the bar or its baseline.
 function SlipLabel({ range, end, baselineEnd, days, gap = 6 }) {
   if (!days) return null
-  const left = Math.max(range.x(end), range.x(baselineEnd)) + DAY_PX + gap
+  const left = Math.max(range.x(end), range.x(baselineEnd)) + range.dayPx + gap
   return <span className={'ms-slip ms-var--' + varianceTone(days)} style={{ left }} aria-hidden="true">{varianceText(days)}</span>
 }
 
 function span(range, start, end) {
   const left = range.x(start)
-  return { left, width: range.x(end) + DAY_PX - left }
+  return { left, width: range.x(end) + range.dayPx - left }
 }
 
 // Actual (or forecast) bar on top, the baseline as a thin grey bar under it.
@@ -145,9 +114,9 @@ function Bars({ row, range, showBaseline, showCritical }) {
     return (
       <>
         {showBaseline && row.current.end !== row.baselineEnd ? (
-          <span className="ms-milestone ms-milestone--baseline" style={{ left: range.x(row.baselineEnd) + DAY_PX / 2 }} aria-hidden="true"></span>
+          <span className="ms-milestone ms-milestone--baseline" style={{ left: range.x(row.baselineEnd) + range.dayPx / 2 }} aria-hidden="true"></span>
         ) : null}
-        <span className={'ms-milestone ms-milestone--' + row.state + critical} style={{ left: range.x(row.current.end) + DAY_PX / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
+        <span className={'ms-milestone ms-milestone--' + row.state + critical} style={{ left: range.x(row.current.end) + range.dayPx / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
         <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} gap={8} />
       </>
     )
@@ -170,7 +139,7 @@ function Bars({ row, range, showBaseline, showCritical }) {
 
 // One timeline cell: week grid, elapsed shading up to today, the bars and the Today line.
 function Track({ range, children }) {
-  const today = range.x(TODAY) + DAY_PX / 2
+  const today = range.x(TODAY) + range.dayPx / 2
   return (
     <td className="ms-track">
       <div className="ms-track__inner" style={{ width: range.width }}>
@@ -264,17 +233,20 @@ function PhaseRows({ phase, range, showBaseline, showCritical, names }) {
 }
 
 function TimelineHead({ range }) {
+  const unit = { day: 'day', week: 'week', month: 'month' }[range.zoom]
   return (
     <th scope="col" className="ms-track ms-track--head">
-      <span className="sr-only">Timeline, one column per week</span>
+      <span className="sr-only">Timeline, one column per {unit}</span>
       <div className="ms-track__inner" style={{ width: range.width }} aria-hidden="true">
         <div className="ms-months">
-          {range.months.map(m => <span key={m.ym} className="ms-month" style={{ left: m.left, width: m.width }}>{m.label}</span>)}
+          {range.groups.map(g => <span key={g.key} className="ms-month" style={{ left: g.left, width: g.width }}><span>{g.label}</span></span>)}
         </div>
         <div className="ms-weeks">
-          {range.weeks.map(w => <span key={w} className="ms-week" style={{ width: WEEK_PX }}>{toDate(w).getUTCDate()}</span>)}
+          {range.ticks.map(t => (
+            <span key={t.key} className={'ms-week' + (t.weekend ? ' is-weekend' : '')} style={{ left: t.left, width: t.width }}>{t.label}</span>
+          ))}
         </div>
-        <span className="ms-today ms-today--head" style={{ left: range.x(TODAY) + DAY_PX / 2 }}>
+        <span className="ms-today ms-today--head" style={{ left: range.x(TODAY) + range.dayPx / 2 }}>
           <span className="ms-today__chip">Today</span>
         </span>
       </div>
@@ -342,7 +314,10 @@ export default function MasterSchedule() {
     const linked = items.map(item => ({ ...item, fn: (item.functionId && nodes.get(item.functionId)) || null }))
     return buildSchedule(linked, item => (item.fn ? item.fn.progress : item.progress))
   }, [items, tree.modules])
-  const range = useMemo(() => buildRange(schedule.rows), [schedule.rows])
+  const [zoom, setZoom] = useState('week')
+  // Width the timeline has on screen next to the frozen columns; month zoom fills it.
+  const [room, setRoom] = useState(0)
+  const range = useMemo(() => buildRange(schedule.rows, zoom, room), [schedule.rows, zoom, room])
   const revisions = db.scheduleRevisions.filter(r => r.projectId === project?.id)
   const baseline = revisions.filter(r => r.status === 'Approved').sort((a, b) => b.version - a.version)[0]
   const pending = revisions.find(r => r.status === 'Pending')
@@ -387,10 +362,23 @@ export default function MasterSchedule() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollTo({ left: Math.max(0, head.offsetLeft + range.x(TODAY) - frozen - visible * 0.6), behavior: reduce ? 'auto' : behavior })
   }
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return undefined
+    const measure = () => {
+      const row = el.querySelector('tbody tr')
+      const frozen = row ? [...row.querySelectorAll('.ms-col')].filter(c => getComputedStyle(c).position === 'sticky').reduce((sum, c) => sum + c.offsetWidth, 0) : 0
+      setRoom(Math.max(0, el.clientWidth - frozen))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ready, columns])
   useEffect(() => {
     if (ready) jumpToToday('auto')
-    // Only when a schedule appears or the project changes, not on every render.
-  }, [ready, project?.id])
+    // Only when a schedule appears, the project changes or the zoom changes, not on every render.
+  }, [ready, project?.id, zoom])
 
   if (!project) return null
 
@@ -472,6 +460,7 @@ export default function MasterSchedule() {
           ) : (
             <>
               <div className="ms-toolbar" role="group" aria-label="View">
+                <Segmented label="Zoom" options={ZOOM_OPTIONS} value={zoom} onChange={setZoom} />
                 <Segmented label="Frozen columns" options={COLUMN_OPTIONS} value={columns} onChange={setColumns} />
                 <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
                 <button type="button" className="btn btn--secondary btn--sm ms-toggle" aria-pressed={showLinks} onClick={() => setShowLinks(on => !on)}>
@@ -499,7 +488,7 @@ export default function MasterSchedule() {
                 data-scrolled={scrolled || undefined}
                 onScroll={event => setScrolled(event.currentTarget.scrollLeft > 0)}
               >
-                <table className="data-table ms-table" data-bars={bars} data-columns={columns} style={{ '--ms-timeline': range.width + 'px' }}>
+                <table className="data-table ms-table" data-bars={bars} data-columns={columns} data-zoom={zoom} style={{ '--ms-timeline': range.width + 'px', '--ms-grid': range.grid }}>
                   <caption className="sr-only">Master Schedule of {project.name}: items by phase with baseline and actual or forecast dates, work days, finish variance and progress</caption>
                   <thead>
                     <tr>
@@ -519,10 +508,10 @@ export default function MasterSchedule() {
                     scroller={scroller}
                     links={schedule.links}
                     range={range}
-                    dayPx={DAY_PX}
+                    dayPx={range.dayPx}
                     raised={showBaseline}
                     showCritical={showCritical}
-                    layoutKey={`${project.id}|${bars}|${columns}|${schedule.rows.length}`}
+                    layoutKey={`${project.id}|${bars}|${columns}|${zoom}|${schedule.rows.length}`}
                   />
                 ) : null}
               </div>
