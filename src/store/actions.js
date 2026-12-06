@@ -9,9 +9,13 @@ const me = () => memberById[CURRENT_MEMBER_ID].name.split(' ')[0]
 const patchById = (list, id, patch) => list.map(item => (item.id === id ? { ...item, ...(typeof patch === 'function' ? patch(item) : patch) } : item))
 
 // ---------- Projects ----------
+// Unique id even when several records are created in the same millisecond.
+let seq = 0
+const uid = prefix => `${prefix}-${Date.now().toString(36)}${(seq++).toString(36)}`
+
 export function createProject(data, { silent = false } = {}) {
   const db = getDb()
-  const id = 'prj-' + Date.now().toString(36)
+  const id = uid('prj')
   const project = {
     id,
     code: data.code || nextCode(db.projects),
@@ -368,7 +372,7 @@ export function saveDepartment(id, data) {
     toast(`${data.name} updated`)
     return id
   }
-  const department = { id: 'dep-' + Date.now().toString(36), head: '', ...data }
+  const department = { id: uid('dep'), head: '', ...data }
   updateDb(db => ({ ...db, departments: [...db.departments, department] }))
   toast(`Department ${department.name} added`)
   return department.id
@@ -400,7 +404,7 @@ export function saveStakeholder(id, data) {
     toast(`${data.name} updated`)
     return id
   }
-  const stakeholder = { id: 'sh-' + Date.now().toString(36), ...data }
+  const stakeholder = { id: uid('sh'), ...data }
   updateDb(db => ({ ...db, stakeholders: [...db.stakeholders, stakeholder] }))
   toast(`${stakeholder.name} added to ${getDb().departments.find(d => d.id === data.departmentId)?.name ?? 'department'}`)
   return stakeholder.id

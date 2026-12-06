@@ -577,3 +577,16 @@
 .pf-attention__empty iconify-icon {
   color: var(--color-positive);
 }
+
+/* Long portfolios scroll inside the card; the header row stays visible. */
+.pf-table-scroll {
+  max-height: 640px;
+  overflow-y: auto;
+}
+
+.pf-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+}

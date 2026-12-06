@@ -19,6 +19,13 @@ function SortHeader({ label, sortKey, sort, onSort, className }) {
   )
 }
 
+// Spoken form of the plan gap shown as ▼13 / ▲2.
+function gapLabel(p) {
+  const gap = p.actual - p.plan
+  if (gap === 0) return `on plan (${p.plan}%)`
+  return `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'} ${gap < 0 ? 'behind' : 'ahead of'} plan (${p.plan}%)`
+}
+
 function overdueTone(overdue) {
   if (overdue > 10) return 'var(--color-danger)'
   if (overdue > 3) return 'var(--color-warning)'
@@ -40,8 +47,8 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort,
         <Segmented label="Project category" options={categoryOptions} value={category} onChange={onCategory} />
       </div>
 
-      <div className="table-scroll">
-        <table className="data-table">
+      <div className="table-scroll pf-table-scroll">
+        <table className="data-table pf-table">
           <caption className="sr-only">Portfolio projects with status, progress, owner and go-live target</caption>
           <thead>
             <tr>
@@ -92,8 +99,9 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort,
                     <span className="pf-progress">
                       <span className="pf-progress__nums">
                         <strong>{p.actual}%</strong>
-                        <span className="pf-progress__delta" style={{ color: behind ? 'var(--color-danger)' : 'var(--color-positive)' }}>
-                          {behind ? '▼' : '▲'}{Math.abs(p.actual - p.plan)}
+                        <span className="pf-progress__delta" style={{ color: behind ? 'var(--color-danger)' : 'var(--color-positive)' }} title={`Plan ${p.plan}%`}>
+                          <span aria-hidden="true">{p.actual === p.plan ? '=' : behind ? '▼' : '▲'}{Math.abs(p.actual - p.plan) || ''}</span>
+                          <span className="sr-only">{gapLabel(p)}</span>
                         </span>
                       </span>
                       <ProgressBar value={p.actual} tone={STATUS[p.status].fg} />
