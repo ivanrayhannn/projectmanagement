@@ -546,7 +546,9 @@ its own call, so two people ticking different criteria never undo each other.
   with `409 done_blocked`, the message and the `blockers`; the refusal itself is logged ("Done
   refused: …"). Done sets `closed_at` and leaving Done clears it; leaving Pending clears the
   blocker. A task of a function going to or from Done rolls the project up again (rule 1). Logged
-  as "Status Open → Done", "Now waiting for: …".
+  as "Status Open → Done", "Now waiting for: …". A board column at its WIP limit takes no more cards
+  (`409 wip_limit` with the column's `{ status, label, wip, cards }`); a PM of the project may send
+  `overWip: true` to go over it, logged as "…; over the WIP limit of In Progress: 7 of 6".
 
 - `GET /api/tasks/{taskId}/activity?kind=&person=&limit=10&before=`: the issue's history, newest
   first, grouped by day in WIB (`days: [{ date, entries }]`). Each entry has `kind` (the logged
@@ -600,6 +602,16 @@ subtasks: { done, total }, blocker, estimateHours, storyPoint, dueDate, overdue 
 cards go by priority, then due date (none last), then code. A vendor sees only the cards assigned
 to them; people not on the project get `403` (admins and Management see every board); a `function`
 of another project is `422`.
+
+### `PATCH /api/projects/{id}/board/cards/{taskId}`
+
+Moves a card to another column, dragged or from its Move to… menu: `{ changedBy, to, blocker?,
+overWip? }`, `to` being the column's status. The status rules are those of
+`PATCH /api/tasks/{taskId}/status`: Pending needs `blocker`, Done follows the Done rule
+(`409 done_blocked`), and a column already holding as many cards as its WIP limit refuses it
+(`409 wip_limit`, PRD flow 2) unless a PM of the project sends `overWip: true`. A hidden column is
+`422` on `to`; a card of another project is `404`. The answer is the task and the board's
+`columns` with their new counts and WIP states.
 
 ### Notifications: `/api/users/{userId}/notifications`
 
