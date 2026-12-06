@@ -432,6 +432,11 @@ button.link-chip:hover span:last-child {
   0%, 40% { box-shadow: 0 0 0 2px var(--color-accent); }
 }
 
+.input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

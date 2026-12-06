@@ -27,7 +27,7 @@ function progressTone(progress) {
 
 // FSD / UISS / TSD reference of a function. Files open from attachments once they exist.
 function DocRef({ doc }) {
-  if (!doc) return <span className="hint">—</span>
+  if (!doc) return <span className="hint">None</span>
   return (
     <span className="fl-doc" title={`${doc.name} · v${doc.version}`}>
       <Icon name="file-text" />
@@ -57,6 +57,7 @@ function functionIds(node, out = []) {
 function Check({ ids, selection, label }) {
   const picked = ids.filter(id => selection.ids.has(id)).length
   return (
+    <label className="fl-check-hit" onClick={event => event.stopPropagation()}>
     <input
       type="checkbox"
       className="fl-check"
@@ -67,6 +68,7 @@ function Check({ ids, selection, label }) {
       onClick={event => event.stopPropagation()}
       onChange={() => selection.set(ids, picked < ids.length)}
     />
+    </label>
   )
 }
 
@@ -140,7 +142,7 @@ function FunctionRow({ node, depth, collapsed, onToggle, selectedId, selection }
               <Avatar name={pic.name} size="sm" />
               <span>{pic.name.split(' ')[0]}</span>
             </span>
-          ) : <span className="hint">—</span>}
+          ) : <span className="hint">Unassigned</span>}
         </td>
         <td>{parent ? <span className="hint">Rolled up</span> : <Tag tone={status.tone}>{status.label}</Tag>}</td>
         <td><DocRef doc={node.doc} /></td>
@@ -319,7 +321,7 @@ function TreeSkeleton() {
   )
 }
 
-/** Route "/functions": Function List (WBS) of one project — modules, functions and sub-functions with man-day weighted progress. */
+/** Route "/functions": Function List (WBS) of one project: modules, functions and sub-functions with man-day weighted progress. */
 export default function FunctionList() {
   const db = useDb()
   const { params } = useHashRoute()
@@ -411,7 +413,7 @@ export default function FunctionList() {
           {load.status !== 'ready' ? null : tree.count === 0 ? (
             <div className="fl-state">
               <Icon name="list-tree" />
-              <p><strong>No function yet</strong> — import from Excel or create manually.</p>
+              <p><strong>No function yet.</strong> Import functions from Excel, or download the template to fill in first.</p>
               <p className="hint">Break {project.name} into modules and functions to estimate man-days and track weighted progress.</p>
               <div className="wrap-row">
                 <button type="button" className="btn btn--primary btn--sm" onClick={() => setImporting(true)}>

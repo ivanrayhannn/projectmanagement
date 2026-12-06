@@ -138,7 +138,7 @@ export function summarizeImport(rows, { projectId, modules, functions }) {
       action = !existing ? 'new' : changed ? 'update' : 'unchanged'
       if (!existing) accepted.push({ ...fn, id: 'file:' + code })
     }
-    return { line, code: code || '—', name: form.name || '—', moduleName, parentCode: parentCode || null, action, errors, fn }
+    return { line, code: code || '(no code)', name: form.name || '(no name)', moduleName, parentCode: parentCode || null, action, errors, fn }
   })
 
   const counts = { new: 0, update: 0, unchanged: 0, error: 0 }

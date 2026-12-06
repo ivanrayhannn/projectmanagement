@@ -136,7 +136,7 @@ function Summary({ summary, source, onBack, onImport }) {
                     <span className="mono-faint">{r.code}{r.parentCode ? ` · under ${r.parentCode}` : ''}</span>
                   </span>
                 </td>
-                <td>{r.moduleName || <span className="hint">—</span>}</td>
+                <td>{r.moduleName || <span className="hint">Not set</span>}</td>
                 <td>
                   <Tag tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Tag>
                   {r.errors.length ? (

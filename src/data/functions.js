@@ -76,7 +76,7 @@ export const FUNCTIONS = [
   fn('f-core-07', 'core', 'core-eod', 'CBM-EOD-02', 'Parallel-run reconciliation', 'Report', 'High', 7, 'jundi', 'in-progress', 25),
   fn('f-core-08', 'core', 'core-eod', 'CBM-EOD-03', 'GL posting interface', 'Interface', 'High', 8, 'bayu', 'not-started', 0),
 
-  // HRMS Phase 2 — Payroll
+  // HRMS Phase 2: Payroll
   fn('f-hrm-01', 'hrms', 'hrm-pay', 'HRM-PAY-01', 'Salary components setup', 'Screen', 'Medium', 4, 'ilham', 'done', 100, { doc: doc('FSD', 'FSD Salary Components.docx', '1.0') }),
   fn('f-hrm-02', 'hrms', 'hrm-pay', 'HRM-PAY-02', 'PPh 21 calculation', 'Batch', 'High', 7, 'bayu', 'done', 100, { doc: doc('FSD', 'FSD PPh 21.docx', '1.2') }),
   fn('f-hrm-03', 'hrms', 'hrm-pay', 'HRM-PAY-03', 'BPJS contribution', 'Batch', 'Medium', 4, 'bayu', 'in-review', 90),

@@ -89,7 +89,7 @@ function Body({ project, module, node, parents }) {
               <Avatar name={pic.name} size="sm" />
               <span>{pic.name}<span className="hint"> · {pic.role}</span></span>
             </span>
-          ) : '—'}
+          ) : <span className="hint">Unassigned</span>}
         </Fact>
         <Fact label="Document">
           {node.doc ? (
@@ -117,7 +117,7 @@ function Body({ project, module, node, parents }) {
                 <button type="button" className="fd-child" onClick={() => open(child.id)}>
                   <span className="fd-child__name">
                     <span>{child.name}</span>
-                    <span className="mono-faint">{child.code} · {child.mandays} md · {memberById[child.pic]?.name ?? '—'}</span>
+                    <span className="mono-faint">{child.code} · {child.mandays} md · {memberById[child.pic]?.name ?? 'unassigned'}</span>
                   </span>
                   <Tag tone={FUNCTION_STATUS[child.status].tone}>{FUNCTION_STATUS[child.status].label}</Tag>
                   <span className="fd-child__pct">{child.progress}%</span>

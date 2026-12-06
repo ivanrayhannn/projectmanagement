@@ -108,7 +108,7 @@ export function buildFunctionExport({ project, modules, functions, today }) {
       merges: [`A1:${LAST}1`, `A2:${LAST}2`],
       validations: validations(lastRow),
       rows: [
-        { ht: 26, cells: [{ v: `Function List — ${project.code} ${project.name}`, s: 'title' }] },
+        { ht: 26, cells: [{ v: `Function List: ${project.code} ${project.name}`, s: 'title' }] },
         { ht: 30, cells: [{ v: `Exported ${today} · ${tree.count} functions · ${tree.mandays} man-days · ${tree.progress}% weighted progress. Bold rows have sub-functions: their man-days and progress are rolled up. Edit and upload again to update.`, s: 'hint' }] },
         header(),
         ...rows,
@@ -131,7 +131,7 @@ export function buildFunctionTemplate() {
       merges: [`A1:${LAST}1`, `A2:${LAST}2`],
       validations: validations(FIRST_DATA_ROW + 3 + empty.length),
       rows: [
-        { ht: 26, cells: [{ v: 'Function List — import template', s: 'title' }] },
+        { ht: 26, cells: [{ v: 'Function List: import template', s: 'title' }] },
         { ht: 30, cells: [{ v: 'Columns with * are required. Yellow rows are examples: overwrite or delete them. Rules are on the Instructions sheet.', s: 'hint' }] },
         header(),
         example(['Lead Management', 'CRM-LD-04', 'Lead de-duplication', '', 'Batch', 'Medium', 3.5, 'Bayu Prakoso', 'Not started', 0, 'Merge leads that share a phone number or e-mail.']),

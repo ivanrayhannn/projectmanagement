@@ -67,7 +67,7 @@ export const PROJECTS = [
   {
     id: 'hrms',
     code: 'HRM-02',
-    name: 'HRMS Phase 2 — Payroll',
+    name: 'HRMS Phase 2: Payroll',
     method: 'Waterfall',
     category: 'after-order',
     start: '2026-05-04',
@@ -165,7 +165,7 @@ export const MILESTONES = [
   { date: '2026-12-03', name: 'SIT cycle 2 close', project: 'CRM Revamp Phase 2', status: 'at-risk' },
   { date: '2026-12-09', name: 'Parallel run wave 1', project: 'Core Banking Migration', status: 'delayed' },
   { date: '2026-12-11', name: 'Target go-live', project: 'SIEM & SOC Automation', status: 'on-track' },
-  { date: '2026-12-18', name: 'Target go-live', project: 'HRMS Phase 2 — Payroll', status: 'on-track' },
+  { date: '2026-12-18', name: 'Target go-live', project: 'HRMS Phase 2: Payroll', status: 'on-track' },
 ]
 
 // Week-over-week deltas and manpower figures are mock; task counts, overdue and plan vs actual are derived from the projects.

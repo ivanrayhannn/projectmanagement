@@ -557,7 +557,29 @@
 }
 
 .fl-check:disabled {
-  cursor: default;
+  cursor: not-allowed;
+}
+
+.fl-check-hit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Touch screens: a 44px target around the checkbox, without making the row taller. */
+@media (pointer: coarse) {
+  .fl-check-hit {
+    min-width: 44px;
+    min-height: 44px;
+    margin-block: -12px;
+  }
+
+  .fl-check {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .fl-name--head {
@@ -629,10 +651,6 @@
   color: var(--color-text-strong);
   font-size: var(--text-body-md);
   font-weight: 600;
-}
-
-.be-review__title:focus {
-  outline: none;
 }
 
 .be-counts {
