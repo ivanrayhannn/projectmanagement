@@ -585,6 +585,22 @@ default board: every status in workflow order, named after it, with no WIP limit
   with `result` (`saved` or `unchanged`) and `changes`, the same lines logged on the board's history
   ("In Progress WIP limit none → 6", "Pending renamed to Blocked", "Blocked hidden", "Order: …").
 
+### `GET /api/projects/{id}/board`
+
+The Kanban board with its cards: `?viewedBy={userId}&lanes=none&assignee={userId}&function={functionId}`.
+
+| Answer | What it holds |
+| --- | --- |
+| `columns`, `saved`, `project` | the board's columns as `/board/columns` gives them; `cards` and `wipState` count every card in the column, whatever the filters show |
+| `lanes` | `[{ id, label, detail, columns: [{ status, cards }] }]` over the shown columns: one lane (`id: null`) without swimlanes; otherwise only lanes that hold a card: people by name with Unassigned last, modules in project order with No module last, or Urgent to Low |
+| `lanesBy`, `filtered`, `shown`, `overdue` | the swimlane in use, whether `assignee` or `function` narrows the cards, the cards in shown columns, and the overdue ones (not Done, due before today in WIB) |
+
+A card is `{ id, code, title, type, status, priority, assignee, function, module, parent,
+subtasks: { done, total }, blocker, estimateHours, storyPoint, dueDate, overdue }`. In a column,
+cards go by priority, then due date (none last), then code. A vendor sees only the cards assigned
+to them; people not on the project get `403` (admins and Management see every board); a `function`
+of another project is `422`.
+
 ### Notifications: `/api/users/{userId}/notifications`
 
 A mention in a comment notifies each person mentioned except the author, in the same transaction

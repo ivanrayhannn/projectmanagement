@@ -101,7 +101,7 @@ async function savedColumns(db: Db | Tx, projectId: string): Promise<Column[]> {
 }
 
 /** The board as the screen shows it: each column with its status, cards now and WIP state. */
-async function boardOf(db: Db | Tx, project: { id: string; code: string }) {
+export async function boardOf(db: Db | Tx, project: { id: string; code: string }) {
   const saved = await savedColumns(db, project.id)
   const cards = await db.select({ status: tasks.status, n: count() }).from(tasks).where(eq(tasks.projectId, project.id)).groupBy(tasks.status)
   const countOf = (s: Status) => cards.find(c => c.status === s)?.n ?? 0
