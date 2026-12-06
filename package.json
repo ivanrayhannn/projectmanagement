@@ -3,26 +3,38 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Axis Delivery — enterprise project & portfolio management UI (front-end only, mock data).",
+  "description": "Axis Delivery: enterprise project and portfolio management. Web app (Vite + React) and the PostgreSQL schema for its backend.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate": "tsx server/db/migrate.ts",
+    "db:seed": "tsx server/db/seed.ts",
+    "typecheck:server": "tsc -p tsconfig.server.json"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
+    "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.3",
     "iconify-icon": "^3.0.5",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.164",
     "@iconify/utils": "^3.0.0",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }
 }

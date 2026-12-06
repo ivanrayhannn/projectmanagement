@@ -7,8 +7,9 @@ The module concept is described in [`docs/CONCEPT.md`](docs/CONCEPT.md).
 
 > **Status: clickable prototype.** Every screen uses mock data from `src/data/`, held in a
 > browser-side store (`src/store/`). Create, edit and status changes work across pages and are
-> kept in `localStorage`; **Account menu → Reset demo data** restores the seed. There is no
-> backend, database or API yet; those come later with the full-stack tasks.
+> kept in `localStorage`; **Account menu → Reset demo data** restores the seed. The backend is
+> being built from the PostgreSQL schema up (see [Database](#database)); the pages do not call
+> an API yet.
 
 ## Run it
 
@@ -103,6 +104,37 @@ Add `mock` to the URL to see each state:
 - `#/projects?mock=error`: the first load fails; Retry loads it and keeps the filters.
 - `#/projects?mock=empty`: no projects yet.
 
+## Database
+
+The backend stores its data in PostgreSQL through Drizzle ORM (PRD §6 and §7). The schema lives
+in `server/db/schema/` and each change becomes a SQL migration in `server/db/migrations/`.
+
+| Table | Holds |
+|---|---|
+| `users` | people who sign in and the manpower pool (role, job title, capacity in hours per day) |
+| `projects` | the portfolio: code, methodology, category, status and its note, PIC, dates, actual progress |
+| `project_members` | who works on a project, in which project role, at what allocation |
+| `project_progress_snapshots` | plan vs actual and task counts per project per day: the read model behind the S-curve and KPIs |
+| `project_recovery_actions` | the ordered recovery plan of an off-track project |
+
+The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
+or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
+membership per person per project, and no deleting a person who still leads a project.
+
+```bash
+cp .env.example .env               # then set DATABASE_URL to your PostgreSQL database
+npm run db:migrate                 # apply migrations that have not run yet
+npm run db:seed                    # load the prototype's demo portfolio into an empty database
+npm run db:seed -- --reset         # replace the portfolio tables with the demo data
+npm run db:generate -- --name <change>  # after editing the schema: write the next migration
+npm run db:check                   # migrations and schema agree
+npm run typecheck:server
+```
+
+The seed is demo data only: the projects, people and S-curves the prototype shows, with
+`example.com` addresses. Its weekly snapshots use the same plan and actual curves the dashboard
+draws, so the API can be checked against the prototype screen by screen.
+
 ## Structure
 
 ```
@@ -127,6 +159,11 @@ src/
   lib/flow/              flow model shared by the Excel template, the reader and the renderer
   lib/crWorkbook.js      CR template (download) and parser (upload)
   styles/                design tokens + base styles
+server/
+  db/schema/             Drizzle tables and enums (one file per domain)
+  db/migrations/         generated SQL migrations, applied in order by db:migrate
+  db/client.ts           PostgreSQL pool + Drizzle instance from DATABASE_URL
+  db/seed.ts             demo portfolio from src/data
 ```
 
 - **Tokens:** all colours, type, spacing and radii come from `src/styles/tokens.css`.

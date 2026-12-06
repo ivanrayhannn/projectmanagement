@@ -9,3 +9,6 @@ dist/
 .bikinpakeai/attachments/
 .bikinpakeai/pending.json
 .bikinpakeai/summaries.json
+
+# Local env files stay out of git; the example is shared.
+!.env.example

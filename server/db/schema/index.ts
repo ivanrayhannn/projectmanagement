@@ -1,0 +1,4 @@
+// Database schema (Drizzle). One file per domain; migrations are generated from this barrel.
+export * from './enums'
+export * from './users'
+export * from './projects'
