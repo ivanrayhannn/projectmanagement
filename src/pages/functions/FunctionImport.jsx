@@ -6,6 +6,7 @@ import Tag from '../../components/ui/Tag.jsx'
 import { IMPORT_COLUMNS, SAMPLE_SHEET, readFunctionSheet, summarizeImport } from '../../lib/functionImport.js'
 import { useDb } from '../../store/db.js'
 import { importFunctions } from '../../store/actions.js'
+import { downloadFunctionTemplate } from './excel.js'
 
 const ACTIONS = {
   new: { label: 'New', tone: 'positive' },
@@ -70,7 +71,13 @@ function Picker({ onRead, onSample, error, busy }) {
         </span>
         <span className="hint">Module, Code and Function name are required for new rows; blank cells keep the current value.</span>
       </div>
-      <button type="button" className="link-btn" onClick={onSample}>No file at hand? Use sample data</button>
+      <div className="wrap-row fi-pick__links">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={downloadFunctionTemplate}>
+          <Icon name="download" />
+          Download template
+        </button>
+        <button type="button" className="link-btn" onClick={onSample}>No file at hand? Use sample data</button>
+      </div>
     </div>
   )
 }

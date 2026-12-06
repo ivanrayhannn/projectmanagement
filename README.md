@@ -85,6 +85,15 @@ sheets and draws them in the app. Files that follow a similar layout also work: 
 Selections and filters live in the URL (for example `#/board?task=TSK-210` or
 `#/projects?category=before-order`), so a link opens the same view.
 
+### Function List Excel
+
+`#/functions` › **Export Excel** writes the project's Function List in the same columns the import
+reads (Module, Code, Function name, Parent code, Type, Complexity, Man-days, PIC, Status,
+Progress %, Description), with dropdowns and an Instructions sheet; **Download template** (in the
+import dialog or the empty state) gives a blank file with example rows. **Import Excel** shows a
+summary (new, updated, unchanged, rows with errors) before anything is saved; existing codes are
+updated and blank cells keep the current value.
+
 ### Loading, error and empty states
 
 The portfolio briefing loads through a stub API (`src/lib/mockApi.js`) until the backend exists.

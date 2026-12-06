@@ -27,7 +27,9 @@ export function readFunctionSheet(sheetRows) {
   for (let r = 0; r < Math.min(10, sheetRows.length); r += 1) {
     const map = {}
     ;(sheetRows[r] ?? []).forEach((text, c) => {
-      const column = IMPORT_COLUMNS.find(col => !Object.values(map).includes(col.key) && col.match.test(cell(text)))
+      // "Function name *": the asterisk only marks a required column.
+      const label = cell(text).replace(/\s*\*\s*$/, '')
+      const column = IMPORT_COLUMNS.find(col => !Object.values(map).includes(col.key) && col.match.test(label))
       if (column) map[c] = column.key
     })
     if (Object.keys(map).length >= 3 && Object.values(map).includes('code')) {
