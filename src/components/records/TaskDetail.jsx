@@ -10,6 +10,7 @@ import { MemberSelect, PRIORITIES, TargetSelect } from './TaskFields.jsx'
 import LogWorkFields from './LogWorkFields.jsx'
 import { RichText, RichTextEditor } from './RichText.jsx'
 import AcceptanceChecklist from './AcceptanceChecklist.jsx'
+import Comments from './Comments.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
 import { memberById, parseTargetKey } from '../../data/lookup.js'
@@ -62,7 +63,7 @@ function TaskEditor({ task, onLogged }) {
   const [status, setStatus] = useState(task.status)
   const [mode, setMode] = useState('edit')
   const [editingDescription, setEditingDescription] = useState(false)
-  const [activity, setActivity] = useState(task.comments?.length ? 'comments' : 'work')
+  const [activity, setActivity] = useState('comments')
   const db = useDb()
   const logs = db.worklogs.filter(w => w.taskId === task.id)
   const logged = logs.reduce((sum, w) => sum + w.hours, 0)
@@ -175,18 +176,7 @@ function TaskEditor({ task, onLogged }) {
 
           <Section title="Activity">
             <Segmented label="Activity" options={activityOptions(task, logs)} value={activity} onChange={setActivity} />
-            {activity === 'comments' ? (
-              task.comments?.length ? (
-                <ul className="td__feed">
-                  {task.comments.map(c => (
-                    <li key={c.id}>
-                      <span className="mono-faint">{memberById[c.by]?.name ?? c.by} · {formatShort(c.at)}</span>
-                      <p>{c.text}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="hint">No comments yet.</p>
-            ) : null}
+            {activity === 'comments' ? <Comments task={task} /> : null}
             {activity === 'history' ? (
               task.history?.length ? (
                 <ul className="td__feed">

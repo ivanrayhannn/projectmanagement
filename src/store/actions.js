@@ -98,6 +98,16 @@ export function setAcceptance(taskId, acceptance, message) {
 
 export const newAcceptanceId = () => uid('ac')
 
+/** A comment on an issue by the signed-in member, stamped with today's date and the current time. */
+export function addComment(taskId, text) {
+  const now = new Date()
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const comment = { id: uid('cm'), by: CURRENT_MEMBER_ID, at: `${TODAY}T${time}`, text }
+  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => ({ comments: [...(t.comments ?? []), comment] })) }))
+  toast('Comment added')
+  return comment
+}
+
 // ---------- Tickets ----------
 export function updateTicket(id, patch, message = 'Ticket updated') {
   updateDb(db => ({ ...db, tickets: patchById(db.tickets, id, patch) }))
