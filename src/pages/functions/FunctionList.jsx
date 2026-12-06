@@ -10,6 +10,7 @@ import { memberById } from '../../data/lookup.js'
 import { useDb } from '../../store/db.js'
 import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
+import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import './functions.css'
 
 const COMPLEXITY_TONE = { Low: 'neutral', Medium: 'info', High: 'warning' }
@@ -18,6 +19,18 @@ function progressTone(progress) {
   if (progress >= 100) return 'var(--color-positive)'
   if (progress > 0) return 'var(--color-accent)'
   return 'var(--color-text-faint)'
+}
+
+// FSD / UISS / TSD reference of a function. Files open from attachments once they exist.
+function DocRef({ doc }) {
+  if (!doc) return <span className="hint">—</span>
+  return (
+    <span className="fl-doc" title={`${doc.name} · v${doc.version}`}>
+      <Icon name="file-text" />
+      <span>{doc.kind}</span>
+      <span className="mono-faint">v{doc.version}</span>
+    </span>
+  )
 }
 
 function Progress({ value }) {
@@ -60,9 +73,9 @@ function FunctionRow({ node, depth, collapsed, onToggle }) {
             <Toggle node={node} open={open} onToggle={onToggle} />
             <span className="fl-name__text">
               {parent ? (
-                <span className="fl-name__title">{node.name}</span>
+                <span className="fl-name__title" title={node.description || undefined}>{node.name}</span>
               ) : (
-                <span className="fl-name__title" tabIndex={-1} data-tree-focus>{node.name}</span>
+                <span className="fl-name__title" tabIndex={-1} data-tree-focus title={node.description || undefined}>{node.name}</span>
               )}
               <span className="mono-faint">
                 {node.code}
@@ -83,6 +96,7 @@ function FunctionRow({ node, depth, collapsed, onToggle }) {
           ) : <span className="hint">—</span>}
         </td>
         <td>{parent ? <span className="hint">Rolled up</span> : <Tag tone={status.tone}>{status.label}</Tag>}</td>
+        <td><DocRef doc={node.doc} /></td>
         <td><Progress value={node.progress} /></td>
       </tr>
       {open ? node.children.map(child => (
@@ -107,11 +121,11 @@ function ModuleRows({ module, collapsed, onToggle }) {
           </span>
         </td>
         <td className="num fl-mandays">{module.mandays}</td>
-        <td colSpan={2}><span className="hint fl-module-desc">{module.description}</span></td>
+        <td colSpan={3}><span className="hint fl-module-desc">{module.description}</span></td>
         <td><Progress value={module.progress} /></td>
       </tr>
       {open && module.children.length === 0 ? (
-        <tr className="fl-row"><td colSpan={7} className="hint fl-empty-module">No function in this module yet.</td></tr>
+        <tr className="fl-row"><td colSpan={8} className="hint fl-empty-module">No function in this module yet.</td></tr>
       ) : null}
       {open ? module.children.map(fn => (
         <FunctionRow key={fn.id} node={fn} depth={1} collapsed={collapsed} onToggle={onToggle} />
@@ -221,13 +235,35 @@ function onTreeKeyDown(event, { collapsed, toggle }) {
   event.preventDefault()
 }
 
+// Placeholder rows while the list loads: module rows and indented function rows.
+function TreeSkeleton() {
+  const rows = [0, 1, 1, 1, 0, 1, 1]
+  return (
+    <div className="fl-skeleton" role="status" aria-live="polite">
+      <span className="sr-only">Loading the Function List…</span>
+      {rows.map((depth, i) => (
+        <div key={i} className="fl-skeleton__row" style={{ '--depth': depth }} aria-hidden="true">
+          <span className="skeleton" style={{ width: depth ? '38%' : '26%', height: 14 }}></span>
+          <span className="skeleton" style={{ width: 64, height: 18 }}></span>
+          <span className="skeleton" style={{ width: 40, height: 12 }}></span>
+          <span className="skeleton" style={{ width: 120, height: 8 }}></span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Route "/functions": Function List (WBS) of one project — modules, functions and sub-functions with man-day weighted progress. */
 export default function FunctionList() {
   const db = useDb()
   const { params } = useHashRoute()
+  const mock = mockMode(params)
   const projectId = db.projects.some(p => p.id === params.get('project')) ? params.get('project') : 'crm'
+  // Each project's list loads through the stub API: skeleton, then the tree, or an error with Retry.
+  const load = useMockLoad('functions:' + projectId, mock)
   const project = db.projects.find(p => p.id === projectId) ?? db.projects[0]
-  const tree = useMemo(() => buildFunctionTree(db.modules, db.functions, project?.id), [db.modules, db.functions, project?.id])
+  const functions = mock === 'empty' ? [] : db.functions
+  const tree = useMemo(() => buildFunctionTree(db.modules, functions, project?.id), [db.modules, functions, project?.id])
   const [collapsed, setCollapsed] = useCollapsed(project?.id)
   const toggle = id => {
     const next = new Set(collapsed)
@@ -248,7 +284,9 @@ export default function FunctionList() {
           eyebrow={`${project.code} · Function List`}
           eyebrowIcon="list-tree"
           title="Function List"
-          summary={tree.count
+          summary={load.status === 'loading' ? `${project.name} · loading functions…`
+            : load.status === 'error' ? `${project.name} · functions not loaded`
+              : tree.count
             ? `${project.name} · ${tree.count} functions in ${tree.modules.length} modules · ${tree.mandays} man-days · ${tree.progress}% done, weighted by man-days`
             : `${project.name} · no function yet`}
         />
@@ -268,20 +306,31 @@ export default function FunctionList() {
                   ))}
                 </select>
               </label>
-              {tree.count ? (
+              {load.status === 'ready' && tree.count ? (
                 <Segmented label="Show tree down to" options={LEVELS} value={level} onChange={value => setCollapsed(collapsedFor(value, ids))} />
               ) : null}
             </div>
           </div>
 
-          {tree.count === 0 ? (
-            <div className="fl-empty">
+          {load.status === 'loading' ? <TreeSkeleton /> : null}
+          {load.status === 'error' ? (
+            <div className="fl-state fl-state--error" role="alert">
+              <Icon name="triangle-alert" />
+              <p><strong>The Function List could not be loaded.</strong> {load.error}</p>
+              <button type="button" className="btn btn--primary btn--sm" onClick={load.retry}>
+                <Icon name="rotate-ccw" />
+                Retry
+              </button>
+            </div>
+          ) : null}
+          {load.status !== 'ready' ? null : tree.count === 0 ? (
+            <div className="fl-state">
               <Icon name="list-tree" />
               <p><strong>No function yet</strong> — import from Excel or create manually.</p>
               <p className="hint">Break {project.name} into modules and functions to estimate man-days and track weighted progress.</p>
             </div>
           ) : (
-            <div className="table-scroll">
+            <div className="table-scroll fl-scroll">
               <table className="data-table fl-table">
                 <caption className="sr-only">Function List of {project.name}: modules, functions and sub-functions</caption>
                 <thead>
@@ -292,6 +341,7 @@ export default function FunctionList() {
                     <th scope="col" className="label-mono num">Man-days</th>
                     <th scope="col" className="label-mono">PIC</th>
                     <th scope="col" className="label-mono">Status</th>
+                    <th scope="col" className="label-mono">Doc</th>
                     <th scope="col" className="label-mono">Progress</th>
                   </tr>
                 </thead>
@@ -302,7 +352,7 @@ export default function FunctionList() {
                   <tr className="fl-row fl-row--total">
                     <th scope="row" colSpan={3}>Project total</th>
                     <td className="num fl-mandays">{tree.mandays}</td>
-                    <td colSpan={2}></td>
+                    <td colSpan={3}></td>
                     <td><Progress value={tree.progress} /></td>
                   </tr>
                 </tfoot>

@@ -19,7 +19,7 @@ function mockRequest(mode, attempt) {
   const delay = mode === 'slow' ? 2500 : 350
   return new Promise((resolve, reject) => {
     setTimeout(() => {
-      if (mode === 'error' && attempt === 0) reject(new Error('The server did not answer in time. Your filters are kept.'))
+      if (mode === 'error' && attempt === 0) reject(new Error('The server did not answer in time.'))
       else resolve()
     }, delay)
   })
@@ -27,26 +27,29 @@ function mockRequest(mode, attempt) {
 
 /**
  * Load state for one screen: { status: 'loading' | 'ready' | 'error', error, retry }.
- * `resource` names what is loaded; a new value loads again.
+ * `resource` names what is loaded (e.g. 'functions:crm'); a new value shows loading and loads again.
  */
 export function useMockLoad(resource, mode) {
-  const [state, setState] = useState({ status: 'loading', error: null, attempt: 0 })
-  const { attempt } = state
+  const [attempt, setAttempt] = useState(0)
+  // Result of the last finished request, tagged with what it was for.
+  const [result, setResult] = useState({ key: null, status: 'loading', error: null })
+  const key = `${resource}|${mode ?? ''}|${attempt}`
 
   useEffect(() => {
     let live = true
     mockRequest(mode, attempt).then(
-      () => live && setState(s => ({ ...s, status: 'ready', error: null })),
-      error => live && setState(s => ({ ...s, status: 'error', error: error.message })),
+      () => live && setResult({ key, status: 'ready', error: null }),
+      error => live && setResult({ key, status: 'error', error: error.message }),
     )
     return () => {
       live = false
     }
-  }, [resource, mode, attempt])
+  }, [key, mode, attempt])
 
+  const current = result.key === key
   return {
-    status: state.status,
-    error: state.error,
-    retry: () => setState(s => ({ status: 'loading', error: null, attempt: s.attempt + 1 })),
+    status: current ? result.status : 'loading',
+    error: current ? result.error : null,
+    retry: () => setAttempt(a => a + 1),
   }
 }

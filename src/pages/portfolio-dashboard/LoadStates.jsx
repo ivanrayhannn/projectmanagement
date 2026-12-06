@@ -54,7 +54,7 @@ export function LoadError({ message, onRetry }) {
     <section className="card pf-state pf-state--error" role="alert">
       <Icon name="triangle-alert" />
       <h2 className="card-title">The portfolio could not be loaded</h2>
-      <p>{message}</p>
+      <p>{message} Your filters are kept.</p>
       <button type="button" className="btn btn--primary" onClick={onRetry}>
         <Icon name="rotate-ccw" />
         Retry
