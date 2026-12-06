@@ -18,6 +18,24 @@ export function invalidQuery(error: z.ZodError) {
   )
 }
 
+/** 400 for a request body that is not JSON or not shaped as the endpoint expects. */
+export function invalidBody(error?: z.ZodError) {
+  return NextResponse.json(
+    {
+      error: {
+        code: 'invalid_body',
+        message: error ? 'The request body is not valid.' : 'Send the request body as JSON.',
+        issues: (error?.issues ?? []).map(issue => ({ path: issue.path.join('.'), message: issue.message })),
+      },
+    },
+    { status: 400 },
+  )
+}
+
+/** 422 when the values break a business rule, keyed by form field like the edit forms show them. */
+export const invalidFields = (fields: Record<string, string>) =>
+  NextResponse.json({ error: { code: 'invalid_fields', message: 'Some values cannot be saved.', fields } }, { status: 422 })
+
 /** 404 for a record that does not exist (or that the caller may not see). */
 export const notFound = (message: string) => NextResponse.json({ error: { code: 'not_found', message } }, { status: 404 })
 

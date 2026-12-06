@@ -237,6 +237,33 @@ A parent's `mandays` is the sum of its children and its `progress` their man-day
 (PRD rule 1), worked out from the leaves on every request, the same way the screen does it. The
 project's progress weighs only the modules that have functions.
 
+### `PATCH /api/projects/{id}/functions/{functionId}`
+
+Edits one function with the rules of the edit form, repeated on the server with the same messages.
+Send any of these fields as JSON; the ones left out keep their values.
+
+| Field | Rule |
+|---|---|
+| `name` | required, up to 120 characters |
+| `code` | 2 to 24 letters, digits, dots or dashes, stored upper case, unique in the project |
+| `pic` | id of an active user |
+| `type`, `complexity` | `Screen`, `Report`, `Batch`, `Interface`; `Low`, `Medium`, `High` |
+| `description` | up to 1,000 characters, or `null` |
+| `mandays` | more than 0, up to 250, in steps of 0.5 |
+| `status`, `progress` | whole 0 to 100; Done is 100, Not started is 0, 100 needs In review or Done |
+| `doc` | `{ kind, name, version }` with kind `FSD`, `UISS` or `TSD` and a version like `1.2`, or `null` |
+
+`mandays`, `status` and `progress` belong to functions without sub-functions; a parent's are rolled
+up. After saving, the parent function and the module are rolled up again in the same transaction,
+and a parent's status follows its sub-functions (Done when all are done, Not started when none has
+started, In review when all are in review or done). A new document drops the link of the old file.
+
+- `200`: `{ data: { function, rollup: { parentFunction, module } } }`.
+- `422`: `{ error: { code: "invalid_fields", fields: { progress: "A Done function is 100%. ..." } } }`,
+  keyed by the form's field names (`docKind`, `docName`, `docVersion` for the document).
+- `400`: the body is not JSON, has an unknown field, or a field of the wrong type.
+- `404`: no such function in the project.
+
 ### Tests
 
 ```bash
