@@ -100,8 +100,22 @@
   left: calc(var(--ms-name) + var(--ms-start) + var(--ms-end) + var(--ms-days) + var(--ms-var));
   width: var(--ms-progress);
   min-width: var(--ms-progress);
-  /* Edge between the frozen columns and the scrolling timeline. */
+}
+
+/* Edge between the frozen columns and the scrolling timeline: a line, plus a shadow once scrolled. */
+.ms-col--progress,
+.ms-table[data-columns='name'] .ms-col--name {
   box-shadow: inset -1px 0 0 var(--color-border-strong);
+}
+
+.ms-scroll[data-scrolled] .ms-col--progress,
+.ms-scroll[data-scrolled] .ms-table[data-columns='name'] .ms-col--name {
+  box-shadow: inset -1px 0 0 var(--color-border-strong), 8px 0 8px -6px rgb(0 0 0 / 60%);
+}
+
+/* Name only: the detail columns step aside so the timeline gets the room. */
+.ms-table[data-columns='name'] .ms-col:not(.ms-col--name) {
+  display: none;
 }
 
 .ms-table td.mono {
@@ -296,6 +310,21 @@
   border-radius: var(--radius-pill);
   background: var(--color-text-faint);
   opacity: 0.75;
+}
+
+.ms-slip {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ms-table[data-bars='both'] .ms-slip {
+  top: calc(50% + 2px);
 }
 
 .ms-past {
@@ -525,6 +554,14 @@
 
   .ms-col--name {
     box-shadow: inset -1px 0 0 var(--color-border-strong);
+  }
+
+  .ms-scroll[data-scrolled] .ms-col--progress {
+    box-shadow: none;
+  }
+
+  .ms-scroll[data-scrolled] .ms-col--name {
+    box-shadow: inset -1px 0 0 var(--color-border-strong), 8px 0 8px -6px rgb(0 0 0 / 60%);
   }
 
   .ms-skeleton__row {

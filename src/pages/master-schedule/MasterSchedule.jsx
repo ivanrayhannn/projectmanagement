@@ -16,6 +16,11 @@ import './master-schedule.css'
 const DAY_PX = 5
 const WEEK_PX = DAY_PX * 7
 
+const COLUMN_OPTIONS = [
+  { value: 'all', label: 'All columns' },
+  { value: 'name', label: 'Name only' },
+]
+
 const BAR_OPTIONS = [
   { value: 'both', label: 'Actual & baseline' },
   { value: 'actual', label: 'Actual only' },
@@ -71,9 +76,12 @@ function Progress({ value }) {
 }
 
 // Finish variance in work days: "+5d" later than baseline, "−2d" earlier, "0d" on baseline.
+const varianceText = days => (days > 0 ? `+${days}d` : days < 0 ? `\u2212${-days}d` : '0d')
+const varianceTone = days => (days > 0 ? 'late' : days < 0 ? 'early' : 'even')
+
 function Variance({ days, forecast }) {
-  const text = days > 0 ? `+${days}d` : days < 0 ? `\u2212${-days}d` : '0d'
-  const tone = days > 0 ? 'late' : days < 0 ? 'early' : 'even'
+  const text = varianceText(days)
+  const tone = varianceTone(days)
   const spoken = days === 0 ? 'on baseline' : `${Math.abs(days)} work ${Math.abs(days) === 1 ? 'day' : 'days'} ${days > 0 ? 'later' : 'earlier'} than baseline`
   return (
     <span className={'ms-var ms-var--' + tone}>
@@ -100,6 +108,13 @@ function DateCell({ baseline, current, forecast, kind }) {
   )
 }
 
+// Slip label on the timeline, just past whichever ends later: the bar or its baseline.
+function SlipLabel({ range, end, baselineEnd, days, gap = 6 }) {
+  if (!days) return null
+  const left = Math.max(range.x(end), range.x(baselineEnd)) + DAY_PX + gap
+  return <span className={'ms-slip ms-var--' + varianceTone(days)} style={{ left }} aria-hidden="true">{varianceText(days)}</span>
+}
+
 function span(range, start, end) {
   const left = range.x(start)
   return { left, width: range.x(end) + DAY_PX - left }
@@ -118,6 +133,7 @@ function Bars({ row, range, showBaseline }) {
           <span className="ms-milestone ms-milestone--baseline" style={{ left: range.x(row.baselineEnd) + DAY_PX / 2 }} aria-hidden="true"></span>
         ) : null}
         <span className={'ms-milestone ms-milestone--' + row.state} style={{ left: range.x(row.current.end) + DAY_PX / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
+        <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} gap={8} />
       </>
     )
   }
@@ -132,6 +148,7 @@ function Bars({ row, range, showBaseline }) {
         <span className="ms-bar__fill" style={{ width: row.progress + '%' }}></span>
       </span>
       {showBaseline ? <span className="ms-baseline" style={span(range, row.baselineStart, row.baselineEnd)} aria-hidden="true"></span> : null}
+      <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} />
     </>
   )
 }
@@ -212,6 +229,7 @@ function PhaseRows({ phase, range, showBaseline }) {
             aria-hidden="true"
           ></span>
           {showBaseline ? <span className="ms-baseline" style={span(range, phase.start, phase.end)} aria-hidden="true"></span> : null}
+          <SlipLabel range={range} end={phase.current.end} baselineEnd={phase.end} days={phase.variance} />
         </Track>
       </tr>
       {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} />)}
@@ -298,6 +316,10 @@ export default function MasterSchedule() {
   const withSchedule = new Set(db.scheduleItems.map(i => i.projectId))
   const [bars, setBars] = useState('both')
   const showBaseline = bars === 'both'
+  // Frozen left columns: all of them, or just the name for a wider timeline.
+  const [columns, setColumns] = useState('all')
+  // True once the timeline scrolls sideways: the frozen edge then casts a shadow.
+  const [scrolled, setScrolled] = useState(false)
 
   const scroller = useRef(null)
   const ready = load.status === 'ready' && schedule.rows.length > 0
@@ -359,7 +381,10 @@ export default function MasterSchedule() {
                 </select>
               </label>
               {ready ? (
-                <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
+                <>
+                  <Segmented label="Frozen columns" options={COLUMN_OPTIONS} value={columns} onChange={setColumns} />
+                  <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
+                </>
               ) : null}
               {ready ? (
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => jumpToToday()}>
@@ -394,8 +419,15 @@ export default function MasterSchedule() {
           ) : (
             <>
               <Legend showBaseline={showBaseline} version={baseline?.version} />
-              <div className="table-scroll ms-scroll" ref={scroller} tabIndex={0} aria-label={`Master Schedule of ${project.name}, scrolls sideways`}>
-                <table className="data-table ms-table" data-bars={bars} style={{ '--ms-timeline': range.width + 'px' }}>
+              <div
+                className="table-scroll ms-scroll"
+                ref={scroller}
+                tabIndex={0}
+                aria-label={`Master Schedule of ${project.name}, scrolls sideways`}
+                data-scrolled={scrolled || undefined}
+                onScroll={event => setScrolled(event.currentTarget.scrollLeft > 0)}
+              >
+                <table className="data-table ms-table" data-bars={bars} data-columns={columns} style={{ '--ms-timeline': range.width + 'px' }}>
                   <caption className="sr-only">Master Schedule of {project.name}: items by phase with baseline and actual or forecast dates, work days, finish variance and progress</caption>
                   <thead>
                     <tr>
