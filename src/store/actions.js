@@ -4,6 +4,7 @@ import { getDb, updateDb, toast } from './db.js'
 import { memberById, nextId } from '../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, workDays } from '../lib/dates.js'
+import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 
 const me = () => memberById[CURRENT_MEMBER_ID].name.split(' ')[0]
 const patchById = (list, id, patch) => list.map(item => (item.id === id ? { ...item, ...(typeof patch === 'function' ? patch(item) : patch) } : item))
@@ -130,6 +131,45 @@ export function removeAttachment(taskId, key) {
     })),
   }))
   toast(`${name} removed`)
+}
+
+/**
+ * Link two issues. The link is written on both, the other side with the inverse kind, so each panel
+ * shows it. Refused for the issue itself and for a pair that is already linked. Returns true when linked.
+ */
+export function linkIssues(fromId, type, toId) {
+  const tasks = getDb().tasks
+  const from = tasks.find(t => t.id === fromId)
+  const to = tasks.find(t => t.id === toId)
+  if (!from || !to || fromId === toId) return false
+  if ((from.links ?? []).some(l => l.id === toId)) {
+    toast(`${fromId} and ${toId} are already linked`, 'warning')
+    return false
+  }
+  const back = LINK_INVERSE[type]
+  updateDb(db => ({
+    ...db,
+    tasks: db.tasks.map(t => {
+      if (t.id === fromId) return { ...t, links: [...(t.links ?? []), { type, id: toId }] }
+      if (t.id === toId) return { ...t, links: [...(t.links ?? []), { type: back, id: fromId }] }
+      return t
+    }),
+  }))
+  toast(`${fromId} ${LINK_TYPES[type].toLowerCase()} ${toId}`)
+  return true
+}
+
+/** Remove the link between two issues, from both sides. */
+export function unlinkIssues(fromId, toId) {
+  updateDb(db => ({
+    ...db,
+    tasks: db.tasks.map(t => {
+      if (t.id === fromId) return { ...t, links: (t.links ?? []).filter(l => l.id !== toId) }
+      if (t.id === toId) return { ...t, links: (t.links ?? []).filter(l => l.id !== fromId) }
+      return t
+    }),
+  }))
+  toast(`Link between ${fromId} and ${toId} removed`)
 }
 
 // ---------- Tickets ----------

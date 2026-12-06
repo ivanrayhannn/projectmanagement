@@ -12,10 +12,11 @@ import { RichText, RichTextEditor } from './RichText.jsx'
 import AcceptanceChecklist from './AcceptanceChecklist.jsx'
 import Comments from './Comments.jsx'
 import Attachments from './Attachments.jsx'
+import LinkedIssues from './LinkedIssues.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
 import { memberById, parseTargetKey } from '../../data/lookup.js'
-import { LINK_TYPES, TASK_STATUSES, acceptanceOf, issueType } from '../../data/tasks.js'
+import { TASK_STATUSES, acceptanceOf, issueType } from '../../data/tasks.js'
 import { WORKLOG_STATUS } from '../../data/worklogs.js'
 import { formatShort } from '../../lib/dates.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
@@ -152,13 +153,7 @@ function TaskEditor({ task, onLogged }) {
           </Section>
 
           <Section title="Linked issues" count={task.links?.length}>
-            {task.links?.length ? (
-              <ul className="record-list">
-                {task.links.map(link => (
-                  <IssueLink key={link.type + link.id} task={db.tasks.find(t => t.id === link.id)} id={link.id} relation={LINK_TYPES[link.type]} />
-                ))}
-              </ul>
-            ) : <p className="hint">No linked issues.</p>}
+            <LinkedIssues task={task} />
           </Section>
 
           <Section title="Attachments" count={task.attachments?.length}>

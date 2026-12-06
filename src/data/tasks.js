@@ -22,12 +22,22 @@ export const acceptanceOf = task =>
 
 export const issueType = task => ISSUE_TYPES.find(t => t.id === task.type) ?? ISSUE_TYPES[2]
 
-// Linked issue kinds, read from the task that holds the link.
+// Linked issue kinds, read from the task that holds the link. Each link is stored on both issues,
+// the other side with the INVERSE kind (A blocks B ⇔ B is blocked by A).
 export const LINK_TYPES = {
-  blocks: 'Blocks',
   blockedBy: 'Is blocked by',
+  blocks: 'Blocks',
   relates: 'Relates to',
   duplicates: 'Duplicates',
+  duplicatedBy: 'Is duplicated by',
+}
+
+export const LINK_INVERSE = {
+  blocks: 'blockedBy',
+  blockedBy: 'blocks',
+  relates: 'relates',
+  duplicates: 'duplicatedBy',
+  duplicatedBy: 'duplicates',
 }
 
 // Optional issue fields: type, reporter, description (Markdown subset), acceptance ({ id, text, done }),
