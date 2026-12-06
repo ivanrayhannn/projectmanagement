@@ -4,23 +4,49 @@ import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import KpiCard from '../../components/ui/KpiCard.jsx'
 import { KPI } from '../../data/portfolio.js'
 
+// Short project label for the overdue hotspots, e.g. "Core Banking Migration" → "Core Banking".
+const shortName = name => name.split(/\s+/).slice(0, 2).join(' ')
+
+// Task totals and the two projects with the most overdue tasks, from the project list.
+export function taskFigures(projects) {
+  const tasks = projects.reduce((sum, p) => sum + p.tasks, 0)
+  const done = Math.round(projects.reduce((sum, p) => sum + (p.tasks * p.actual) / 100, 0))
+  const overdue = projects.reduce((sum, p) => sum + p.overdue, 0)
+  const open = tasks - done
+  const hotspots = [...projects]
+    .filter(p => p.overdue > 0)
+    .sort((a, b) => b.overdue - a.overdue)
+    .slice(0, 2)
+    .map((p, i) => ({ count: p.overdue, label: shortName(p.name), tone: i === 0 ? 'var(--color-danger)' : 'var(--color-warning)', icon: i === 0 ? 'octagon-alert' : null }))
+  return {
+    tasks,
+    done,
+    donePct: tasks ? Math.round((done / tasks) * 100) : 0,
+    overdue,
+    overduePct: open ? Math.round((overdue / open) * 100) : 0,
+    hotspots,
+  }
+}
+
 // The four portfolio KPIs: total tasks, overdue, plan vs actual, manpower utilisation.
-export default function KpiRow({ planPct, actualPct }) {
+export default function KpiRow({ projects, planPct, actualPct }) {
   const gap = actualPct - planPct
+  const f = taskFigures(projects)
+  const n = projects.length
   return (
     <section aria-label="Portfolio KPIs" className="kpi-grid" data-node-id="dashboard.kpis">
       <KpiCard
         id="tasks"
         icon="list-checks"
         label="Total tasks"
-        value={KPI.tasks.value}
+        value={f.tasks.toLocaleString('en-US')}
         delta={KPI.tasks.delta}
         deltaTone="var(--color-text-faint)"
-        foot={KPI.tasks.foot}
+        foot={`Across ${n} ${n === 1 ? 'project' : 'projects'} · ${f.done.toLocaleString('en-US')} done`}
       >
         <div className="kpi__meter">
-          <ProgressBar value={KPI.tasks.donePct} />
-          <span className="kpi__meter-label">{KPI.tasks.donePct}%</span>
+          <ProgressBar value={f.donePct} />
+          <span className="kpi__meter-label">{f.donePct}%</span>
         </div>
       </KpiCard>
 
@@ -28,13 +54,14 @@ export default function KpiRow({ planPct, actualPct }) {
         id="overdue"
         icon="alarm-clock"
         label="Overdue"
-        value={KPI.overdue.value}
+        value={f.overdue.toLocaleString('en-US')}
         delta={KPI.overdue.delta}
         deltaTone="var(--color-danger)"
-        foot={KPI.overdue.foot}
+        foot={`${f.overduePct}% of open tasks · oldest ${KPI.overdue.oldest}`}
       >
         <div className="kpi__hotspots">
-          {KPI.overdue.hotspots.map((spot, i) => (
+          {f.hotspots.length === 0 ? <span>No overdue tasks</span> : null}
+          {f.hotspots.map((spot, i) => (
             <Fragment key={spot.label}>
               {i > 0 ? <span className="kpi__divider" aria-hidden="true"></span> : null}
               <span className="kpi__hotspot-count" style={{ color: spot.tone }}>

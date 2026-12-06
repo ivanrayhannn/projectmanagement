@@ -116,7 +116,7 @@ export default function PortfolioDashboard() {
           }
         />
 
-        <KpiRow planPct={planPct} actualPct={actualPct} />
+        <KpiRow projects={PROJECTS} planPct={planPct} actualPct={actualPct} />
 
         <section className="pf-board" data-node-id="dashboard.board">
           <ProjectTable

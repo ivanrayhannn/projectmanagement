@@ -168,18 +168,10 @@ export const MILESTONES = [
   { date: '2026-12-18', name: 'Target go-live', project: 'HRMS Phase 2 — Payroll', status: 'on-track' },
 ]
 
-// Headline KPI figures shown as-is in the KPI row (plan vs actual is derived from PROJECTS).
+// Week-over-week deltas and manpower figures are mock; task counts, overdue and plan vs actual are derived from the projects.
 export const KPI = {
-  tasks: { value: '1,357', delta: '+64 this week', foot: 'Across 7 projects · 812 done', donePct: 60 },
-  overdue: {
-    value: '68',
-    delta: '+11 wk/wk',
-    foot: '5% of open tasks · oldest 19 days',
-    hotspots: [
-      { count: 27, label: 'Core Banking', tone: 'var(--color-danger)', icon: 'octagon-alert' },
-      { count: 14, label: 'Data Warehouse', tone: 'var(--color-warning)' },
-    ],
-  },
+  tasks: { delta: '+64 this week' },
+  overdue: { delta: '+11 wk/wk', oldest: '19 days' },
   manpower: {
     value: '92',
     delta: '+5 pts',

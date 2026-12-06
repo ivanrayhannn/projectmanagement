@@ -11,8 +11,14 @@ export default function AttentionList({ projects, onSelect }) {
           <Icon name="radar" />
           Needs attention
         </h2>
-        <span className="hint">Top {projects.length} by schedule gap</span>
+        {projects.length ? <span className="hint">Top {projects.length} by schedule gap</span> : null}
       </div>
+      {projects.length === 0 ? (
+        <p className="empty pf-attention__empty">
+          <Icon name="circle-check" />
+          Every project is on track. Projects marked At Risk or Delayed show here, worst schedule gap first.
+        </p>
+      ) : null}
       <div className="pf-attn-grid">
         {projects.map(p => (
           <button
