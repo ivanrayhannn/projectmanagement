@@ -21,15 +21,27 @@ import './dashboard.css'
 // Sort keys that read naturally A→Z by default; numeric/status keys start descending.
 const ASC_FIRST = new Set(['name', 'target'])
 
+const SORT_KEYS = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  status: (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status],
+  // Actual %, then the schedule gap (further behind plan first among equals).
+  progress: (a, b) => a.actual - b.actual || (a.actual - a.plan) - (b.actual - b.plan),
+  // ISO dates compare as text.
+  target: (a, b) => a.target.localeCompare(b.target),
+  overdue: (a, b) => a.overdue - b.overdue,
+}
+const DEFAULT_SORT = { key: 'status', dir: 'asc' }
+
+// Ties fall back to go-live, then name, so the order never depends on insertion order.
 function sortProjects(list, { key, dir }) {
   const sign = dir === 'asc' ? 1 : -1
-  return [...list].sort((a, b) => {
-    if (key === 'name') return a.name.localeCompare(b.name) * sign
-    if (key === 'progress') return (a.actual - b.actual) * sign
-    if (key === 'target') return a.target.localeCompare(b.target) * sign
-    if (key === 'overdue') return (a.overdue - b.overdue) * sign
-    return (STATUS_RANK[a.status] - STATUS_RANK[b.status]) * sign
-  })
+  return [...list].sort((a, b) => SORT_KEYS[key](a, b) * sign || SORT_KEYS.target(a, b) || SORT_KEYS.name(a, b))
+}
+
+// "progress-desc" in the URL → { key: 'progress', dir: 'desc' }; anything unknown → default.
+function readSort(value) {
+  const [key, dir] = String(value ?? '').split('-')
+  return SORT_KEYS[key] && (dir === 'asc' || dir === 'desc') ? { key, dir } : DEFAULT_SORT
 }
 
 // Task-weighted plan and actual % across the portfolio.
@@ -47,19 +59,20 @@ export default function PortfolioDashboard() {
   const db = useDb()
   const PROJECTS = db.projects
   const { params } = useHashRoute()
-  const [sort, setSort] = useState({ key: 'status', dir: 'asc' })
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(false)
   const [addingTask, setAddingTask] = useState(false)
   const category = PROJECT_CATEGORIES[params.get('category')] ? params.get('category') : 'all'
   const setCategory = value => setHashParams({ category: value === 'all' ? null : value })
   const setSelectedId = id => setHashParams({ id })
+  // Sort lives in the URL (#/projects?sort=target-asc) so it survives reloads and shared links.
+  const sort = readSort(params.get('sort'))
 
   const selected = PROJECTS.find(p => p.id === params.get('id')) ?? PROJECTS.find(p => p.id === 'crm') ?? PROJECTS[0]
   const { planPct, actualPct } = useMemo(() => weightedProgress(PROJECTS), [PROJECTS])
   const rows = useMemo(
     () => sortProjects(category === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === category), sort),
-    [PROJECTS, sort, category],
+    [PROJECTS, sort.key, sort.dir, category],
   )
   const categoryOptions = [
     { value: 'all', label: 'All', count: PROJECTS.length },
@@ -87,11 +100,9 @@ export default function PortfolioDashboard() {
   }
 
   function toggleSort(key) {
-    setSort(prev =>
-      prev.key === key
-        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-        : { key, dir: ASC_FIRST.has(key) ? 'asc' : 'desc' },
-    )
+    const next = sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: ASC_FIRST.has(key) ? 'asc' : 'desc' }
+    const isDefault = next.key === DEFAULT_SORT.key && next.dir === DEFAULT_SORT.dir
+    setHashParams({ sort: isDefault ? null : `${next.key}-${next.dir}` })
   }
 
   return (

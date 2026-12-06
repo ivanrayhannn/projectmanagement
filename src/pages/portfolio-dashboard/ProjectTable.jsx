@@ -13,7 +13,7 @@ function SortHeader({ label, sortKey, sort, onSort, className }) {
     <th scope="col" className={['label-mono', className].filter(Boolean).join(' ')} aria-sort={state}>
       <button type="button" className="sort-btn" onClick={() => onSort(sortKey)}>
         {label}
-        <Icon name="arrow-up-down" />
+        <Icon name={state === 'ascending' ? 'arrow-up' : state === 'descending' ? 'arrow-down' : 'arrow-up-down'} />
       </button>
     </th>
   )
