@@ -1,0 +1,226 @@
+/* Issue detail side panel (Module 8): summary row, then the issue on the left and its details on the right. */
+
+.modal--side.modal--wide {
+  width: min(980px, 100vw);
+}
+
+.td {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.td__blocker {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-surface);
+  font-size: var(--text-body-sm);
+}
+
+.td__blocker iconify-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-danger);
+}
+
+.td__grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@container (min-width: 720px) {
+  .td__grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .td__aside {
+    padding-left: var(--space-6);
+    border-left: var(--border-hairline) solid var(--color-border);
+  }
+}
+
+.td__main,
+.td__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.td__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.td__section .section-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.td__count {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: var(--text-label-sm);
+}
+
+.td__text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+  max-width: 68ch;
+}
+
+.td__criteria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: var(--text-body-md);
+  line-height: 1.5;
+}
+
+.td__criteria li::marker {
+  color: var(--color-text-faint);
+  font-family: var(--font-data);
+}
+
+.td__issue {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.td__issue:hover:not(:disabled) {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.td__issue:disabled {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.td__issue:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-compact);
+}
+
+.td__files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td__files li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  font-size: var(--text-body-sm);
+}
+
+.td__file-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.td__feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td__feed li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-border-strong);
+}
+
+.td__feed p {
+  margin: 0;
+  font-size: var(--text-body-md);
+  line-height: 1.5;
+}
+
+.td__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.td__facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.td__facts dt {
+  color: var(--color-text-faint);
+}
+
+.td__facts dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-body-md);
+}
+
+.td__time {
+  grid-column: 1 / -1;
+}
+
+.td__time dd {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .td__issue,
+  .td__summary .link-chip {
+    min-height: 44px;
+  }
+}
+
+.modal--side.modal--wide .modal__head-actions {
+  flex-wrap: nowrap;
+}
+
+.td__section > .segmented {
+  align-self: flex-start;
+  max-width: 100%;
+}

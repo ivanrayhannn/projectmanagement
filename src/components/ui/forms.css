@@ -474,4 +474,14 @@ button.link-chip:hover span:last-child {
   .segmented__option {
     min-width: 44px;
   }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  input.input:not([type='checkbox']):not([type='radio']),
+  select.input {
+    min-height: 44px;
+  }
 }
