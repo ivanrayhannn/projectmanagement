@@ -9,7 +9,9 @@ import { boardOf, type Board } from './columns'
 // requestMove): a status change with the board's rules on top. The card must be on this project's
 // board and the target column shown; the status rules (Pending needs a blocker, the Done rule, the
 // WIP limit) are those of PATCH /api/tasks/{taskId}/status. The answer carries the board's columns
-// again, so the screen redraws their counts and WIP states.
+// again, so the screen redraws their counts and WIP states. The issue's log names the columns the
+// card moved between ("…, moved on the board from To Do to In Progress"), and a move the WIP limit
+// stops is logged as refused, as a refused Done is.
 
 /** Body of PATCH /api/projects/{id}/board/cards/{taskId}: the column (status) the card goes to. */
 export const moveBody = statusBody
@@ -27,8 +29,10 @@ export async function moveCard(db: Db, projectId: string, taskId: string, body: 
   const target = before.columns.find(c => c.status === body.to)!
   if (target.hidden) return { kind: 'invalid', errors: { to: `${target.label} is hidden on the board; show it again under Columns & WIP first.` } }
 
+  const [{ status: from }] = await db.select({ status: tasks.status }).from(tasks).where(eq(tasks.id, taskId))
+  const source = before.columns.find(c => c.status === from)!
   const { to, ...rest } = body
-  const moved = await changeStatus(db, taskId, { ...rest, status: to })
+  const moved = await changeStatus(db, taskId, { ...rest, status: to }, { board: { from: source.label, to: target.label } })
   if (moved.kind !== 'ok') return moved
   return { kind: 'ok', data: { ...moved.data, columns: (await boardOf(db, { id: projectId, code: '' })).columns } }
 }

@@ -548,7 +548,9 @@ its own call, so two people ticking different criteria never undo each other.
   blocker. A task of a function going to or from Done rolls the project up again (rule 1). Logged
   as "Status Open → Done", "Now waiting for: …". A board column at its WIP limit takes no more cards
   (`409 wip_limit` with the column's `{ status, label, wip, cards }`); a PM of the project may send
-  `overWip: true` to go over it, logged as "…; over the WIP limit of In Progress: 7 of 6".
+  `overWip: true` to go over it, logged as "…; over the WIP limit of In Progress: 7 of 6". A change
+  the limit stops is logged as refused too ("Status change refused: In Progress is at its WIP limit
+  (6 of 6)"), with the limit and the count in `after.wip`.
 
 - `GET /api/tasks/{taskId}/activity?kind=&person=&limit=10&before=`: the issue's history, newest
   first, grouped by day in WIB (`days: [{ date, entries }]`). Each entry has `kind` (the logged
@@ -612,6 +614,11 @@ overWip? }`, `to` being the column's status. The status rules are those of
 (`409 wip_limit`, PRD flow 2) unless a PM of the project sends `overWip: true`. A hidden column is
 `422` on `to`; a card of another project is `404`. The answer is the task and the board's
 `columns` with their new counts and WIP states.
+
+Every move is in the issue's history under Status, with the columns it moved between: "Status Open
+→ On Progress, moved on the board from To Do to In Progress" (`after.board: { from, to }`, and
+`after.overWip` when a PM went over the limit). A move the WIP limit stops is logged as "Move
+refused: In Progress is at its WIP limit (6 of 6)", as a refused Done is.
 
 ### Notifications: `/api/users/{userId}/notifications`
 

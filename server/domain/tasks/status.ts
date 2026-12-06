@@ -56,7 +56,10 @@ async function fullColumn(tx: Tx, projectId: string, status: Status): Promise<Wi
   return cards >= column.wip ? { status, label: column.label, wip: column.wip, cards } : null
 }
 
-export async function changeStatus(db: Db, taskId: string, body: StatusBody): Promise<StatusResult> {
+/** Where a change came from: a card moved on the Kanban board, between columns with these names. */
+export type StatusVia = { board?: { from: string; to: string } }
+
+export async function changeStatus(db: Db, taskId: string, body: StatusBody, via: StatusVia = {}): Promise<StatusResult> {
   return db.transaction(async (tx): Promise<StatusResult> => {
     const access = await taskForEdit(tx, taskId, body.changedBy)
     if (access.kind === 'not_found') return access
@@ -86,8 +89,17 @@ export async function changeStatus(db: Db, taskId: string, body: StatusBody): Pr
     let overNote = ''
     if (task.status !== body.status) {
       const full = await fullColumn(tx, task.projectId, body.status)
+      const where = full && `${full.label} is ${full.cards > full.wip ? 'over' : 'at'} its WIP limit (${full.cards} of ${full.wip})`
       if (full && !body.overWip) {
-        return { kind: 'wip_full', message: `${full.label} is at its WIP limit (${full.cards} of ${full.wip}). Finish a card there first, or ask a PM to go over the limit.`, column: full }
+        // Logged like a refused Done: who tried to move the card, and the limit that stopped it.
+        await logActivity(tx, [
+          {
+            projectId: task.projectId, entityType: 'task', entityId: task.id, action: 'refused',
+            summary: `${via.board ? 'Move' : 'Status change'} refused: ${where}`,
+            actorId: body.changedBy, before: { status: task.status }, after: { status: body.status, wip: { limit: full.wip, cards: full.cards }, ...(via.board ? { board: via.board } : {}) },
+          },
+        ])
+        return { kind: 'wip_full', message: `${where}. Finish a card there first, or ask a PM to go over the limit.`, column: full }
       }
       if (full) {
         const person = await standing(tx, task.projectId, body.changedBy)
@@ -100,9 +112,14 @@ export async function changeStatus(db: Db, taskId: string, body: StatusBody): Pr
     const closedAt = body.status === 'done' ? (task.closedAt ?? now) : null
     const [saved] = await tx.update(tasks).set({ status: body.status, blocker, closedAt, updatedAt: now }).where(eq(tasks.id, task.id)).returning()
     const why = body.status === 'pending' ? ` (waiting for: ${blocker})` : ''
-    const summary = task.status !== body.status ? `Status ${STATUS_LABELS[task.status]} → ${STATUS_LABELS[body.status]}${why}${overNote}` : `Now waiting for: ${blocker}`
+    const moved = via.board && task.status !== body.status ? `, moved on the board from ${via.board.from} to ${via.board.to}` : ''
+    const summary = task.status !== body.status ? `Status ${STATUS_LABELS[task.status]} → ${STATUS_LABELS[body.status]}${why}${moved}${overNote}` : `Now waiting for: ${blocker}`
     await logActivity(tx, [
-      { projectId: task.projectId, entityType: 'task', entityId: task.id, action: 'status', summary, actorId: body.changedBy, before: { status: task.status, blocker: task.blocker }, after: { status: body.status, blocker } },
+      {
+        projectId: task.projectId, entityType: 'task', entityId: task.id, action: 'status', summary, actorId: body.changedBy,
+        before: { status: task.status, blocker: task.blocker },
+        after: { status: body.status, blocker, ...(moved ? { board: via.board } : {}), ...(overNote ? { overWip: true } : {}) },
+      },
     ])
     if (task.functionId && (task.status === 'done') !== (body.status === 'done')) await rollUpProject(tx, task.projectId)
     return answer('saved', saved)
