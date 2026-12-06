@@ -1063,3 +1063,14 @@
     transition: none;
   }
 }
+
+/* Focus lands on the card heading after Retry; the ring hugs the words. */
+.ms-title {
+  width: fit-content;
+  border-radius: var(--radius-compact);
+}
+
+.ms-title:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

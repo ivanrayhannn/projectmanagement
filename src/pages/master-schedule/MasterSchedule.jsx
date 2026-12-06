@@ -417,6 +417,14 @@ export default function MasterSchedule() {
 
   const scroller = useRef(null)
   const ready = load.status === 'ready' && schedule.rows.length > 0
+  // Retry removes its own button, so focus goes to the card heading, and the result is announced.
+  const heading = useRef(null)
+  const [retried, setRetried] = useState(false)
+  const retry = () => {
+    setRetried(true)
+    load.retry()
+    heading.current?.focus()
+  }
   // Bring Today into view, 60% of the way across the part of the timeline that is not frozen.
   const jumpToToday = (behavior = 'smooth') => {
     const el = scroller.current
@@ -472,11 +480,18 @@ export default function MasterSchedule() {
         <section className="card ms-card" aria-labelledby="ms-title">
           <div className="panel-head">
             <div className="panel-head__text">
-              <h2 id="ms-title" className="card-title">Phases & items</h2>
-              <span className="hint">
-                {baseline ? `Baseline v${baseline.version}, approved by ${baseline.approvedBy} on ${formatDate(baseline.approvedAt)}. ` : ''}
-                {pending ? `v${pending.version} waits for PM approval. ` : ''}
-                Each date shows the baseline, with the actual or forecast date under it. Var. is the finish variance in work days; Saturdays and Sundays do not count. Drag a bar to propose new dates.
+              <h2 id="ms-title" className="card-title ms-title" ref={heading} tabIndex={-1}>Phases & items</h2>
+              {ready ? (
+                <span className="hint">
+                  {baseline ? `Baseline v${baseline.version}, approved by ${baseline.approvedBy} on ${formatDate(baseline.approvedAt)}. ` : ''}
+                  {pending ? `v${pending.version} waits for PM approval. ` : ''}
+                  Each date shows the baseline, with the actual or forecast date under it. Var. is the finish variance in work days; Saturdays and Sundays do not count. Drag a bar to propose new dates.
+                </span>
+              ) : null}
+              <span className="sr-only" role="status">
+                {retried && load.status === 'ready'
+                  ? schedule.rows.length ? `Master Schedule loaded: ${schedule.rows.length} items.` : 'Master Schedule loaded: no schedule yet.'
+                  : ''}
               </span>
             </div>
             <div className="wrap-row">
@@ -509,7 +524,7 @@ export default function MasterSchedule() {
             <div className="ms-state ms-state--error" role="alert">
               <Icon name="triangle-alert" />
               <p><strong>The Master Schedule could not be loaded.</strong> {load.error}</p>
-              <button type="button" className="btn btn--primary btn--sm" onClick={load.retry}>
+              <button type="button" className="btn btn--primary btn--sm" onClick={retry}>
                 <Icon name="rotate-ccw" />
                 Retry
               </button>
