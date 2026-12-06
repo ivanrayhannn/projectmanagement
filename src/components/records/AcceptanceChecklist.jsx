@@ -9,8 +9,9 @@ const MAX = 200
 /**
  * Acceptance criteria of an issue as a checklist: tick a criterion once the work meets it, add new
  * ones, remove ones that no longer apply. The count of met criteria is announced as it changes.
+ * `readOnly` shows the same list as plain marks, without the controls.
  */
-export default function AcceptanceChecklist({ task }) {
+export default function AcceptanceChecklist({ task, readOnly = false }) {
   const items = acceptanceOf(task)
   const met = items.filter(i => i.done).length
   const [draft, setDraft] = useState('')
@@ -47,20 +48,30 @@ export default function AcceptanceChecklist({ task }) {
           <ul className="ac__list">
             {items.map(item => (
               <li key={item.id} className={item.done ? 'is-met' : undefined}>
-                <label className="ac__item">
-                  <input type="checkbox" className="ac__check" checked={item.done} onChange={() => toggle(item.id)} />
-                  <span className="ac__text">{item.text}</span>
-                </label>
-                <button type="button" className="ac__remove" aria-label={`Remove criterion: ${item.text}`} title="Remove" onClick={() => remove(item)}>
-                  <Icon name="trash-2" />
-                </button>
+                {readOnly ? (
+                  <span className="ac__item ac__item--static">
+                    <Icon name={item.done ? 'circle-check' : 'circle'} />
+                    <span className="sr-only">{item.done ? 'Met: ' : 'Not met: '}</span>
+                    <span className="ac__text">{item.text}</span>
+                  </span>
+                ) : (
+                  <>
+                    <label className="ac__item">
+                      <input type="checkbox" className="ac__check" checked={item.done} onChange={() => toggle(item.id)} />
+                      <span className="ac__text">{item.text}</span>
+                    </label>
+                    <button type="button" className="ac__remove" aria-label={`Remove criterion: ${item.text}`} title="Remove" onClick={() => remove(item)}>
+                      <Icon name="trash-2" />
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         </>
-      ) : <p className="hint">No acceptance criteria yet. They say when the work counts as done.</p>}
+      ) : <p className="hint">{readOnly ? 'No acceptance criteria.' : 'No acceptance criteria yet. They say when the work counts as done.'}</p>}
 
-      <form className="ac__add" onSubmit={add} noValidate>
+      {readOnly ? null : <form className="ac__add" onSubmit={add} noValidate>
         <label htmlFor={inputId} className="sr-only">New acceptance criterion</label>
         <input
           id={inputId}
@@ -79,7 +90,7 @@ export default function AcceptanceChecklist({ task }) {
           <Icon name="plus" />
           Add
         </button>
-      </form>
+      </form>}
       {error ? <span id={errorId} className="field__error" role="alert">{error}</span> : null}
     </div>
   )

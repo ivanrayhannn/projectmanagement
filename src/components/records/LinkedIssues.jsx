@@ -5,21 +5,24 @@ import { LINK_TYPES, TASK_STATUSES } from '../../data/tasks.js'
 import { useDb } from '../../store/db.js'
 import { linkIssues, unlinkIssues } from '../../store/actions.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
+import { canSee, useRole } from '../../lib/permissions.js'
 
 const statusOf = task => TASK_STATUSES.find(s => s.id === task.status)
 
 /**
  * Linked issues of an issue, grouped by relation (blockers first). Each row opens the other issue in
- * this panel. "Link issue" adds a relation; the other issue gets the inverse one.
+ * this panel. "Link issue" adds a relation; the other issue gets the inverse one. An issue the role may
+ * not see shows its id only. `readOnly` hides adding and removing.
  */
-export default function LinkedIssues({ task }) {
+export default function LinkedIssues({ task, readOnly = false }) {
   const db = useDb()
+  const role = useRole().id
   const links = task.links ?? []
   const [adding, setAdding] = useState(false)
   const formId = useId()
   const openBlockers = links.filter(l => l.type === 'blockedBy').map(l => db.tasks.find(t => t.id === l.id)).filter(t => t && t.status !== 'done')
   const linked = new Set(links.map(l => l.id))
-  const candidates = db.tasks.filter(t => t.id !== task.id && !linked.has(t.id))
+  const candidates = db.tasks.filter(t => t.id !== task.id && !linked.has(t.id) && canSee(t, role))
 
   return (
     <div className="lk">
@@ -41,18 +44,25 @@ export default function LinkedIssues({ task }) {
               <h4 className="label-mono lk__label">{label}</h4>
               <ul className="record-list">
                 {group.map(link => {
-                  const other = db.tasks.find(t => t.id === link.id)
+                  const found = db.tasks.find(t => t.id === link.id)
+                  const other = canSee(found, role) ? found : null
                   const status = other ? statusOf(other) : null
                   return (
                     <li key={link.id}>
-                      <button type="button" className="td__issue" onClick={() => setHashParams({ task: link.id })} disabled={!other}>
-                        <span className="mono">{link.id}</span> {other ? other.title : '(no longer exists)'}
-                      </button>
+                      {other ? (
+                        <button type="button" className="td__issue" onClick={() => setHashParams({ task: link.id })}>
+                          <span className="mono">{link.id}</span> {other.title}
+                        </button>
+                      ) : (
+                        <span className="td__issue td__issue--closed">
+                          <span className="mono">{link.id}</span> {found ? <span className="hint"><Icon name="lock" /> Not shared with your role</span> : <span className="hint">(no longer exists)</span>}
+                        </span>
+                      )}
                       <span className="lk__end">
                         {status ? <Tag tone={status.tone}>{status.label}</Tag> : null}
-                        <button type="button" className="att__icon-btn" aria-label={`Remove link: ${label.toLowerCase()} ${link.id}`} title="Remove link" onClick={() => unlinkIssues(task.id, link.id)}>
+                        {readOnly ? null : <button type="button" className="att__icon-btn" aria-label={`Remove link: ${label.toLowerCase()} ${link.id}`} title="Remove link" onClick={() => unlinkIssues(task.id, link.id)}>
                           <Icon name="x" />
-                        </button>
+                        </button>}
                       </span>
                     </li>
                   )
@@ -63,7 +73,7 @@ export default function LinkedIssues({ task }) {
         })
       ) : <p className="hint">No linked issues.</p>}
 
-      {adding ? (
+      {readOnly ? null : adding ? (
         <form
           id={formId}
           className="lk__form"

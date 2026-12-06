@@ -459,3 +459,53 @@
     display: none;
   }
 }
+
+/* "View as" preview: the switch in the account menu and the chip that goes back. */
+.pm-shell__viewas-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  margin-bottom: var(--space-1);
+}
+
+.pm-shell__viewas-field .label-mono {
+  color: var(--color-text-faint);
+}
+
+.pm-shell__viewas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-info) 50%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--color-info-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pm-shell__viewas iconify-icon {
+  font-size: 14px;
+  color: var(--color-info);
+}
+
+.pm-shell__viewas:hover {
+  border-color: var(--color-info);
+}
+
+.pm-shell__viewas:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .pm-shell__viewas {
+    height: 44px;
+  }
+}

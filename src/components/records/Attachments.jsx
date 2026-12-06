@@ -15,9 +15,9 @@ const opened = new Map()
 /**
  * Attachments of an issue: drop files on the zone or choose them. Each is checked by lib/fileRules
  * (name, type, size, then its first bytes) and uploaded on its own. A failed upload keeps its row with
- * Try again; a refused file says why.
+ * Try again; a refused file says why. `readOnly` lists the files without the drop zone or Remove.
  */
-export default function Attachments({ task }) {
+export default function Attachments({ task, readOnly = false }) {
   const files = task.attachments ?? []
   const { params } = useHashRoute()
   const mode = mockMode(params)
@@ -33,6 +33,7 @@ export default function Attachments({ task }) {
     mockSend(`upload:${task.id}:${item.file.name}`, mode).then(
       () => {
         const saved = addAttachment(task.id, { name: item.file.name, kind: extensionOf(item.file.name).toUpperCase(), size: item.file.size })
+        if (!saved) return patch(item.key, { status: 'refused', reason: 'Your role cannot add files to this issue.' })
         opened.set(saved.id, URL.createObjectURL(item.file))
         setPending(list => list.filter(p => p.key !== item.key))
       },
@@ -79,7 +80,7 @@ export default function Attachments({ task }) {
                     {[file.kind, formatBytes(file.size), by && file.at ? `${by}, ${formatShort(file.at)}` : null].filter(Boolean).join(' · ')}
                   </span>
                 </div>
-                {confirming === key ? (
+                {readOnly ? null : confirming === key ? (
                   <span className="att__confirm" role="group" aria-label={`Remove ${file.name}?`}>
                     <span className="hint">Remove?</span>
                     <button type="button" className="btn btn--secondary btn--sm" onClick={() => setConfirming(null)} autoFocus>Keep</button>
@@ -135,9 +136,9 @@ export default function Attachments({ task }) {
         </ul>
       ) : null}
 
-      {!files.length && !pending.length ? <p className="hint">No attachments yet.</p> : null}
+      {!files.length && !pending.length ? <p className="hint">{readOnly ? 'No attachments.' : 'No attachments yet.'}</p> : null}
 
-      <label
+      {readOnly ? null : <label
         className={'att__drop' + (over ? ' is-over' : '')}
         onDragOver={event => {
           event.preventDefault()
@@ -167,7 +168,7 @@ export default function Attachments({ task }) {
             event.target.value = ''
           }}
         />
-      </label>
+      </label>}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { markAllNotificationsRead, markNotificationRead } from '../../store/acti
 import { CURRENT_USER } from '../../data/workspace.js'
 import { formatShort } from '../../lib/dates.js'
 import { navigate } from '../../lib/useHashRoute.js'
+import { OWN_ROLE, ROLES, roleById, setRole, useRole } from '../../lib/permissions.js'
 
 // Closes a popover on outside click or Escape.
 function useDismiss(open, setOpen) {
@@ -182,9 +183,32 @@ export function NotificationsMenu() {
   )
 }
 
+// Shown while the app is previewed with another role: says which, and goes back in one click.
+export function ViewAsChip() {
+  const role = useRole()
+  if (role.id === OWN_ROLE) return null
+  return (
+    <button
+      type="button"
+      className="pm-shell__viewas"
+      aria-label={`Viewing as ${role.label}. Back to ${roleById[OWN_ROLE].label}`}
+      title={`Back to ${roleById[OWN_ROLE].label}`}
+      onClick={() => {
+        setRole(OWN_ROLE)
+        toast(`Back to ${roleById[OWN_ROLE].label}`, 'info')
+      }}
+    >
+      <Icon name="eye" />
+      <span>As {role.label}</span>
+      <Icon name="x" />
+    </button>
+  )
+}
+
 export function UserMenu() {
   const [open, setOpen] = useState(false)
   const ref = useDismiss(open, setOpen)
+  const role = useRole()
   return (
     <div className="pm-shell__pop-wrap" ref={ref}>
       <button type="button" className="pm-shell__avatar-btn" aria-label={`${CURRENT_USER.name}, account menu`} aria-expanded={open} onClick={() => setOpen(o => !o)}>
@@ -198,6 +222,21 @@ export function UserMenu() {
               <span className="hint">{CURRENT_USER.role}</span>
             </span>
           </div>
+          <label className="pm-shell__viewas-field">
+            <span className="label-mono">View as (prototype)</span>
+            <select
+              className="input"
+              value={role.id}
+              aria-describedby="view-as-hint"
+              onChange={event => {
+                setRole(event.target.value)
+                toast(`Viewing as ${roleById[event.target.value].label}`, 'info')
+              }}
+            >
+              {ROLES.map(r => <option key={r.id} value={r.id}>{r.label}{r.id === OWN_ROLE ? ' (your role)' : ''}</option>)}
+            </select>
+            <span id="view-as-hint" className="hint">{role.text}</span>
+          </label>
           <a className="popover__item" href="#/assignments" onClick={() => setOpen(false)}>
             <Icon name="user-check" />
             <span className="popover__item-text"><span>My tasks</span></span>

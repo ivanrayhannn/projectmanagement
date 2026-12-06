@@ -3,7 +3,8 @@ import Icon from '../ui/Icon.jsx'
 import Avatar from '../ui/Avatar.jsx'
 import TaskDetail from '../records/TaskDetail.jsx'
 import TicketDetail from '../records/TicketDetail.jsx'
-import { GlobalSearch, NotificationsMenu, ToastHost, UserMenu } from './ShellWidgets.jsx'
+import { GlobalSearch, NotificationsMenu, ToastHost, UserMenu, ViewAsChip } from './ShellWidgets.jsx'
+import { OWN_ROLE, useRole } from '../../lib/permissions.js'
 import { NAV_GROUPS } from '../../navigation.js'
 import { CURRENT_USER, PROJECT_SCOPES, WORKSPACE } from '../../data/workspace.js'
 import { navigate, useHashRoute } from '../../lib/useHashRoute.js'
@@ -78,6 +79,7 @@ export default function PmShell({ activeRoute, children }) {
   const { route, params } = useHashRoute()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawerRef = useRef(null)
+  const role = useRole()
 
   useEffect(() => {
     const dialog = drawerRef.current
@@ -99,7 +101,7 @@ export default function PmShell({ activeRoute, children }) {
           <Avatar name={CURRENT_USER.name} />
           <span className="pm-shell__user-text">
             <strong className="pm-shell__user-name">{CURRENT_USER.name}</strong>
-            <span className="pm-shell__user-role">{CURRENT_USER.role}</span>
+            <span className="pm-shell__user-role">{role.id === OWN_ROLE ? CURRENT_USER.role : `Viewing as ${role.label}`}</span>
           </span>
         </div>
       </aside>
@@ -125,6 +127,7 @@ export default function PmShell({ activeRoute, children }) {
                 <Icon name="globe" />
                 {WORKSPACE.timezone}
               </span>
+              <ViewAsChip />
               <ProjectSwitcher route={route} params={params} />
               <NotificationsMenu />
               <UserMenu />

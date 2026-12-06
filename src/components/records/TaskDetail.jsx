@@ -16,12 +16,13 @@ import LinkedIssues from './LinkedIssues.jsx'
 import ActivityTimeline from './ActivityTimeline.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
-import { memberById, parseTargetKey } from '../../data/lookup.js'
+import { describeTarget, memberById, parseTargetKey } from '../../data/lookup.js'
 import { TASK_STATUSES, acceptanceOf, issueType } from '../../data/tasks.js'
 import { WORKLOG_STATUS } from '../../data/worklogs.js'
 import { formatShort } from '../../lib/dates.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
 import { doneBlockers } from '../../lib/doneRules.js'
+import { canEdit, canSee, useRole } from '../../lib/permissions.js'
 import './task-detail.css'
 
 // One block of the main column: a small heading, an optional count, then its content.
@@ -41,19 +42,73 @@ function Section({ title, count, action, children }) {
   )
 }
 
-// A row that opens another issue in this panel. `relation` names the link (e.g. "Blocks").
-function IssueLink({ task, id, relation }) {
-  const status = task ? TASK_STATUSES.find(s => s.id === task.status) : null
+// A row that opens another issue in this panel. An issue the role may not see shows its id only.
+function IssueLink({ task, role }) {
+  if (!canSee(task, role)) return <li><NotShared id={task.id} /></li>
+  const status = TASK_STATUSES.find(s => s.id === task.status)
   return (
     <li>
-      <span>
-        {relation ? <span className="mono-faint">{relation} </span> : null}
-        <button type="button" className="td__issue" onClick={() => setHashParams({ task: task?.id ?? id })} disabled={!task}>
-          <span className="mono">{task?.id ?? id}</span> {task ? task.title : '(not found)'}
-        </button>
-      </span>
-      {status ? <Tag tone={status.tone}>{status.label}</Tag> : null}
+      <button type="button" className="td__issue" onClick={() => setHashParams({ task: task.id })}>
+        <span className="mono">{task.id}</span> {task.title}
+      </button>
+      <Tag tone={status.tone}>{status.label}</Tag>
     </li>
+  )
+}
+
+function NotShared({ id }) {
+  return (
+    <span className="td__issue td__issue--closed">
+      <span className="mono">{id}</span> <span className="hint"><Icon name="lock" /> Not shared with your role</span>
+    </span>
+  )
+}
+
+// Who may do what here, said once at the top when the role limits the panel.
+function RoleNote({ role }) {
+  if (role.id === 'viewer') {
+    return (
+      <p className="td__role">
+        <Icon name="eye" />
+        <span><strong>Read only.</strong> As {role.label} you can read this issue but not change it.</span>
+      </p>
+    )
+  }
+  if (role.id === 'vendor') {
+    return (
+      <p className="td__role">
+        <Icon name="user-check" />
+        <span><strong>Assigned to you.</strong> As {role.label} you can change this issue. Issues assigned to others stay hidden.</span>
+      </p>
+    )
+  }
+  return null
+}
+
+// The issue's fields as text, in place of the edit form, for a role that cannot change them.
+function ReadOnlyDetails({ task }) {
+  const status = TASK_STATUSES.find(s => s.id === task.status)
+  const target = describeTarget(task.target)
+  const rows = [
+    ['Status', status.label],
+    ['Priority', task.priority],
+    ['Assignee', memberById[task.assignee]?.name ?? task.assignee],
+    ['Due date', formatShort(task.due)],
+    ['Estimate', `${task.estimate} h`],
+    ['Charged to', target ? `${target.code} · ${target.label}` : 'Not set'],
+  ]
+  return (
+    <div className="record-block">
+      <h3 className="label-mono section-label">Details</h3>
+      <dl className="td__facts td__facts--read">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt className="label-mono">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 
@@ -64,6 +119,8 @@ const activityOptions = (task, logs) => [
 ]
 
 function TaskEditor({ task, onLogged }) {
+  const role = useRole()
+  const editable = canEdit(task, role.id)
   const [status, setStatus] = useState(task.status)
   const [mode, setMode] = useState('edit')
   const [editingDescription, setEditingDescription] = useState(false)
@@ -121,6 +178,7 @@ function TaskEditor({ task, onLogged }) {
           </button>
         ) : null}
       </div>
+      <RoleNote role={role} />
       {task.status === 'pending' && task.blocker ? (
         <p className="td__blocker"><Icon name="circle-pause" /><span><strong>Waiting for:</strong> {task.blocker}</span></p>
       ) : null}
@@ -129,14 +187,14 @@ function TaskEditor({ task, onLogged }) {
         <div className="td__main">
           <Section
             title="Description"
-            action={editingDescription ? null : (
+            action={editingDescription || !editable ? null : (
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditingDescription(true)}>
                 <Icon name={task.description ? 'pencil' : 'plus'} />
                 {task.description ? 'Edit description' : 'Add description'}
               </button>
             )}
           >
-            {editingDescription ? (
+            {editingDescription && editable ? (
               <RichTextEditor
                 label="Description"
                 initial={task.description ?? ''}
@@ -151,28 +209,28 @@ function TaskEditor({ task, onLogged }) {
           </Section>
 
           <Section title="Acceptance criteria" count={acceptanceOf(task).length}>
-            <AcceptanceChecklist task={task} />
+            <AcceptanceChecklist task={task} readOnly={!editable} />
           </Section>
 
           <Section title="Sub-tasks" count={subtasks.length}>
             {subtasks.length ? (
               <ul className="record-list">
-                {subtasks.map(t => <IssueLink key={t.id} task={t} />)}
+                {subtasks.map(t => <IssueLink key={t.id} task={t} role={role.id} />)}
               </ul>
             ) : <p className="hint">No sub-tasks.</p>}
           </Section>
 
           <Section title="Linked issues" count={task.links?.length}>
-            <LinkedIssues task={task} />
+            <LinkedIssues task={task} readOnly={!editable} />
           </Section>
 
           <Section title="Attachments" count={task.attachments?.length}>
-            <Attachments task={task} />
+            <Attachments task={task} readOnly={!editable} />
           </Section>
 
           <Section title="Activity">
             <Segmented label="Activity" options={activityOptions(task, logs)} value={activity} onChange={setActivity} />
-            {activity === 'comments' ? <Comments task={task} /> : null}
+            {activity === 'comments' ? <Comments task={task} readOnly={!editable} /> : null}
             {activity === 'history' ? <ActivityTimeline task={task} /> : null}
             {activity === 'work' ? (
               logs.length === 0 ? <p className="hint">No hours logged yet.</p> : (
@@ -219,7 +277,7 @@ function TaskEditor({ task, onLogged }) {
             </div>
           </dl>
 
-          <div className="record-block">
+          {editable ? <div className="record-block">
             <span className="label-mono section-label">Quick status</span>
             <div className="action-row">
               {TASK_STATUSES.filter(s => s.id !== task.status && s.id !== 'pending').map(s => {
@@ -246,17 +304,19 @@ function TaskEditor({ task, onLogged }) {
                   {blockers.map(b => (
                     <li key={b.task.id}>
                       <span className="mono-faint">{b.kind === 'subtask' ? 'Open sub-task' : 'Urgent bug'}</span>
-                      <button type="button" className="td__issue" onClick={() => setHashParams({ task: b.task.id })}>
-                        <span className="mono">{b.task.id}</span> {b.task.title}
-                      </button>
+                      {canSee(b.task, role.id) ? (
+                        <button type="button" className="td__issue" onClick={() => setHashParams({ task: b.task.id })}>
+                          <span className="mono">{b.task.id}</span> {b.task.title}
+                        </button>
+                      ) : <NotShared id={b.task.id} />}
                     </li>
                   ))}
                 </ul>
               </div>
             ) : null}
-          </div>
+          </div> : null}
 
-          {mode === 'log' ? (
+          {!editable ? <ReadOnlyDetails task={task} /> : mode === 'log' ? (
             <form className="form td__form" onSubmit={submitLog}>
               <h3 className="label-mono section-label field--wide">Log work on {task.id}</h3>
               <LogWorkFields taskId={task.id} member={task.assignee} />
@@ -323,9 +383,25 @@ function copyLink() {
 /** Issue detail side panel (Module 8), opened anywhere with ?task=<id> in the URL (board, assignments, MA, tickets…). */
 export default function TaskDetail({ taskId }) {
   const db = useDb()
+  const role = useRole()
   const task = taskId ? db.tasks.find(t => t.id === taskId) : null
   const [version, setVersion] = useState(0)
   const type = task ? issueType(task) : null
+  // A role that may not see the issue gets its id and why, nothing of its content.
+  if (task && !canSee(task, role.id)) {
+    return (
+      <Modal side wide open onClose={() => setHashParams({ task: null })} eyebrow={`Issue · ${task.id}`} title="Not shared with you">
+        <div className="td__denied">
+          <Icon name="lock" />
+          <p>
+            {task.id} is assigned to someone else. As {role.label} you can open only the issues assigned to you.
+            Ask the project manager to share it if you need it.
+          </p>
+          <button type="button" className="btn btn--secondary" onClick={() => setHashParams({ task: null })}>Close</button>
+        </div>
+      </Modal>
+    )
+  }
   return (
     <Modal
       side
@@ -340,7 +416,7 @@ export default function TaskDetail({ taskId }) {
         </button>
       ) : null}
     >
-      {task ? <TaskEditor key={task.id + ':' + task.status + ':' + version} task={task} onLogged={() => setVersion(v => v + 1)} /> : null}
+      {task ? <TaskEditor key={task.id + ':' + task.status + ':' + version + ':' + role.id} task={task} onLogged={() => setVersion(v => v + 1)} /> : null}
     </Modal>
   )
 }

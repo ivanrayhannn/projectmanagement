@@ -8,9 +8,19 @@ import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
 import { criteriaEntries, historyEntries, stamp, withHistory } from '../lib/taskHistory.js'
 import { acceptanceOf } from '../data/tasks.js'
+import { canEdit, canSee, getRole, roleById } from '../lib/permissions.js'
 
 const me = () => memberById[CURRENT_MEMBER_ID].name.split(' ')[0]
 const patchById = (list, id, patch) => list.map(item => (item.id === id ? { ...item, ...(typeof patch === 'function' ? patch(item) : patch) } : item))
+
+// Issue changes go through the role's permissions (lib/permissions), as the backend will. A refused
+// change says so and leaves the data as it was.
+const taskById = id => getDb().tasks.find(t => t.id === id)
+function allowed(task, id) {
+  if (canEdit(task)) return true
+  toast(`As ${roleById[getRole()].label} you cannot change ${task?.id ?? id}`, 'warning')
+  return false
+}
 
 // ---------- Projects ----------
 // Unique id even when several records are created in the same millisecond.
@@ -81,6 +91,7 @@ export function createTask(data) {
  */
 export function updateTask(id, patch, message = 'Task updated') {
   const before = getDb().tasks.find(t => t.id === id)
+  if (!allowed(before, id)) return false
   if (patch.status === 'done' && before.status !== 'done') {
     const blockers = doneBlockers(before, getDb().tasks)
     if (blockers.length) {
@@ -112,6 +123,7 @@ export function updateTask(id, patch, message = 'Task updated') {
  * (the checklist shows it); adding and removing pass a `message` for the toast.
  */
 export function setAcceptance(taskId, acceptance, message) {
+  if (!allowed(taskById(taskId), taskId)) return false
   updateDb(db => ({
     ...db,
     tasks: db.tasks.map(t => (t.id === taskId ? withHistory({ ...t, acceptance }, criteriaEntries(acceptanceOf(t), acceptance, CURRENT_MEMBER_ID)) : t)),
@@ -123,6 +135,7 @@ export const newAcceptanceId = () => uid('ac')
 
 /** A comment on an issue by the signed-in member, stamped with today's date and the current time. */
 export function addComment(taskId, text) {
+  if (!allowed(taskById(taskId), taskId)) return null
   const comment = { id: uid('cm'), by: CURRENT_MEMBER_ID, at: stamp(), text }
   const entry = { at: comment.at, by: CURRENT_MEMBER_ID, kind: 'comment', text: 'Commented' }
   updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => withHistory({ comments: [...(t.comments ?? []), comment], history: t.history }, [entry])) }))
@@ -132,6 +145,7 @@ export function addComment(taskId, text) {
 
 /** File metadata attached to an issue ({ name, kind, size }); the uploader and date are stamped here. */
 export function addAttachment(taskId, file) {
+  if (!allowed(taskById(taskId), taskId)) return null
   const attachment = { id: uid('att'), by: CURRENT_MEMBER_ID, at: TODAY, ...file }
   const entry = { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'attachment', text: `Attached ${file.name}` }
   updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => withHistory({ attachments: [...(t.attachments ?? []), attachment], history: t.history }, [entry])) }))
@@ -142,6 +156,7 @@ export function addAttachment(taskId, file) {
 /** Remove an attachment, found by id (or by name for the sample files that have none). */
 export function removeAttachment(taskId, key) {
   const task = getDb().tasks.find(t => t.id === taskId)
+  if (!allowed(task, taskId)) return
   const name = (task.attachments ?? []).find(a => (a.id ?? a.name) === key)?.name ?? key
   const entry = { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'attachment', text: `Removed ${name}` }
   updateDb(db => ({
@@ -160,6 +175,12 @@ export function linkIssues(fromId, type, toId) {
   const from = tasks.find(t => t.id === fromId)
   const to = tasks.find(t => t.id === toId)
   if (!from || !to || fromId === toId) return false
+  if (!allowed(from, fromId)) return false
+  // Linking reveals the other issue's title on this one, so it must be visible to the role too.
+  if (!canSee(to)) {
+    toast(`${toId} is not shared with your role`, 'warning')
+    return false
+  }
   if ((from.links ?? []).some(l => l.id === toId)) {
     toast(`${fromId} and ${toId} are already linked`, 'warning')
     return false
@@ -181,6 +202,7 @@ export function linkIssues(fromId, type, toId) {
 
 /** Remove the link between two issues, from both sides. */
 export function unlinkIssues(fromId, toId) {
+  if (!allowed(taskById(fromId), fromId)) return
   const at = stamp()
   const note = id => [{ at, by: CURRENT_MEMBER_ID, kind: 'link', text: `Link to ${id} removed` }]
   updateDb(db => ({
@@ -321,6 +343,7 @@ export function advanceChangeRequest(id, status, note) {
 // ---------- Work history ----------
 export function logWork(data) {
   const db = getDb()
+  if (data.taskId && !allowed(db.tasks.find(t => t.id === data.taskId), data.taskId)) return null
   const entry = {
     id: nextId(db.worklogs, 'WL-', 4),
     date: data.date || TODAY,

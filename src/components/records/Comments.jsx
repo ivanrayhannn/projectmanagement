@@ -38,9 +38,9 @@ const when = at => (at.length > 10 ? `${formatShort(at.slice(0, 10))}, ${at.slic
 /**
  * Comments of an issue, oldest first, and the box to add one as the signed-in member. The text takes
  * the description's formatting (**bold**, _italic_, lists, links). Ctrl/⌘ + Enter posts; Esc with
- * text typed stays in the box instead of closing the panel.
+ * text typed stays in the box instead of closing the panel. `readOnly` lists the comments without the box.
  */
-export default function Comments({ task }) {
+export default function Comments({ task, readOnly = false }) {
   const comments = task.comments ?? []
   const { params } = useHashRoute()
   const mode = mockMode(params)
@@ -98,9 +98,9 @@ export default function Comments({ task }) {
             )
           })}
         </ol>
-      ) : <p className="hint">No comments yet. Ask a question or note a decision here so it stays with the issue.</p>}
+      ) : <p className="hint">{readOnly ? 'No comments.' : 'No comments yet. Ask a question or note a decision here so it stays with the issue.'}</p>}
 
-      <form
+      {readOnly ? null : <form
         className="cm__compose"
         onSubmit={event => {
           event.preventDefault()
@@ -160,7 +160,7 @@ export default function Comments({ task }) {
             </div>
           ) : null}
         </div>
-      </form>
+      </form>}
     </div>
   )
 }
