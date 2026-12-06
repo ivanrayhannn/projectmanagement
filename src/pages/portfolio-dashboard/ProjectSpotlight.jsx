@@ -40,7 +40,7 @@ export default function ProjectSpotlight({ project, onEdit, onAddTask }) {
         <span className="hint">10 weeks</span>
       </div>
 
-      <SCurve key={project.id + project.plan + project.actual} values={project.scurve} plan={project.plan} />
+      <SCurve values={project.scurve} plan={project.plan} actual={project.actual} />
 
       <p className={'pf-note tone-' + project.status}>
         <Icon name={STATUS[project.status].icon} />

@@ -16,7 +16,7 @@ export const TODAY_INDEX = 7
 
 /**
  * plan / actual: cumulative % complete at the current week.
- * scurve: actual cumulative % per period (PERIODS).
+ * scurve: weekly actual history (PERIODS); only its shape up to TODAY_INDEX is used, rescaled to `actual`.
  * category: see PROJECT_CATEGORIES. start / target: ISO dates. recovery: actions for off-track projects.
  */
 export const PROJECTS = [

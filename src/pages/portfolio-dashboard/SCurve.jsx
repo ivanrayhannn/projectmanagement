@@ -5,21 +5,45 @@ const H = 200
 const PAD = { left: 34, right: 12, top: 12, bottom: 30 }
 const TICKS = [0, 25, 50, 75, 100]
 
+// Classic S shape (slow start, fast middle, slow finish) on 0..1.
+const smoothstep = t => t * t * (3 - 2 * t)
+
 /**
- * Cumulative S-curve, plan (dashed, linear baseline to `plan` %) vs actual (solid, `values`),
- * with a TODAY marker and an accessible data table fallback.
+ * Plan curve: an S shape over the periods, scaled so it reaches the project's
+ * current plan % at TODAY (and keeps rising after it, capped at 100).
  */
-export default function SCurve({ values, plan }) {
+export function planSeries(plan, n = PERIODS.length, today = TODAY_INDEX) {
+  const atToday = smoothstep(today / (n - 1))
+  return PERIODS.slice(0, n).map((_, i) => Math.min(100, Math.round((plan * smoothstep(i / (n - 1))) / atToday)))
+}
+
+/**
+ * Actual curve up to TODAY only, ending on the project's actual %. The stored weekly
+ * history gives the shape; it is rescaled so its last point matches `actual`, and kept
+ * non-decreasing (cumulative progress never goes down). No history → straight ramp.
+ */
+export function actualSeries(values, actual, today = TODAY_INDEX) {
+  const history = Array.isArray(values) ? values.slice(0, today + 1) : []
+  const last = history[today]
+  const raw = history.length === today + 1 && last > 0
+    ? history.map(v => (v * actual) / last)
+    : Array.from({ length: today + 1 }, (_, i) => (actual * i) / today)
+  let floor = 0
+  return raw.map(v => (floor = Math.max(floor, Math.min(100, Math.round(v)))))
+}
+
+/** Cumulative S-curve, plan (dashed) vs actual (solid, up to TODAY), with an accessible data table fallback. */
+export default function SCurve({ values, plan, actual }) {
   const n = PERIODS.length
-  const planAt = i => Math.round((plan * (i + 1)) / n)
-  const series = Array.isArray(values) && values.length === n ? values : PERIODS.map((_, i) => planAt(i))
+  const planned = planSeries(plan)
+  const series = actualSeries(values, actual)
 
   const plotW = W - PAD.left - PAD.right
   const plotH = H - PAD.top - PAD.bottom
   const x = i => PAD.left + (i * plotW) / (n - 1)
   const y = v => PAD.top + plotH - (v / 100) * plotH
 
-  const planPts = PERIODS.map((_, i) => x(i) + ',' + y(planAt(i))).join(' ')
+  const planPts = planned.map((v, i) => x(i) + ',' + y(v)).join(' ')
   const actualPts = series.map((v, i) => x(i) + ',' + y(v)).join(' ')
   const areaPts = actualPts + ' ' + x(TODAY_INDEX) + ',' + y(0) + ' ' + x(0) + ',' + y(0)
   const total = series[TODAY_INDEX]
@@ -30,7 +54,7 @@ export default function SCurve({ values, plan }) {
         className="pf-scurve__chart"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`S-curve plan vs actual, cumulative percent complete over ten weeks. Week ${TODAY_INDEX + 1} plan ${plan} percent, actual ${total} percent.`}
+        aria-label={`S-curve plan vs actual, cumulative percent complete over ${n} weeks. Today (${PERIODS[TODAY_INDEX]}) plan ${planned[TODAY_INDEX]} percent, actual ${total} percent; plan reaches ${planned[n - 1]} percent by ${PERIODS[n - 1]}.`}
       >
         <defs>
           <linearGradient id="pf-actual-fill" x1="0" y1="0" x2="0" y2="1">
@@ -74,7 +98,7 @@ export default function SCurve({ values, plan }) {
           <svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="var(--color-accent)" strokeWidth="2.25" /></svg>
           Actual
         </span>
-        <span className="pf-scurve__total">{total}% cumulative</span>
+        <span className="pf-scurve__total">{total}% actual · {planned[TODAY_INDEX]}% plan today</span>
       </figcaption>
 
       <details className="pf-scurve__data">
@@ -91,11 +115,11 @@ export default function SCurve({ values, plan }) {
             <tbody>
               <tr>
                 <th scope="row">Plan</th>
-                {PERIODS.map((p, i) => <td key={p}>{planAt(i)}</td>)}
+                {planned.map((v, i) => <td key={PERIODS[i]} className={i === TODAY_INDEX ? 'is-today' : undefined}>{v}</td>)}
               </tr>
               <tr>
                 <th scope="row">Actual</th>
-                {series.map((v, i) => <td key={PERIODS[i]} className={i === TODAY_INDEX ? 'is-today' : undefined}>{v}</td>)}
+                {PERIODS.map((p, i) => <td key={p} className={i === TODAY_INDEX ? 'is-today' : undefined}>{i <= TODAY_INDEX ? series[i] : '–'}</td>)}
               </tr>
             </tbody>
           </table>
