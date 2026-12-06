@@ -20,6 +20,7 @@ import { TASK_STATUSES, acceptanceOf, issueType } from '../../data/tasks.js'
 import { WORKLOG_STATUS } from '../../data/worklogs.js'
 import { formatShort } from '../../lib/dates.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
+import { doneBlockers } from '../../lib/doneRules.js'
 import './task-detail.css'
 
 // One block of the main column: a small heading, an optional count, then its content.
@@ -68,11 +69,19 @@ function TaskEditor({ task, onLogged }) {
   const [activity, setActivity] = useState('comments')
   const db = useDb()
   const logs = db.worklogs.filter(w => w.taskId === task.id)
+  const blockers = task.status === 'done' ? [] : doneBlockers(task, db.tasks)
+  const [statusError, setStatusError] = useState(null)
+  const gateId = `done-gate-${task.id}`
   const logged = logs.reduce((sum, w) => sum + w.hours, 0)
 
   function save(event) {
     event.preventDefault()
     const v = Object.fromEntries(new FormData(event.currentTarget))
+    // A refused Done would drop the other edits too: say why on the field and save nothing.
+    if (v.status === 'done' && task.status !== 'done' && blockers.length) {
+      setStatusError('Not available yet: finish the items listed under Quick status first.')
+      return
+    }
     updateTask(task.id, {
       title: v.title,
       status: v.status,
@@ -223,13 +232,38 @@ function TaskEditor({ task, onLogged }) {
           <div className="record-block">
             <span className="label-mono section-label">Quick status</span>
             <div className="action-row">
-              {TASK_STATUSES.filter(s => s.id !== task.status && s.id !== 'pending').map(s => (
-                <button key={s.id} type="button" className="btn btn--secondary btn--sm" onClick={() => updateTask(task.id, { status: s.id }, `${task.id} → ${s.label}`)}>
-                  <Icon name={s.id === 'done' ? 'circle-check' : 'arrow-right'} />
-                  {s.label}
-                </button>
-              ))}
+              {TASK_STATUSES.filter(s => s.id !== task.status && s.id !== 'pending').map(s => {
+                const gated = s.id === 'done' && blockers.length > 0
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    aria-disabled={gated || undefined}
+                    aria-describedby={gated ? gateId : undefined}
+                    onClick={() => updateTask(task.id, { status: s.id }, `${task.id} → ${s.label}`)}
+                  >
+                    <Icon name={gated ? 'octagon-alert' : s.id === 'done' ? 'circle-check' : 'arrow-right'} />
+                    {s.label}
+                  </button>
+                )
+              })}
             </div>
+            {blockers.length ? (
+              <div id={gateId} className="done-gate">
+                <p><strong>Done is not available yet.</strong> Finish these first:</p>
+                <ul>
+                  {blockers.map(b => (
+                    <li key={b.task.id}>
+                      <span className="mono-faint">{b.kind === 'subtask' ? 'Open sub-task' : 'Urgent bug'}</span>
+                      <button type="button" className="td__issue" onClick={() => setHashParams({ task: b.task.id })}>
+                        <span className="mono">{b.task.id}</span> {b.task.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
 
           {mode === 'log' ? (
@@ -247,8 +281,8 @@ function TaskEditor({ task, onLogged }) {
               <Field label="Title" wide>
                 <input className="input" name="title" required defaultValue={task.title} />
               </Field>
-              <Field label="Status">
-                <select className="input" name="status" value={status} onChange={e => setStatus(e.target.value)}>
+              <Field label="Status" error={statusError}>
+                <select className="input" name="status" value={status} onChange={e => { setStatus(e.target.value); setStatusError(null) }} aria-invalid={statusError ? true : undefined}>
                   {TASK_STATUSES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
               </Field>

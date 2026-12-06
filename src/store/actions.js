@@ -5,6 +5,7 @@ import { memberById, nextId } from '../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, workDays } from '../lib/dates.js'
 import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
+import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
 
 const me = () => memberById[CURRENT_MEMBER_ID].name.split(' ')[0]
 const patchById = (list, id, patch) => list.map(item => (item.id === id ? { ...item, ...(typeof patch === 'function' ? patch(item) : patch) } : item))
@@ -72,8 +73,19 @@ export function createTask(data) {
   return task
 }
 
+/**
+ * Update a task. Setting Done is refused, with the reason in a toast, while sub-tasks are open or an
+ * Urgent bug linked to it is not fixed (lib/doneRules). Returns false when refused.
+ */
 export function updateTask(id, patch, message = 'Task updated') {
   const before = getDb().tasks.find(t => t.id === id)
+  if (patch.status === 'done' && before.status !== 'done') {
+    const blockers = doneBlockers(before, getDb().tasks)
+    if (blockers.length) {
+      toast(`${id} cannot be Done yet: ${doneBlockedText(blockers)}`, 'warning')
+      return false
+    }
+  }
   const next = { ...before, ...patch }
   if (next.status !== 'pending') next.blocker = undefined
   updateDb(db => ({
@@ -86,6 +98,7 @@ export function updateTask(id, patch, message = 'Task updated') {
   }))
   const resolved = next.status === 'done' && before.status !== 'done' && next.ticketId
   toast(resolved ? `${message} · ticket ${next.ticketId} marked resolved` : message)
+  return true
 }
 
 /**

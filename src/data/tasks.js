@@ -65,7 +65,20 @@ export const TASKS = [
     links: [{ type: 'blockedBy', id: 'TSK-206' }],
     attachments: [{ name: 'CR-WhatsApp-intake-draft.pdf', kind: 'PDF' }],
   },
-  { id: 'TSK-210', title: 'Map EDI 856 ASN segments to vendor spec', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, ticketId: 'FD-48139', estimate: 12, due: '2026-11-28', priority: 'High' },
+  {
+    id: 'TSK-214', title: 'ASN rejected by vendor when a carton count is zero', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 3, due: '2026-11-27', priority: 'Urgent',
+    type: 'bug', reporter: 'ardy',
+    description: 'The vendor gateway rejects an 856 whose pack level has a carton count of 0. Found while testing the segment map in TSK-210.',
+    links: [{ type: 'relates', id: 'TSK-210' }],
+  },
+  {
+    id: 'TSK-213', title: 'Map HL loop levels (shipment, order, pack)', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 4, due: '2026-11-27', priority: 'High',
+    type: 'subtask', parentId: 'TSK-210',
+  },
+  {
+    id: 'TSK-210', title: 'Map EDI 856 ASN segments to vendor spec', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, ticketId: 'FD-48139', estimate: 12, due: '2026-11-28', priority: 'High',
+    links: [{ type: 'relates', id: 'TSK-214' }],
+  },
   { id: 'TSK-209', title: 'Depot filter on fleet dashboard', status: 'progress', assignee: 'ilham', target: { type: 'ma', id: 'MA-2026-07' }, ticketId: 'FD-48219', estimate: 5, due: '2026-11-29', priority: 'Medium' },
   { id: 'TSK-208', title: 'BRD: data warehouse source extract rules', status: 'progress', assignee: 'jundi', target: { type: 'project', id: 'datawh' }, estimate: 16, due: '2026-12-01', priority: 'High' },
   { id: 'TSK-207', title: 'Printer driver rollout — Bandung branches', status: 'pending', assignee: 'ardy', target: { type: 'ma', id: 'MA-2026-05' }, ticketId: 'FD-48188', estimate: 4, due: '2026-11-30', priority: 'Low', blocker: 'Waiting for branch visit schedule' },
