@@ -13,6 +13,7 @@ import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import FunctionDetail from './FunctionDetail.jsx'
 import FunctionImport from './FunctionImport.jsx'
+import BulkEdit from './BulkEdit.jsx'
 import { downloadFunctionExport, downloadFunctionTemplate } from './excel.js'
 import './functions.css'
 
@@ -45,6 +46,30 @@ function Progress({ value }) {
   )
 }
 
+// Every function id under a node (the node itself when it is a function).
+function functionIds(node, out = []) {
+  if (node.code) out.push(node.id)
+  node.children.forEach(child => functionIds(child, out))
+  return out
+}
+
+// Selection checkbox; a mixed state shows as indeterminate. Clicks never open the detail panel.
+function Check({ ids, selection, label }) {
+  const picked = ids.filter(id => selection.ids.has(id)).length
+  return (
+    <input
+      type="checkbox"
+      className="fl-check"
+      checked={ids.length > 0 && picked === ids.length}
+      ref={el => { if (el) el.indeterminate = picked > 0 && picked < ids.length }}
+      disabled={!ids.length}
+      aria-label={label}
+      onClick={event => event.stopPropagation()}
+      onChange={() => selection.set(ids, picked < ids.length)}
+    />
+  )
+}
+
 // Chevron that opens and closes one branch; leaves get a spacer so names stay aligned.
 function Toggle({ node, open, onToggle }) {
   if (!node.children.length) return <span className="fl-toggle fl-toggle--leaf" aria-hidden="true"></span>
@@ -67,7 +92,7 @@ function Toggle({ node, open, onToggle }) {
   )
 }
 
-function FunctionRow({ node, depth, collapsed, onToggle, selectedId }) {
+function FunctionRow({ node, depth, collapsed, onToggle, selectedId, selection }) {
   const open = !collapsed.has(node.id)
   const status = FUNCTION_STATUS[node.status]
   const pic = memberById[node.pic]
@@ -75,13 +100,14 @@ function FunctionRow({ node, depth, collapsed, onToggle, selectedId }) {
   return (
     <Fragment>
       <tr
-        className={'fl-row fl-row--function data-row' + (parent ? ' is-parent' : '')}
+        className={'fl-row fl-row--function data-row' + (parent ? ' is-parent' : '') + (selection.ids.has(node.id) ? ' is-selected' : '')}
         data-level={depth + 1}
         aria-current={node.id === selectedId ? 'true' : undefined}
         onClick={() => setHashParams({ fn: node.id })}
       >
         <td>
           <span className="fl-name" style={{ '--depth': depth }}>
+            <Check ids={[node.id]} selection={selection} label={`Select ${node.code} ${node.name}`} />
             <Toggle node={node} open={open} onToggle={onToggle} />
             <span className="fl-name__text">
               {/* Leaves are stops for arrow-key navigation; branches use their toggle. */}
@@ -121,19 +147,20 @@ function FunctionRow({ node, depth, collapsed, onToggle, selectedId }) {
         <td><Progress value={node.progress} /></td>
       </tr>
       {open ? node.children.map(child => (
-        <FunctionRow key={child.id} node={child} depth={depth + 1} collapsed={collapsed} onToggle={onToggle} selectedId={selectedId} />
+        <FunctionRow key={child.id} node={child} depth={depth + 1} collapsed={collapsed} onToggle={onToggle} selectedId={selectedId} selection={selection} />
       )) : null}
     </Fragment>
   )
 }
 
-function ModuleRows({ module, collapsed, onToggle, selectedId }) {
+function ModuleRows({ module, collapsed, onToggle, selectedId, selection }) {
   const open = !collapsed.has(module.id)
   return (
     <Fragment>
       <tr className="fl-row fl-row--module" data-level={1}>
         <td colSpan={3}>
           <span className="fl-name">
+            <Check ids={functionIds(module)} selection={selection} label={`Select all functions in ${module.name}`} />
             <Toggle node={module} open={open} onToggle={onToggle} />
             <span className="fl-name__text">
               <span className="fl-name__title">{module.name}</span>
@@ -149,7 +176,7 @@ function ModuleRows({ module, collapsed, onToggle, selectedId }) {
         <tr className="fl-row"><td colSpan={8} className="hint fl-empty-module">No function in this module yet.</td></tr>
       ) : null}
       {open ? module.children.map(fn => (
-        <FunctionRow key={fn.id} node={fn} depth={1} collapsed={collapsed} onToggle={onToggle} selectedId={selectedId} />
+        <FunctionRow key={fn.id} node={fn} depth={1} collapsed={collapsed} onToggle={onToggle} selectedId={selectedId} selection={selection} />
       )) : null}
     </Fragment>
   )
@@ -207,6 +234,24 @@ function useCollapsed(projectId) {
     }
   }
   return [collapsed, setCollapsed]
+}
+
+/**
+ * Selected function ids of the current project. Switching project starts empty; ids that no
+ * longer exist (e.g. after an import) drop out. set(ids, on) adds or removes several at once.
+ */
+function useSelection(projectId, validIds) {
+  const [state, setState] = useState({ projectId, ids: [] })
+  const ids = new Set(state.projectId === projectId ? state.ids.filter(id => validIds.has(id)) : [])
+  return {
+    ids,
+    set(list, on) {
+      const next = new Set(ids)
+      list.forEach(id => (on ? next.add(id) : next.delete(id)))
+      setState({ projectId, ids: [...next] })
+    },
+    clear: () => setState({ projectId, ids: [] }),
+  }
 }
 
 /**
@@ -298,6 +343,10 @@ export default function FunctionList() {
 
   const selectedId = load.status === 'ready' ? params.get('fn') : null
   const [importing, setImporting] = useState(false)
+  const allIds = tree.modules.flatMap(m => functionIds(m))
+  const parentIds = new Set(ids.functions)
+  const selection = useSelection(project?.id, new Set(allIds))
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   if (!project) return null
 
@@ -376,12 +425,32 @@ export default function FunctionList() {
               </div>
             </div>
           ) : (
+            <>
+            {selection.ids.size ? (
+              <div className="fl-selbar" role="region" aria-label="Selected functions">
+                <span aria-live="polite">
+                  <strong>{selection.ids.size}</strong> of {allIds.length} {allIds.length === 1 ? 'function' : 'functions'} selected
+                </span>
+                <div className="wrap-row">
+                  <button type="button" className="btn btn--primary btn--sm" onClick={() => setBulkOpen(true)}>
+                    <Icon name="pencil" />
+                    Edit selected
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={selection.clear}>Clear selection</button>
+                </div>
+              </div>
+            ) : null}
             <div className="table-scroll fl-scroll">
               <table className="data-table fl-table">
                 <caption className="sr-only">Function List of {project.name}: modules, functions and sub-functions</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">Module / function</th>
+                    <th scope="col" className="label-mono">
+                      <span className="fl-name fl-name--head">
+                        <Check ids={allIds} selection={selection} label="Select all functions" />
+                        Module / function
+                      </span>
+                    </th>
                     <th scope="col" className="label-mono">Type</th>
                     <th scope="col" className="label-mono">Complexity</th>
                     <th scope="col" className="label-mono num">Man-days</th>
@@ -392,7 +461,7 @@ export default function FunctionList() {
                   </tr>
                 </thead>
                 <tbody onKeyDown={event => onTreeKeyDown(event, { collapsed, toggle })}>
-                  {tree.modules.map(m => <ModuleRows key={m.id} module={m} collapsed={collapsed} onToggle={toggle} selectedId={selectedId} />)}
+                  {tree.modules.map(m => <ModuleRows key={m.id} module={m} collapsed={collapsed} onToggle={toggle} selectedId={selectedId} selection={selection} />)}
                 </tbody>
                 <tfoot>
                   <tr className="fl-row fl-row--total">
@@ -404,12 +473,24 @@ export default function FunctionList() {
                 </tfoot>
               </table>
             </div>
+            </>
           )}
         </section>
       </div>
 
       <FunctionDetail project={project} modules={tree.modules} fnId={selectedId} />
       <FunctionImport open={importing} onClose={() => setImporting(false)} project={project} />
+      <BulkEdit
+        open={bulkOpen}
+        ids={[...selection.ids]}
+        parentIds={parentIds}
+        project={project}
+        onClose={() => setBulkOpen(false)}
+        onSaved={() => {
+          setBulkOpen(false)
+          selection.clear()
+        }}
+      />
     </main>
   )
 }

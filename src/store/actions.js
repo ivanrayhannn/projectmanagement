@@ -469,6 +469,13 @@ export function updateFunction(id, patch) {
   toast(`${patch.code ?? id} saved`)
 }
 
+/** Bulk edit: patches is [{ id, patch }], applied in one store update so the tree re-rolls once. */
+export function bulkUpdateFunctions(patches) {
+  const byId = new Map(patches.map(p => [p.id, p.patch]))
+  updateDb(db => ({ ...db, functions: db.functions.map(f => (byId.has(f.id) ? { ...f, ...byId.get(f.id) } : f)) }))
+  toast(`${patches.length} ${patches.length === 1 ? 'function' : 'functions'} updated`)
+}
+
 /**
  * Apply an import summary (lib/functionImport.js) to one project: creates the new modules,
  * adds new functions and updates changed ones. Rows with errors and unchanged rows are skipped.

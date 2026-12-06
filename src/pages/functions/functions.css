@@ -545,3 +545,75 @@
   background: var(--status-bg);
   color: var(--status-fg);
 }
+
+/* Bulk selection: checkbox in the name cell, a bar above the table, tinted selected rows. */
+.fl-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.fl-check:disabled {
+  cursor: default;
+}
+
+.fl-name--head {
+  min-width: 0;
+  padding-left: 0;
+}
+
+.fl-selbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-radius: var(--radius-compact);
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.fl-selbar strong {
+  color: var(--color-text-strong);
+}
+
+.fl-table .data-row.is-selected td {
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+}
+
+.fl-table .data-row.is-selected td:first-child {
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+}
+
+/* Bulk edit modal. */
+.be-note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.be-note iconify-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.be-errors ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+}
+
+.be-errors li + li {
+  margin-top: var(--space-1);
+}
+
+.be-preview {
+  color: var(--color-text-muted);
+}

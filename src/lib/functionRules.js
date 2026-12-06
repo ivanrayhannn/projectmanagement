@@ -74,3 +74,51 @@ export function validateFunction(values, { fn, siblings, isParent }) {
 
   return { errors, patch }
 }
+
+// Fields the bulk edit can set. Status and progress only apply to rows without sub-functions.
+export const BULK_FIELDS = ['pic', 'type', 'complexity', 'status', 'progress']
+
+/**
+ * Bulk edit of several functions. values: { pic, type, complexity, status, progress } where ''
+ * keeps each function's current value. Each target is checked with validateFunction, so the bulk
+ * edit follows the same rules as the single edit. A new status with progress left blank takes the
+ * progress it implies (Done → 100, Not started → 0). parentIds: ids of functions that have
+ * sub-functions. Returns { rows: [{ fn, patch, changed, errors: [] }], changed, skipped, errors }.
+ */
+export function validateBulkEdit(values, { targets, functions, parentIds }) {
+  const set = key => String(values[key] ?? '').trim()
+  const rows = targets.map(fn => {
+    const isParent = parentIds.has(fn.id)
+    const siblings = functions.filter(f => f.projectId === fn.projectId)
+    let progress = set('progress')
+    if (!progress && set('status') === 'done') progress = '100'
+    if (!progress && set('status') === 'not-started') progress = '0'
+    const form = {
+      name: fn.name,
+      code: fn.code,
+      description: fn.description ?? '',
+      pic: set('pic') || fn.pic,
+      type: set('type') || fn.type,
+      complexity: set('complexity') || fn.complexity,
+      mandays: String(fn.mandays),
+      status: set('status') || fn.status,
+      progress: progress || String(fn.progress),
+      docKind: fn.doc?.kind ?? '',
+      docName: fn.doc?.name ?? '',
+      docVersion: fn.doc?.version ?? '',
+    }
+    const checked = validateFunction(form, { fn, siblings, isParent })
+    const patch = {}
+    BULK_FIELDS.forEach(key => {
+      if (key in checked.patch && checked.patch[key] !== fn[key]) patch[key] = checked.patch[key]
+    })
+    const errors = Object.values(checked.errors)
+    return { fn, patch, changed: !errors.length && Object.keys(patch).length > 0, errors }
+  })
+  return {
+    rows,
+    changed: rows.filter(r => r.changed).length,
+    skipped: rows.filter(r => !r.changed && !r.errors.length).length,
+    errors: rows.filter(r => r.errors.length).length,
+  }
+}
