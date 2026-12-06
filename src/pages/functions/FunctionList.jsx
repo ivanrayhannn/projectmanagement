@@ -11,6 +11,7 @@ import { useDb } from '../../store/db.js'
 import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
+import FunctionDetail from './FunctionDetail.jsx'
 import './functions.css'
 
 const COMPLEXITY_TONE = { Low: 'neutral', Medium: 'info', High: 'warning' }
@@ -53,30 +54,48 @@ function Toggle({ node, open, onToggle }) {
       className="fl-toggle"
       aria-expanded={open}
       aria-label={`${open ? 'Collapse' : 'Expand'} ${node.name}`}
-      onClick={() => onToggle(node.id)}
+      onClick={event => {
+        // The row itself opens the detail panel; the chevron only folds the branch.
+        event.stopPropagation()
+        onToggle(node.id)
+      }}
     >
       <Icon name="chevron-right" />
     </button>
   )
 }
 
-function FunctionRow({ node, depth, collapsed, onToggle }) {
+function FunctionRow({ node, depth, collapsed, onToggle, selectedId }) {
   const open = !collapsed.has(node.id)
   const status = FUNCTION_STATUS[node.status]
   const pic = memberById[node.pic]
   const parent = node.children.length > 0
   return (
     <Fragment>
-      <tr className={'fl-row fl-row--function' + (parent ? ' is-parent' : '')} data-level={depth + 1}>
+      <tr
+        className={'fl-row fl-row--function data-row' + (parent ? ' is-parent' : '')}
+        data-level={depth + 1}
+        aria-current={node.id === selectedId ? 'true' : undefined}
+        onClick={() => setHashParams({ fn: node.id })}
+      >
         <td>
           <span className="fl-name" style={{ '--depth': depth }}>
             <Toggle node={node} open={open} onToggle={onToggle} />
             <span className="fl-name__text">
-              {parent ? (
-                <span className="fl-name__title" title={node.description || undefined}>{node.name}</span>
-              ) : (
-                <span className="fl-name__title" tabIndex={-1} data-tree-focus title={node.description || undefined}>{node.name}</span>
-              )}
+              {/* Leaves are stops for arrow-key navigation; branches use their toggle. */}
+              <button
+                type="button"
+                className="fl-name__title fl-open"
+                data-tree-focus={parent ? undefined : ''}
+                title={node.description || undefined}
+                aria-label={`Open details of ${node.code} ${node.name}`}
+                onClick={event => {
+                  event.stopPropagation()
+                  setHashParams({ fn: node.id })
+                }}
+              >
+                {node.name}
+              </button>
               <span className="mono-faint">
                 {node.code}
                 {parent ? ` · ${node.children.length} sub-functions` : ''}
@@ -100,13 +119,13 @@ function FunctionRow({ node, depth, collapsed, onToggle }) {
         <td><Progress value={node.progress} /></td>
       </tr>
       {open ? node.children.map(child => (
-        <FunctionRow key={child.id} node={child} depth={depth + 1} collapsed={collapsed} onToggle={onToggle} />
+        <FunctionRow key={child.id} node={child} depth={depth + 1} collapsed={collapsed} onToggle={onToggle} selectedId={selectedId} />
       )) : null}
     </Fragment>
   )
 }
 
-function ModuleRows({ module, collapsed, onToggle }) {
+function ModuleRows({ module, collapsed, onToggle, selectedId }) {
   const open = !collapsed.has(module.id)
   return (
     <Fragment>
@@ -128,7 +147,7 @@ function ModuleRows({ module, collapsed, onToggle }) {
         <tr className="fl-row"><td colSpan={8} className="hint fl-empty-module">No function in this module yet.</td></tr>
       ) : null}
       {open ? module.children.map(fn => (
-        <FunctionRow key={fn.id} node={fn} depth={1} collapsed={collapsed} onToggle={onToggle} />
+        <FunctionRow key={fn.id} node={fn} depth={1} collapsed={collapsed} onToggle={onToggle} selectedId={selectedId} />
       )) : null}
     </Fragment>
   )
@@ -275,6 +294,8 @@ export default function FunctionList() {
   const ids = branchIds(tree.modules)
   const level = LEVELS.find(l => sameSet(collapsedFor(l.value, ids), collapsed))?.value ?? null
 
+  const selectedId = load.status === 'ready' ? params.get('fn') : null
+
   if (!project) return null
 
   return (
@@ -300,7 +321,7 @@ export default function FunctionList() {
             <div className="wrap-row">
               <label className="fl-project">
                 <span className="label-mono">Project</span>
-                <select className="select-field" value={project.id} onChange={e => setHashParams({ project: e.target.value })}>
+                <select className="select-field" value={project.id} onChange={e => setHashParams({ project: e.target.value, fn: null })}>
                   {db.projects.map(p => (
                     <option key={p.id} value={p.id}>{p.code} · {p.name}{withFunctions.has(p.id) ? '' : ' (empty)'}</option>
                   ))}
@@ -346,7 +367,7 @@ export default function FunctionList() {
                   </tr>
                 </thead>
                 <tbody onKeyDown={event => onTreeKeyDown(event, { collapsed, toggle })}>
-                  {tree.modules.map(m => <ModuleRows key={m.id} module={m} collapsed={collapsed} onToggle={toggle} />)}
+                  {tree.modules.map(m => <ModuleRows key={m.id} module={m} collapsed={collapsed} onToggle={toggle} selectedId={selectedId} />)}
                 </tbody>
                 <tfoot>
                   <tr className="fl-row fl-row--total">
@@ -361,6 +382,8 @@ export default function FunctionList() {
           )}
         </section>
       </div>
+
+      <FunctionDetail project={project} modules={tree.modules} fnId={selectedId} />
     </main>
   )
 }

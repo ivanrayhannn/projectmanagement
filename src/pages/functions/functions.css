@@ -160,8 +160,8 @@
   }
 }
 
-/* Leaf rows take focus during arrow-key navigation. */
-.fl-name__title[tabindex]:focus-visible {
+/* Function names open the detail panel and take focus during arrow-key navigation. */
+.fl-open:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-compact);
@@ -233,4 +233,160 @@
   position: sticky;
   bottom: 0;
   background: var(--color-surface);
+}
+
+.fl-open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fl-open:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Function detail side panel. */
+.fd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fd-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  color: var(--color-text-faint);
+}
+
+.fd-path iconify-icon {
+  font-size: 12px;
+}
+
+.fd-path__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fd-desc {
+  margin: 0;
+  line-height: var(--leading-relaxed);
+}
+
+.fd-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-glass);
+}
+
+.fd-progress__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.fd-progress__head strong {
+  font-family: var(--font-heading);
+  font-size: var(--text-heading-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+}
+
+.fd-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.fd-fact {
+  display: contents;
+}
+
+.fd-fact dt {
+  padding-top: 2px;
+  color: var(--color-text-faint);
+}
+
+.fd-fact dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.fd-person,
+.fd-doc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fd-children ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4ch;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fd-child:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-muted);
+}
+
+.fd-child:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.fd-child__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fd-child__pct {
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The frozen name cell is opaque, so it repeats the row's hover and selected tint. */
+.fl-table .data-row:hover td:first-child {
+  background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface));
+}
+
+.fl-table .data-row[aria-current='true'] td:first-child {
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
 }
