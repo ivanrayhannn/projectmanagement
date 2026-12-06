@@ -520,6 +520,17 @@ its own call, so two people ticking different criteria never undo each other.
 - `DELETE /api/tasks/{taskId}/links/{linkId}?changedBy={userId}`: removes the link from both
   issues, logged on both as "Link to … removed".
 
+- `GET /api/tasks/{taskId}/done-check`: `{ task, canBeDone, reason, blockers }` (PRD rule 2). An
+  issue may be Done once no sub-task is open and no open bug of Urgent priority (the critical level)
+  is linked to it either way; `reason` is the panel's sentence, e.g. "1 sub-task is still open
+  (TSK-2) and 1 Urgent bug is not fixed (TSK-3)".
+- `PATCH /api/tasks/{taskId}/status` with `{ changedBy, status, blocker? }`: `open`, `progress`,
+  `pending` (with `blocker`, what it waits for, up to 200 characters) or `done`. Done is refused
+  with `409 done_blocked`, the message and the `blockers`; the refusal itself is logged ("Done
+  refused: …"). Done sets `closed_at` and leaving Done clears it; leaving Pending clears the
+  blocker. A task of a function going to or from Done rolls the project up again (rule 1). Logged
+  as "Status Open → Done", "Now waiting for: …".
+
 Files are kept by a `FileStore` (`server/domain/files/fileStore.ts`): for now the server's disk
 under `UPLOAD_DIR` (default `storage/uploads`, ignored by git), with an object storage bucket to
 take its place behind the same calls. A file is stored under `<projectId>/<attachmentId>`, never
