@@ -4,6 +4,7 @@ import Avatar from '../../components/ui/Avatar.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import Tag from '../../components/ui/Tag.jsx'
+import Segmented from '../../components/ui/Segmented.jsx'
 import { FUNCTION_STATUS } from '../../data/functions.js'
 import { memberById } from '../../data/lookup.js'
 import { useDb } from '../../store/db.js'
@@ -34,6 +35,8 @@ function Toggle({ node, open, onToggle }) {
   return (
     <button
       type="button"
+      data-tree-focus
+      data-node-id={node.id}
       className="fl-toggle"
       aria-expanded={open}
       aria-label={`${open ? 'Collapse' : 'Expand'} ${node.name}`}
@@ -51,12 +54,16 @@ function FunctionRow({ node, depth, collapsed, onToggle }) {
   const parent = node.children.length > 0
   return (
     <Fragment>
-      <tr className={'fl-row fl-row--function' + (parent ? ' is-parent' : '')} aria-level={depth + 1}>
+      <tr className={'fl-row fl-row--function' + (parent ? ' is-parent' : '')} data-level={depth + 1}>
         <td>
           <span className="fl-name" style={{ '--depth': depth }}>
             <Toggle node={node} open={open} onToggle={onToggle} />
             <span className="fl-name__text">
-              <span className="fl-name__title">{node.name}</span>
+              {parent ? (
+                <span className="fl-name__title">{node.name}</span>
+              ) : (
+                <span className="fl-name__title" tabIndex={-1} data-tree-focus>{node.name}</span>
+              )}
               <span className="mono-faint">
                 {node.code}
                 {parent ? ` · ${node.children.length} sub-functions` : ''}
@@ -89,7 +96,7 @@ function ModuleRows({ module, collapsed, onToggle }) {
   const open = !collapsed.has(module.id)
   return (
     <Fragment>
-      <tr className="fl-row fl-row--module" aria-level={1}>
+      <tr className="fl-row fl-row--module" data-level={1}>
         <td colSpan={3}>
           <span className="fl-name">
             <Toggle node={module} open={open} onToggle={onToggle} />
@@ -113,15 +120,105 @@ function ModuleRows({ module, collapsed, onToggle }) {
   )
 }
 
-// Every node id that has children, to collapse the whole tree at once.
+// Ids of every node with children, split into modules and functions, for the depth levels.
 function branchIds(modules) {
-  const ids = []
+  const functions = []
   const walk = node => {
-    if (node.children.length) ids.push(node.id)
+    if (node.children.length) functions.push(node.id)
     node.children.forEach(walk)
   }
-  modules.forEach(walk)
-  return ids
+  modules.forEach(m => m.children.forEach(walk))
+  return { modules: modules.filter(m => m.children.length).map(m => m.id), functions }
+}
+
+// Depth levels: what stays open. A level matches when the collapsed set is exactly its set.
+const LEVELS = [
+  { value: 'modules', label: 'Modules' },
+  { value: 'functions', label: 'Functions' },
+  { value: 'all', label: 'All' },
+]
+
+function collapsedFor(level, ids) {
+  if (level === 'modules') return new Set([...ids.modules, ...ids.functions])
+  if (level === 'functions') return new Set(ids.functions)
+  return new Set()
+}
+
+function sameSet(a, b) {
+  return a.size === b.size && [...a].every(id => b.has(id))
+}
+
+// Collapsed branches per project, kept in localStorage so the tree opens as it was left.
+const TREE_KEY = 'dxhub-function-tree'
+
+function readCollapsed() {
+  try {
+    return JSON.parse(window.localStorage.getItem(TREE_KEY)) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+function useCollapsed(projectId) {
+  const [byProject, setByProject] = useState(readCollapsed)
+  const collapsed = new Set(byProject[projectId] ?? [])
+  const setCollapsed = next => {
+    const updated = { ...byProject, [projectId]: [...next] }
+    setByProject(updated)
+    try {
+      window.localStorage.setItem(TREE_KEY, JSON.stringify(updated))
+    } catch {
+      // Storage full or blocked: the tree still works for this visit.
+    }
+  }
+  return [collapsed, setCollapsed]
+}
+
+/**
+ * Keyboard for the tree (on its tbody): ↑ ↓ move between rows, → opens a branch or steps into it,
+ * ← closes a branch or jumps to its parent, Home / End go to the first / last row.
+ */
+function onTreeKeyDown(event, { collapsed, toggle }) {
+  const body = event.currentTarget
+  const items = [...body.querySelectorAll('[data-tree-focus]')]
+  const current = items.indexOf(event.target)
+  if (current === -1) return
+  const focus = el => el?.focus()
+  const row = event.target.closest('tr')
+  const isBranch = event.target.matches('.fl-toggle')
+  const id = event.target.dataset.nodeId
+  switch (event.key) {
+    case 'ArrowDown':
+      focus(items[current + 1])
+      break
+    case 'ArrowUp':
+      focus(items[current - 1])
+      break
+    case 'Home':
+      focus(items[0])
+      break
+    case 'End':
+      focus(items[items.length - 1])
+      break
+    case 'ArrowRight':
+      if (isBranch && collapsed.has(id)) toggle(id)
+      else if (isBranch) focus(items[current + 1])
+      break
+    case 'ArrowLeft': {
+      if (isBranch && !collapsed.has(id)) {
+        toggle(id)
+        break
+      }
+      const level = Number(row.dataset.level)
+      let prev = row.previousElementSibling
+      while (prev && Number(prev.dataset.level) >= level) prev = prev.previousElementSibling
+      focus(prev?.querySelector('.fl-toggle'))
+      break
+    }
+    default:
+      return
+  }
+  event.preventDefault()
 }
 
 /** Route "/functions": Function List (WBS) of one project — modules, functions and sub-functions with man-day weighted progress. */
@@ -131,9 +228,7 @@ export default function FunctionList() {
   const projectId = db.projects.some(p => p.id === params.get('project')) ? params.get('project') : 'crm'
   const project = db.projects.find(p => p.id === projectId) ?? db.projects[0]
   const tree = useMemo(() => buildFunctionTree(db.modules, db.functions, project?.id), [db.modules, db.functions, project?.id])
-  const [collapsedByProject, setCollapsedByProject] = useState({})
-  const collapsed = collapsedByProject[project?.id] ?? new Set()
-  const setCollapsed = next => setCollapsedByProject(prev => ({ ...prev, [project.id]: next }))
+  const [collapsed, setCollapsed] = useCollapsed(project?.id)
   const toggle = id => {
     const next = new Set(collapsed)
     if (next.has(id)) next.delete(id)
@@ -141,8 +236,8 @@ export default function FunctionList() {
     setCollapsed(next)
   }
   const withFunctions = new Set(db.functions.map(f => f.projectId))
-  const allIds = branchIds(tree.modules)
-  const allCollapsed = allIds.length > 0 && allIds.every(id => collapsed.has(id))
+  const ids = branchIds(tree.modules)
+  const level = LEVELS.find(l => sameSet(collapsedFor(l.value, ids), collapsed))?.value ?? null
 
   if (!project) return null
 
@@ -162,7 +257,7 @@ export default function FunctionList() {
           <div className="panel-head">
             <div className="panel-head__text">
               <h2 id="fl-title" className="card-title">Modules & functions</h2>
-              <span className="hint">Parent progress is the man-day weighted average of the rows below it</span>
+              <span className="hint">Parent progress is the man-day weighted average of the rows below it. Keyboard: ↑ ↓ move, ← → close and open.</span>
             </div>
             <div className="wrap-row">
               <label className="fl-project">
@@ -174,10 +269,7 @@ export default function FunctionList() {
                 </select>
               </label>
               {tree.count ? (
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(allIds))}>
-                  <Icon name={allCollapsed ? 'chevrons-up-down' : 'chevrons-down-up'} />
-                  {allCollapsed ? 'Expand all' : 'Collapse all'}
-                </button>
+                <Segmented label="Show tree down to" options={LEVELS} value={level} onChange={value => setCollapsed(collapsedFor(value, ids))} />
               ) : null}
             </div>
           </div>
@@ -203,7 +295,7 @@ export default function FunctionList() {
                     <th scope="col" className="label-mono">Progress</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody onKeyDown={event => onTreeKeyDown(event, { collapsed, toggle })}>
                   {tree.modules.map(m => <ModuleRows key={m.id} module={m} collapsed={collapsed} onToggle={toggle} />)}
                 </tbody>
                 <tfoot>

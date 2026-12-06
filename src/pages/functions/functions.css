@@ -159,3 +159,10 @@
     transition: none;
   }
 }
+
+/* Leaf rows take focus during arrow-key navigation. */
+.fl-name__title[tabindex]:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-compact);
+}

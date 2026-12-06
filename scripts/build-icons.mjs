@@ -6,7 +6,7 @@ import { getIcons } from '@iconify/utils'
 
 const ICONS = [
   'alarm-clock', 'arrow-down', 'arrow-right', 'arrow-up', 'arrow-up-down', 'arrow-up-right', 'badge-check', 'bell',
-  'briefcase-business', 'calendar', 'calendar-range', 'chevron-down', 'chevrons-down-up', 'chevrons-up-down', 'chevron-right', 'list-tree', 'circle-check',
+  'briefcase-business', 'calendar', 'calendar-range', 'chevron-down', 'chevron-right', 'list-tree', 'circle-check',
   'circle-pause', 'clock', 'columns-3', 'download', 'file-badge', 'file-diff', 'file-spreadsheet',
   'file-text', 'folder', 'folder-kanban', 'folders', 'gauge', 'globe', 'history', 'hourglass',
   'info', 'layout-dashboard', 'link', 'list-checks', 'menu', 'octagon-alert', 'plus', 'radar',
