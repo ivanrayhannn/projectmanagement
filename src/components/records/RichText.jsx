@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import Icon from '../ui/Icon.jsx'
 import Segmented from '../ui/Segmented.jsx'
 import { applyFormat, parseMarkdown } from '../../lib/markdown.js'
+import { memberById } from '../../data/lookup.js'
 
 function Inline({ tokens }) {
   return tokens.map((t, i) => {
@@ -9,6 +10,10 @@ function Inline({ tokens }) {
     if (t.type === 'em') return <em key={i}>{t.text}</em>
     if (t.type === 'code') return <code key={i}>{t.text}</code>
     if (t.type === 'link') return <a key={i} href={t.href} target="_blank" rel="noopener noreferrer">{t.text}</a>
+    if (t.type === 'mention') {
+      const member = memberById[t.id]
+      return member ? <span key={i} className="mention" title={member.role}>@{member.name}</span> : t.text
+    }
     return t.text
   })
 }

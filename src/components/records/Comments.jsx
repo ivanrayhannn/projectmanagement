@@ -2,10 +2,12 @@ import { useId, useRef, useState } from 'react'
 import Avatar from '../ui/Avatar.jsx'
 import Icon from '../ui/Icon.jsx'
 import { RichText } from './RichText.jsx'
+import MentionTextarea from './MentionTextarea.jsx'
 import { memberById } from '../../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../../data/team.js'
 import { addComment } from '../../store/actions.js'
 import { formatShort } from '../../lib/dates.js'
+import { mentionedIds } from '../../lib/markdown.js'
 
 const MAX = 2000
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -25,6 +27,8 @@ export default function Comments({ task }) {
   const hintId = useId()
   const me = memberById[CURRENT_MEMBER_ID]
   const text = draft.trim()
+  // Members a post would notify: everyone mentioned except the author.
+  const notified = mentionedIds(draft).map(id => memberById[id]).filter(m => m && m.id !== CURRENT_MEMBER_ID)
 
   const post = () => {
     if (!text) return
@@ -64,15 +68,15 @@ export default function Comments({ task }) {
       >
         <Avatar name={me.name} size="sm" />
         <div className="cm__field">
-          <textarea
+          <MentionTextarea
             className="input cm__input"
             aria-label={`Comment on ${task.id}`}
             aria-describedby={hintId}
             rows={Math.min(8, Math.max(2, draft.split('\n').length))}
             maxLength={MAX}
-            placeholder="Write a comment"
+            placeholder="Write a comment. Type @ to mention someone."
             value={draft}
-            onChange={e => setDraft(e.target.value)}
+            onChange={setDraft}
             onKeyDown={event => {
               if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                 event.preventDefault()
@@ -85,6 +89,7 @@ export default function Comments({ task }) {
           />
           <div className="cm__actions">
             <span id={hintId} className="hint">
+              {notified.length ? <span className="cm__notify">Notifies {notified.map(m => m.name).join(', ')}. </span> : null}
               {isMac ? '⌘' : 'Ctrl'}+Enter posts.
               {draft.length > MAX * 0.8 ? <span className="mono"> {draft.length} / {MAX}</span> : null}
             </span>

@@ -529,3 +529,74 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+
+/* @mentions: highlighted names in text, and the member list under the comment box. */
+.mention {
+  padding: 0 3px;
+  border-radius: var(--radius-compact);
+  background: var(--color-info-surface);
+  color: var(--color-info);
+  font-weight: 600;
+}
+
+.mention-field {
+  position: relative;
+}
+
+.mention-field > textarea {
+  width: 100%;
+}
+
+.mention-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  width: min(340px, 100%);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-panel);
+}
+
+.mention-list li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-compact);
+  cursor: pointer;
+}
+
+.mention-list li > .avatar {
+  grid-row: 1 / 3;
+}
+
+.mention-list li.is-active {
+  background: var(--color-info-surface);
+  outline: 1px solid var(--color-info);
+}
+
+.mention-list__name {
+  color: var(--color-text-strong);
+  font-size: var(--text-body-md);
+}
+
+.mention-list__role {
+  font-size: var(--text-body-sm);
+}
+
+.cm__notify {
+  color: var(--color-text);
+}
+
+@media (pointer: coarse) {
+  .mention-list li {
+    min-height: 44px;
+  }
+}

@@ -1,14 +1,19 @@
 // The small Markdown subset of issue descriptions, parsed to plain data (no HTML), so text typed by a
 // user can never inject markup. Blocks: paragraphs (blank line between), "- " bullet lists,
 // "1. " numbered lists, "### " headings. Inline: **bold**, _italic_ (or *italic*), `code`,
-// [label](https://link). Only http(s) and mailto links are kept; any other target stays plain text.
+// [label](https://link), @member (a member id after a space or at the start). Only http(s) and
+// mailto links are kept; any other target stays plain text.
 
 const SAFE_URL = /^(https?:\/\/|mailto:)[^\s]+$/i
 
-// Inline tokens of one line: { type: 'text' | 'strong' | 'em' | 'code', text } or { type: 'link', text, href }.
+// A mention: @ and a member id, at the start or after a space (so e-mail addresses are left alone).
+export const MENTION = /(?<=^|\s)@([a-z][a-z0-9_.-]*)/g
+
+// Inline tokens of one line: { type: 'text' | 'strong' | 'em' | 'code', text }, { type: 'link', text, href }
+// or { type: 'mention', id, text } (the renderer decides whether the id is a known member).
 export function parseInline(text) {
   const tokens = []
-  const pattern = /(\*\*([^*]+)\*\*)|(`([^`]+)`)|(\[([^\]]+)\]\(([^)\s]+)\))|(_([^_]+)_)|(\*([^*]+)\*)/g
+  const pattern = /(\*\*([^*]+)\*\*)|(`([^`]+)`)|(\[([^\]]+)\]\(([^)\s]+)\))|(_([^_]+)_)|(\*([^*]+)\*)|((?<=^|\s)@([a-z][a-z0-9_.-]*[a-z0-9]))/g
   let last = 0
   let match
   while ((match = pattern.exec(text))) {
@@ -18,7 +23,8 @@ export function parseInline(text) {
     else if (match[5]) {
       tokens.push(SAFE_URL.test(match[7]) ? { type: 'link', text: match[6], href: match[7] } : { type: 'text', text: match[0] })
     } else if (match[8]) tokens.push({ type: 'em', text: match[9] })
-    else tokens.push({ type: 'em', text: match[11] })
+    else if (match[10]) tokens.push({ type: 'em', text: match[11] })
+    else tokens.push({ type: 'mention', id: match[13], text: match[12] })
     last = pattern.lastIndex
   }
   if (last < text.length) tokens.push({ type: 'text', text: text.slice(last) })
@@ -115,4 +121,19 @@ export function applyFormat(value, start, end, kind) {
     : lines.map((l, i) => (kind === 'ul' ? '- ' : `${i + 1}. `) + l.replace(/^\s*([-*]|\d+[.)])\s+/, ''))
   const block = nextLines.join('\n')
   return { value: value.slice(0, lineStart) + block + value.slice(lineEnd), start: lineStart, end: lineStart + block.length }
+}
+
+/** Ids mentioned in a text (each once, in order of first mention). */
+export function mentionedIds(text = '') {
+  return [...new Set([...text.matchAll(MENTION)].map(m => m[1].replace(/[._-]+$/, '')))]
+}
+
+/**
+ * The mention being typed at the caret: { query, start } where `start` is the index of the @, or null.
+ * "Hi @ba|" → { query: 'ba', start: 3 }.
+ */
+export function mentionAt(value, caret) {
+  const before = value.slice(0, caret)
+  const match = before.match(/(?:^|\s)@([a-z0-9_.-]*)$/i)
+  return match ? { query: match[1].toLowerCase(), start: caret - match[1].length - 1 } : null
 }
