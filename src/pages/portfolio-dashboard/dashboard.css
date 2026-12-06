@@ -646,3 +646,59 @@
 .pf-spotlight--empty p {
   margin: 0;
 }
+
+/* Loading, error and empty states. */
+.pf-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.pf-skel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 80px 100px 90px;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.pf-skel-row__name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pf-skel-chart {
+  height: 200px;
+  border-radius: var(--radius-control);
+}
+
+.pf-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.pf-state > iconify-icon {
+  font-size: 28px;
+  color: var(--color-text-muted);
+}
+
+.pf-state p {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--color-text-faint);
+}
+
+.pf-state--error {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: var(--color-danger-surface);
+}
+
+.pf-state--error > iconify-icon {
+  color: var(--color-danger);
+}

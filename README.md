@@ -84,6 +84,15 @@ sheets and draws them in the app. Files that follow a similar layout also work: 
 Selections and filters live in the URL (for example `#/board?task=TSK-210` or
 `#/projects?category=before-order`), so a link opens the same view.
 
+### Loading, error and empty states
+
+The portfolio briefing loads through a stub API (`src/lib/mockApi.js`) until the backend exists.
+Add `mock` to the URL to see each state:
+
+- `#/projects?mock=slow`: skeletons for 2.5 s.
+- `#/projects?mock=error`: the first load fails; Retry loads it and keeps the filters.
+- `#/projects?mock=empty`: no projects yet.
+
 ## Structure
 
 ```

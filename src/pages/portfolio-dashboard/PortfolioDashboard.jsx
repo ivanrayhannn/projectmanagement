@@ -16,6 +16,8 @@ import ProjectTable from './ProjectTable.jsx'
 import ProjectSpotlight from './ProjectSpotlight.jsx'
 import MilestoneList from './MilestoneList.jsx'
 import AttentionList from './AttentionList.jsx'
+import { DashboardSkeleton, EmptyPortfolio, LoadError } from './LoadStates.jsx'
+import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import './dashboard.css'
 
 // Sort keys that read naturally A→Z by default; numeric/status keys start descending.
@@ -78,8 +80,11 @@ function weightedProgress(projects) {
 /** Route "/projects": Project Management — portfolio briefing across DX After Order, DX Before Order and CR projects. Mock data only. */
 export default function PortfolioDashboard() {
   const db = useDb()
-  const PROJECTS = db.projects
   const { params } = useHashRoute()
+  // Data arrives through the stub API (see lib/mockApi.js): loading → ready, or error with Retry.
+  const mock = mockMode(params)
+  const load = useMockLoad('portfolio', mock)
+  const PROJECTS = mock === 'empty' ? [] : db.projects
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(false)
   const [addingTask, setAddingTask] = useState(false)
@@ -146,10 +151,14 @@ export default function PortfolioDashboard() {
           nodeId="dashboard.header"
           eyebrow={REPORTING_PERIOD}
           title="Portfolio briefing"
-          summary={`${PROJECTS.length} active projects · ${offTrack} need attention · ${overdue} overdue tasks across ${tasks.toLocaleString('en-US')} tasks`}
+          summary={
+            load.status === 'loading' ? 'Loading the portfolio…'
+              : load.status === 'error' ? 'The portfolio is not loaded yet.'
+                : `${PROJECTS.length} active projects · ${offTrack} need attention · ${overdue} overdue tasks across ${tasks.toLocaleString('en-US')} tasks`
+          }
           actions={
             <>
-              <button type="button" className="btn btn--secondary" onClick={exportBrief}>
+              <button type="button" className="btn btn--secondary" onClick={exportBrief} disabled={load.status !== 'ready' || rows.length === 0}>
                 <Icon name="download" />
                 Export brief
               </button>
@@ -161,50 +170,57 @@ export default function PortfolioDashboard() {
           }
         />
 
-        {isFiltered ? (
-          <p className="pf-scope" role="status">
-            <Icon name="filter" />
-            <span>
-              KPIs, S-curve, milestones and attention show <strong>{rows.length} of {PROJECTS.length} projects</strong>
-              {' '}({describeFilters({ category, ...filters })}).
-            </span>
-            <button type="button" className="link-btn" onClick={clearFilters}>Show all projects</button>
-          </p>
+        {load.status === 'loading' ? <DashboardSkeleton /> : null}
+        {load.status === 'error' ? <LoadError message={load.error} onRetry={load.retry} /> : null}
+        {load.status === 'ready' && PROJECTS.length === 0 ? <EmptyPortfolio onCreate={() => setCreating(true)} /> : null}
+        {load.status === 'ready' && PROJECTS.length > 0 ? (
+          <>
+            {isFiltered ? (
+              <p className="pf-scope" role="status">
+                <Icon name="filter" />
+                <span>
+                  KPIs, S-curve, milestones and attention show <strong>{rows.length} of {PROJECTS.length} projects</strong>
+                  {' '}({describeFilters({ category, ...filters })}).
+                </span>
+                <button type="button" className="link-btn" onClick={clearFilters}>Show all projects</button>
+              </p>
+            ) : null}
+
+            <KpiRow projects={rows} planPct={planPct} actualPct={actualPct} filtered={isFiltered} />
+
+            <section className="pf-board" data-node-id="dashboard.board">
+              <ProjectTable
+                rows={rows}
+                selectedId={selected?.id}
+                onSelect={setSelectedId}
+                sort={sort}
+                onSort={toggleSort}
+                category={category}
+                onCategory={setCategory}
+                categoryOptions={categoryOptions}
+                filters={filters}
+                onFilter={patch => setHashParams(patch)}
+                onClearFilters={clearFilters}
+                owners={owners}
+                total={PROJECTS.length}
+              />
+              <section className="pf-detail" data-node-id="dashboard.detail">
+                {selected ? (
+                  <ProjectSpotlight project={selected} onEdit={() => setEditing(true)} onAddTask={() => setAddingTask(true)} />
+                ) : (
+                  <article className="pf-spotlight pf-spotlight--empty">
+                    <Icon name="search" />
+                    <p>No project matches these filters, so there is no S-curve to show.</p>
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={clearFilters}>Show all projects</button>
+                  </article>
+                )}
+                <MilestoneList projects={rows} />
+              </section>
+            </section>
+
+            <AttentionList projects={attention} inView={rows.length} onSelect={setSelectedId} />
+          </>
         ) : null}
-
-        <KpiRow projects={rows} planPct={planPct} actualPct={actualPct} filtered={isFiltered} />
-
-        <section className="pf-board" data-node-id="dashboard.board">
-          <ProjectTable
-            rows={rows}
-            selectedId={selected?.id}
-            onSelect={setSelectedId}
-            sort={sort}
-            onSort={toggleSort}
-            category={category}
-            onCategory={setCategory}
-            categoryOptions={categoryOptions}
-            filters={filters}
-            onFilter={patch => setHashParams(patch)}
-            onClearFilters={clearFilters}
-            owners={owners}
-            total={PROJECTS.length}
-          />
-          <section className="pf-detail" data-node-id="dashboard.detail">
-            {selected ? (
-              <ProjectSpotlight project={selected} onEdit={() => setEditing(true)} onAddTask={() => setAddingTask(true)} />
-            ) : (
-              <article className="pf-spotlight pf-spotlight--empty">
-                <Icon name="search" />
-                <p>No project matches these filters, so there is no S-curve to show.</p>
-                <button type="button" className="btn btn--secondary btn--sm" onClick={clearFilters}>Show all projects</button>
-              </article>
-            )}
-            <MilestoneList projects={rows} />
-          </section>
-        </section>
-
-        <AttentionList projects={attention} inView={rows.length} onSelect={setSelectedId} />
       </div>
 
       {selected ? <NewTaskModal open={addingTask} onClose={() => setAddingTask(false)} initial={{ target: { type: 'project', id: selected.id } }} /> : null}

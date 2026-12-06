@@ -980,3 +980,24 @@ th[aria-sort='descending'] .sort-btn {
 .is-overdue {
   color: var(--color-danger);
 }
+
+/* Skeleton placeholder while data loads. Size it with inline width/height. */
+.skeleton {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-compact);
+  background: linear-gradient(90deg, var(--color-surface-muted) 25%, var(--color-surface-raised) 50%, var(--color-surface-muted) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

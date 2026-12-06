@@ -431,3 +431,9 @@ button.link-chip:hover span:last-child {
 @keyframes flash {
   0%, 40% { box-shadow: 0 0 0 2px var(--color-accent); }
 }
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
