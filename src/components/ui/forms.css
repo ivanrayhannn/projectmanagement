@@ -461,3 +461,17 @@ button.link-chip:hover span:last-child {
 .field--invalid .input {
   border-color: var(--color-danger);
 }
+
+/* Touch screens: every control is at least a 44px target. Mouse layouts keep their compact sizes. */
+@media (pointer: coarse) {
+  .btn,
+  .btn--sm,
+  .segmented__option,
+  .select-field {
+    height: 44px;
+  }
+
+  .segmented__option {
+    min-width: 44px;
+  }
+}
