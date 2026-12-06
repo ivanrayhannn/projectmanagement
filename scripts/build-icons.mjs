@@ -13,7 +13,7 @@ const ICONS = [
   'rotate-ccw', 'search', 'filter', 'ticket', 'trending-down', 'trending-up', 'triangle-alert', 'upload', 'user-check',
   'user-round', 'users-round', 'workflow', 'x',
   'building-2', 'calendar-clock', 'contact-round', 'image', 'mail', 'map-pin', 'maximize-2',
-  'notebook-pen', 'pencil', 'square-check', 'trash-2', 'video',
+  'notebook-pen', 'pencil', 'arrow-left', 'check', 'square-check', 'trash-2', 'video',
 ]
 
 const subset = getIcons(lucide, ICONS)

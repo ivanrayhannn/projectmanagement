@@ -51,3 +51,29 @@ export function buildFunctionTree(allModules, allFunctions, projectId) {
     count: functions.length,
   }
 }
+
+/**
+ * What a set of patches ([{ id, patch }]) does to the rolled-up figures of one project: the
+ * project's weighted progress before and after, and each module or parent function whose
+ * progress moves. Returns { project: { before, after }, nodes: [{ id, kind, code, name, before, after }] }.
+ */
+export function progressImpact(allModules, allFunctions, projectId, patches) {
+  const byId = new Map(patches.map(p => [p.id, p.patch]))
+  const patched = allFunctions.map(f => (byId.has(f.id) ? { ...f, ...byId.get(f.id) } : f))
+  const before = buildFunctionTree(allModules, allFunctions, projectId)
+  const after = buildFunctionTree(allModules, patched, projectId)
+  const flat = tree => {
+    const out = new Map()
+    const walk = node => {
+      if (node.children.length) out.set(node.id, node)
+      node.children.forEach(walk)
+    }
+    tree.modules.forEach(walk)
+    return out
+  }
+  const was = flat(before)
+  const nodes = [...flat(after).values()]
+    .filter(node => was.get(node.id)?.progress !== node.progress)
+    .map(node => ({ id: node.id, kind: node.kind, code: node.code ?? null, name: node.name, before: was.get(node.id).progress, after: node.progress }))
+  return { project: { before: before.progress, after: after.progress }, nodes }
+}
