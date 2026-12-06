@@ -7,14 +7,15 @@ import { mockMode, mockSend } from '../../lib/mockApi.js'
 import { useHashRoute } from '../../lib/useHashRoute.js'
 import { FORMATS, checkContent, checkMeta, extensionOf, formatBytes, readHead, rulesText } from '../../lib/fileRules.js'
 
-const ICONS = { png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', xls: 'file-spreadsheet', xlsx: 'file-spreadsheet', csv: 'file-spreadsheet' }
+const ICONS = { png: 'image', jpg: 'image', jpeg: 'image', xlsx: 'file-spreadsheet' }
 
 // Files uploaded in this browser tab can be opened; the prototype keeps no file contents.
 const opened = new Map()
 
 /**
  * Attachments of an issue: drop files on the zone or choose them. Each is checked by lib/fileRules
- * (name, type, size, the issue's totals, then its first bytes) and uploaded on its own. A failed upload keeps its row with Try again; a refused file says why.
+ * (name, type, size, then its first bytes) and uploaded on its own. A failed upload keeps its row with
+ * Try again; a refused file says why.
  */
 export default function Attachments({ task }) {
   const files = task.attachments ?? []
@@ -39,11 +40,11 @@ export default function Attachments({ task }) {
     )
   }
 
-  // Name and size first, for the whole batch against what the issue holds (files waiting count too);
+  // Name and size first, for the whole batch against the names the issue holds (files waiting too);
   // then the first bytes of each file that passed, before it is sent.
   const take = list => {
     const holding = [...files, ...pending.filter(p => p.status !== 'refused').map(p => p.file)]
-    const taken = { names: new Set(holding.map(f => f.name.toLowerCase())), count: holding.length, bytes: holding.reduce((sum, f) => sum + (f.size ?? 0), 0) }
+    const taken = { names: new Set(holding.map(f => f.name.toLowerCase())) }
     const items = [...list].map((file, i) => {
       const reason = checkMeta(file, taken)
       return { key: `${Date.now()}-${i}-${file.name}`, file, status: reason ? 'refused' : 'checking', reason }
