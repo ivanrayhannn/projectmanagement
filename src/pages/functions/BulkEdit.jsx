@@ -149,7 +149,7 @@ function Review({ project, values, result, impact, onBack, onConfirm }) {
       </div>
 
       <p className="be-set">
-        <span className="label-mono">Set on each</span>
+        <span className="label-sm">Set on each</span>
         {set.map(([key, value]) => (
           <Tag key={key} tone="accent">{FIELD_LABEL[key]}: {show(key, value)}</Tag>
         ))}
@@ -161,8 +161,8 @@ function Review({ project, values, result, impact, onBack, onConfirm }) {
           <caption className="sr-only">Changes per function</caption>
           <thead>
             <tr>
-              <th scope="col" className="label-mono be-table__fn">Function</th>
-              <th scope="col" className="label-mono">Change</th>
+              <th scope="col" className="label-sm be-table__fn">Function</th>
+              <th scope="col" className="label-sm">Change</th>
             </tr>
           </thead>
           <tbody>
@@ -171,14 +171,14 @@ function Review({ project, values, result, impact, onBack, onConfirm }) {
                 <td>
                   <span className="fi-fn">
                     <span>{r.fn.name}</span>
-                    <span className="mono-faint">{r.fn.code}</span>
+                    <span className="meta-text">{r.fn.code}</span>
                   </span>
                 </td>
                 <td>
                   <ul className="be-diff">
                     {Object.entries(r.patch).map(([key, value]) => (
                       <li key={key}>
-                        <span className="label-mono">{FIELD_LABEL[key]}</span>
+                        <span className="label-sm">{FIELD_LABEL[key]}</span>
                         <span className="be-diff__vals">
                           <span className="be-diff__old"><span className="sr-only">from </span>{show(key, r.fn[key])}</span>
                           <Icon name="arrow-right" />
@@ -196,7 +196,7 @@ function Review({ project, values, result, impact, onBack, onConfirm }) {
 
       {impact.nodes.length ? (
         <div className="be-impact">
-          <span className="label-mono">Rolled-up progress</span>
+          <span className="label-sm">Rolled-up progress</span>
           <ul>
             {impact.nodes.map(node => (
               <li key={node.id}>

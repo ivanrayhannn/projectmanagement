@@ -17,31 +17,31 @@ export function StepTable({ steps, showFlow = false, empty = 'No steps described
       <table className="data-table pc-steps">
         <thead>
           <tr>
-            {showFlow ? <th scope="col" className="label-mono">Flow</th> : null}
-            <th scope="col" className="label-mono">Step</th>
-            <th scope="col" className="label-mono">Process</th>
-            <th scope="col" className="label-mono">System · PIC</th>
-            <th scope="col" className="label-mono">Description / business rule</th>
-            <th scope="col" className="label-mono">Next</th>
-            <th scope="col" className="label-mono">Change</th>
+            {showFlow ? <th scope="col" className="label-sm">Flow</th> : null}
+            <th scope="col" className="label-sm">Step</th>
+            <th scope="col" className="label-sm">Process</th>
+            <th scope="col" className="label-sm">System · PIC</th>
+            <th scope="col" className="label-sm">Description / business rule</th>
+            <th scope="col" className="label-sm">Next</th>
+            <th scope="col" className="label-sm">Change</th>
           </tr>
         </thead>
         <tbody>
           {steps.map((st, i) => (
             <tr key={i}>
-              {showFlow ? <td className="mono-faint">{st.flow === 'before' ? 'Before' : 'After'}</td> : null}
+              {showFlow ? <td className="meta-text">{st.flow === 'before' ? 'Before' : 'After'}</td> : null}
               <td><span className={'pc-step-no' + (/^m/i.test(st.step) ? ' is-master' : '')}>{st.step || '–'}</span></td>
               <td className="pc-steps__process">{st.process}</td>
               <td>
                 <span className="pc-steps__sys">{st.system || '—'}</span>
-                <span className="mono-faint">{st.pic}</span>
+                <span className="meta-text">{st.pic}</span>
               </td>
               <td className="pc-steps__desc">
                 {st.description}
                 {st.reference ? <span className="pc-steps__ref"><Icon name="link" />{st.reference}</span> : null}
                 {st.remark ? <span className="pc-steps__remark">{st.remark}</span> : null}
               </td>
-              <td className="mono-faint">{st.next}</td>
+              <td className="meta-text">{st.next}</td>
               <td>{st.change ? <Tag tone={CHANGE_TYPES[st.change].tone}>{CHANGE_TYPES[st.change].label}</Tag> : <span className="hint">—</span>}</td>
             </tr>
           ))}
@@ -67,8 +67,8 @@ function FlowPanel({ cr, state, fit }) {
       ) : (
         <p className="pc-empty"><Icon name="image" />No {state === 'before' ? 'Before (AS-IS)' : 'After (TO-BE)'} flow yet. Upload the CR Excel with the “Flow {state === 'before' ? 'Before' : 'After'}” sheet drawn.</p>
       )}
-      {flow?.source ? <p className="mono-faint">Source: {flow.source}</p> : null}
-      <h3 className="label-mono section-label">Step description · {FLOW_LABEL[state]} · {steps.length}</h3>
+      {flow?.source ? <p className="meta-text">Source: {flow.source}</p> : null}
+      <h3 className="label-sm section-label">Step description · {FLOW_LABEL[state]} · {steps.length}</h3>
       <StepTable steps={steps} />
     </div>
   )
@@ -109,14 +109,14 @@ export function ProcessChangeModal({ open, onClose, cr, initialView = 'after' })
         <div className="pc-compare">
           {['before', 'after'].map(state => (
             <section key={state} className="pc-compare__col" aria-label={FLOW_LABEL[state]}>
-              <h3 className="label-mono section-label">{FLOW_LABEL[state]}</h3>
+              <h3 className="label-sm section-label">{FLOW_LABEL[state]}</h3>
               <ol className="pc-compare__list">
                 {steps.filter(s => s.flow === state).map((st, i) => (
                   <li key={i} className={st.change ? 'is-' + st.change : undefined}>
                     <span className={'pc-step-no' + (/^m/i.test(st.step) ? ' is-master' : '')}>{st.step || '–'}</span>
                     <span className="pc-compare__text">
                       <strong>{st.process}</strong>
-                      <span className="mono-faint">{[st.system, st.pic].filter(Boolean).join(' · ')}</span>
+                      <span className="meta-text">{[st.system, st.pic].filter(Boolean).join(' · ')}</span>
                     </span>
                     {st.change ? <Tag tone={CHANGE_TYPES[st.change].tone}>{CHANGE_TYPES[st.change].label}</Tag> : null}
                   </li>
@@ -142,7 +142,7 @@ export function ProcessChangeSummary({ cr, onOpen }) {
       <div className="pc-thumbs">
         {['before', 'after'].map(state => (
           <button key={state} type="button" className="pc-thumb" onClick={() => onOpen(state)} aria-label={`Open ${FLOW_LABEL[state]} flow`}>
-            <span className="label-mono">{FLOW_LABEL[state]}</span>
+            <span className="label-sm">{FLOW_LABEL[state]}</span>
             {cr.flows?.[state]?.shapes?.length ? (
               <span className="pc-thumb__img"><FlowDiagram flow={cr.flows[state]} title="" /></span>
             ) : (

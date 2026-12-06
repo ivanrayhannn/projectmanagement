@@ -47,7 +47,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false,
   return (
     <article className={'task-card' + (drag.dragging ? ' is-dragging' : '') + (open ? ' is-open' : '')} data-task-id={task.id} {...drag.props}>
       <div className="task-card__top">
-        <span className="task-card__id mono-faint" title={type.label}>
+        <span className="task-card__id meta-text" title={type.label}>
           <Icon name={type.icon} />
           <span className="sr-only">{type.label} </span>
           {task.id}
@@ -69,10 +69,10 @@ export default function TaskCard({ task, showAssignee = true, draggable = false,
       ) : null}
       <TargetLink target={task.target} />
       {task.parentId ? (
-        <span className="task-card__meta mono-faint"><Icon name="list-tree" />Sub-task of {task.parentId}</span>
+        <span className="task-card__meta meta-text"><Icon name="list-tree" />Sub-task of {task.parentId}</span>
       ) : null}
       {subtasks.length ? (
-        <span className="task-card__meta mono-faint">
+        <span className="task-card__meta meta-text">
           <Icon name="list-checks" />
           {subtasksDone} of {subtasks.length} {subtasks.length === 1 ? 'sub-task' : 'sub-tasks'} done
         </span>
@@ -80,7 +80,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false,
       {task.ticketId ? (
         <button type="button" className="link-chip" title="Source Freshdesk ticket" onClick={() => setHashParams({ ticket: task.ticketId })}>
           <Icon name="ticket" />
-          <span className="mono-faint">{task.ticketId}</span>
+          <span className="meta-text">{task.ticketId}</span>
           <span>Ticket ↔ task</span>
         </button>
       ) : null}
@@ -97,7 +97,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false,
             {member.name.split(' ')[0]}
           </span>
         ) : <span></span>}
-        <span className={'mono-faint' + (overdue ? ' is-overdue' : '')}>
+        <span className={'meta-text' + (overdue ? ' is-overdue' : '')}>
           {task.estimate} h · {overdue ? 'overdue' : 'due'} {formatShort(task.due)}
         </span>
       </div>

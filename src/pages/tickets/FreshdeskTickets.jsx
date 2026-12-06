@@ -89,10 +89,10 @@ export default function FreshdeskTickets() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">Ticket</th>
-                    <th scope="col" className="label-mono">Priority</th>
-                    <th scope="col" className="label-mono">Status</th>
-                    <th scope="col" className="label-mono">Routed to · task</th>
+                    <th scope="col" className="label-sm">Ticket</th>
+                    <th scope="col" className="label-sm">Priority</th>
+                    <th scope="col" className="label-sm">Status</th>
+                    <th scope="col" className="label-sm">Routed to · task</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -102,7 +102,7 @@ export default function FreshdeskTickets() {
                       <td>
                         <span className="tk-ticket">
                           <button type="button" className="tk-ticket__open" onClick={e => { e.stopPropagation(); setHashParams({ ticket: t.id }) }}>{t.subject}</button>
-                          <span className="mono-faint">{t.id} · {t.company} · {t.type} · {formatShort(t.created)}</span>
+                          <span className="meta-text">{t.id} · {t.company} · {t.type} · {formatShort(t.created)}</span>
                         </span>
                       </td>
                       <td><Tag tone={TICKET_PRIORITY_TONE[t.priority]}>{t.priority}</Tag></td>
@@ -122,7 +122,7 @@ export default function FreshdeskTickets() {
                         {t.taskId ? (
                           <button type="button" className="link-chip" onClick={() => setHashParams({ task: t.taskId })}>
                             <Icon name="link" />
-                            <span className="mono-faint">{t.taskId}</span>
+                            <span className="meta-text">{t.taskId}</span>
                             <span>on the board</span>
                           </button>
                         ) : null}
@@ -170,11 +170,11 @@ export default function FreshdeskTickets() {
                     <p className="hint">Missing required column: {preview.missing.join(', ')}. Use the Freshdesk ticket export format.</p>
                   ) : (
                     <>
-                      <p className="mono-faint">{preview.columns.join(' · ')}</p>
+                      <p className="meta-text">{preview.columns.join(' · ')}</p>
                       <ul className="record-list">
                         {preview.tickets.slice(0, 5).map((t, i) => (
                           <li key={t.id + i}>
-                            <span><span className="mono-faint">{t.id || 'no id'}</span> {t.subject}</span>
+                            <span><span className="meta-text">{t.id || 'no id'}</span> {t.subject}</span>
                             {existing.has(t.id) ? <Tag tone="neutral">Duplicate</Tag> : <Tag tone="info">New</Tag>}
                           </li>
                         ))}
@@ -201,7 +201,7 @@ export default function FreshdeskTickets() {
                 {db.importBatches.map((batch, i) => (
                   <li key={batch.file + i}>
                     <span className="tk-history__file">{batch.file}</span>
-                    <span className="mono-faint">
+                    <span className="meta-text">
                       {formatShort(batch.at)} · {memberById[batch.by].name.split(' ')[0]} · {batch.imported}/{batch.rows} imported
                       {batch.duplicates ? ` · ${batch.duplicates} duplicates skipped` : ''}
                     </span>

@@ -22,7 +22,7 @@ export default function ProjectSpotlight({ project, onEdit, onAddTask }) {
         <div className="wrap-row">
           <StatusPill status={project.status} />
           <Tag tone="accent">{PROJECT_CATEGORIES[project.category].short}</Tag>
-          <span className="mono-faint">{project.code} · Baseline v2</span>
+          <span className="meta-text">{project.code} · Baseline v2</span>
         </div>
         <h2 className="card-title pf-spotlight__title">{project.name}</h2>
         <div className="wrap-row">
@@ -36,7 +36,7 @@ export default function ProjectSpotlight({ project, onEdit, onAddTask }) {
       </div>
 
       <div className="pf-section-rule">
-        <h3 className="label-mono">WBS S-curve · plan vs actual</h3>
+        <h3 className="label-sm">WBS S-curve · plan vs actual</h3>
         <span className="hint">10 weeks</span>
       </div>
 
@@ -49,7 +49,7 @@ export default function ProjectSpotlight({ project, onEdit, onAddTask }) {
 
       {project.recovery ? (
         <div className="pf-recovery">
-          <h3 className="label-mono section-label">Recovery plan</h3>
+          <h3 className="label-sm section-label">Recovery plan</h3>
           <ol>
             {project.recovery.map(step => <li key={step}>{step}</li>)}
           </ol>

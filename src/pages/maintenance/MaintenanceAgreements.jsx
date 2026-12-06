@@ -66,7 +66,7 @@ export default function MaintenanceAgreements() {
               return (
                 <button key={ma.id} type="button" className="ma-card" aria-pressed={ma.id === selectedId} onClick={() => setSelectedId(ma.id)}>
                   <span className="ma-card__top">
-                    <span className="mono-faint">{ma.id}</span>
+                    <span className="meta-text">{ma.id}</span>
                     <Tag tone={state.tone}>{state.label}</Tag>
                   </span>
                   <strong className="ma-card__name">{ma.name}</strong>
@@ -88,7 +88,7 @@ export default function MaintenanceAgreements() {
           <article className="detail-card" aria-live="polite">
             <div className="wrap-row">
               <Tag tone={contractState(selected).tone}>{contractState(selected).label}</Tag>
-              <span className="mono-faint">{selected.id}</span>
+              <span className="meta-text">{selected.id}</span>
             </div>
             <h2 className="card-title">{selected.name}</h2>
             <dl className="detail-list">
@@ -102,13 +102,13 @@ export default function MaintenanceAgreements() {
             <UsageMeter used={selected.used} quota={selected.quota} unit={BASIS_UNIT[selected.basis]} />
 
             <div className="ma-monthly">
-              <h3 className="label-mono section-label">Usage per month</h3>
+              <h3 className="label-sm section-label">Usage per month</h3>
               <ul>
                 {monthly.map(m => (
                   <li key={m.month}>
                     <span className="ma-monthly__label">{monthLabel(m.month)}</span>
                     <span className="ma-monthly__bar"><span style={{ width: (m.qty / maxQty) * 100 + '%' }}></span></span>
-                    <span className="mono-faint">{m.qty} {BASIS_UNIT[selected.basis]}</span>
+                    <span className="meta-text">{m.qty} {BASIS_UNIT[selected.basis]}</span>
                   </li>
                 ))}
               </ul>
@@ -117,7 +117,7 @@ export default function MaintenanceAgreements() {
 
             <div className="ma-tasks">
               <div className="ma-tasks__head">
-                <h3 className="label-mono section-label">Open tasks charged here · {openTasks.length}</h3>
+                <h3 className="label-sm section-label">Open tasks charged here · {openTasks.length}</h3>
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAddingTask(true)}>
                   <Icon name="plus" />
                   Add task

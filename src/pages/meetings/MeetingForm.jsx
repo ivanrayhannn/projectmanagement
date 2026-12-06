@@ -123,7 +123,7 @@ export default function MeetingForm({ open, onClose, db, meeting, initial = {}, 
                 {db.departments.filter(d => d.organisation === org).map(d => (
                   <button key={d.id} type="button" className="mt-chip" aria-pressed={depts.has(d.id)} onClick={() => toggleDept(d.id)}>
                     {depts.has(d.id) ? <Icon name="square-check" /> : null}
-                    <span className="mono-faint">{d.code}</span> {d.name}
+                    <span className="meta-text">{d.code}</span> {d.name}
                   </button>
                 ))}
               </div>
@@ -139,12 +139,12 @@ export default function MeetingForm({ open, onClose, db, meeting, initial = {}, 
               const members = db.stakeholders.filter(s => s.departmentId === d.id)
               return (
                 <div key={d.id} className="mt-people__group">
-                  <span className="mt-people__dept"><span className="mono-faint">{d.code}</span> {d.name} <span className="hint">· {d.organisation}</span></span>
+                  <span className="mt-people__dept"><span className="meta-text">{d.code}</span> {d.name} <span className="hint">· {d.organisation}</span></span>
                   {members.length === 0 ? <span className="hint">No stakeholders mapped. Add them in Stakeholders &amp; Departments.</span> : null}
                   {members.map(s => (
                     <label key={s.id} className="mt-check">
                       <input type="checkbox" checked={people.has(s.id)} onChange={() => toggle(people, setPeople, s.id)} />
-                      <span><strong>{s.name}</strong> <span className="mono-faint">{s.position}</span></span>
+                      <span><strong>{s.name}</strong> <span className="meta-text">{s.position}</span></span>
                     </label>
                   ))}
                 </div>
@@ -159,7 +159,7 @@ export default function MeetingForm({ open, onClose, db, meeting, initial = {}, 
             {TEAM.map(m => (
               <label key={m.id} className="mt-check mt-check--inline">
                 <input type="checkbox" checked={team.has(m.id)} onChange={() => toggle(team, setTeam, m.id)} />
-                <span>{m.name} <span className="mono-faint">{m.role}</span></span>
+                <span>{m.name} <span className="meta-text">{m.role}</span></span>
               </label>
             ))}
           </div>

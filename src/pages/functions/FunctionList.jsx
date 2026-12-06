@@ -32,7 +32,7 @@ function DocRef({ doc }) {
     <span className="fl-doc" title={`${doc.name} · v${doc.version}`}>
       <Icon name="file-text" />
       <span>{doc.kind}</span>
-      <span className="mono-faint">v{doc.version}</span>
+      <span className="meta-text">v{doc.version}</span>
     </span>
   )
 }
@@ -126,7 +126,7 @@ function FunctionRow({ node, depth, collapsed, onToggle, selectedId, selection }
               >
                 {node.name}
               </button>
-              <span className="mono-faint">
+              <span className="meta-text">
                 {node.code}
                 {parent ? ` · ${node.children.length} sub-functions` : ''}
               </span>
@@ -166,7 +166,7 @@ function ModuleRows({ module, collapsed, onToggle, selectedId, selection }) {
             <Toggle node={module} open={open} onToggle={onToggle} />
             <span className="fl-name__text">
               <span className="fl-name__title">{module.name}</span>
-              <span className="mono-faint">Module · {module.count} {module.count === 1 ? 'function' : 'functions'}</span>
+              <span className="meta-text">Module · {module.count} {module.count === 1 ? 'function' : 'functions'}</span>
             </span>
           </span>
         </td>
@@ -374,7 +374,7 @@ export default function FunctionList() {
             </div>
             <div className="wrap-row">
               <label className="fl-project">
-                <span className="label-mono">Project</span>
+                <span className="label-sm">Project</span>
                 <select className="select-field" value={project.id} onChange={e => setHashParams({ project: e.target.value, fn: null })}>
                   {db.projects.map(p => (
                     <option key={p.id} value={p.id}>{p.code} · {p.name}{withFunctions.has(p.id) ? '' : ' (empty)'}</option>
@@ -447,19 +447,19 @@ export default function FunctionList() {
                 <caption className="sr-only">Function List of {project.name}: modules, functions and sub-functions</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">
+                    <th scope="col" className="label-sm">
                       <span className="fl-name fl-name--head">
                         <Check ids={allIds} selection={selection} label="Select all functions" />
                         Module / function
                       </span>
                     </th>
-                    <th scope="col" className="label-mono">Type</th>
-                    <th scope="col" className="label-mono">Complexity</th>
-                    <th scope="col" className="label-mono num">Man-days</th>
-                    <th scope="col" className="label-mono">PIC</th>
-                    <th scope="col" className="label-mono">Status</th>
-                    <th scope="col" className="label-mono">Doc</th>
-                    <th scope="col" className="label-mono">Progress</th>
+                    <th scope="col" className="label-sm">Type</th>
+                    <th scope="col" className="label-sm">Complexity</th>
+                    <th scope="col" className="label-sm num">Man-days</th>
+                    <th scope="col" className="label-sm">PIC</th>
+                    <th scope="col" className="label-sm">Status</th>
+                    <th scope="col" className="label-sm">Doc</th>
+                    <th scope="col" className="label-sm">Progress</th>
                   </tr>
                 </thead>
                 <tbody onKeyDown={event => onTreeKeyDown(event, { collapsed, toggle })}>

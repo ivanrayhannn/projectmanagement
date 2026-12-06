@@ -10,7 +10,7 @@ import { formatDate } from '../../lib/dates.js'
 function SortHeader({ label, sortKey, sort, onSort, className }) {
   const state = sort.key === sortKey ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'
   return (
-    <th scope="col" className={['label-mono', className].filter(Boolean).join(' ')} aria-sort={state}>
+    <th scope="col" className={['label-sm', className].filter(Boolean).join(' ')} aria-sort={state}>
       <button type="button" className="sort-btn" onClick={() => onSort(sortKey)}>
         {label}
         <Icon name={state === 'ascending' ? 'arrow-up' : state === 'descending' ? 'arrow-down' : 'arrow-up-down'} />
@@ -86,7 +86,7 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort,
               <SortHeader label="Project" sortKey="name" sort={sort} onSort={onSort} />
               <SortHeader label="Status" sortKey="status" sort={sort} onSort={onSort} />
               <SortHeader label="Progress" sortKey="progress" sort={sort} onSort={onSort} />
-              <th scope="col" className="label-mono pf-col-pic">PIC</th>
+              <th scope="col" className="label-sm pf-col-pic">PIC</th>
               <SortHeader label="Go-live" sortKey="target" sort={sort} onSort={onSort} className="pf-col-target" />
               <SortHeader label="Overdue" sortKey="overdue" sort={sort} onSort={onSort} className="pf-col-overdue num" />
             </tr>
@@ -127,7 +127,7 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort,
                         </button>
                         {active ? <span className="pf-viewing-tag" aria-hidden="true">VIEWING</span> : null}
                       </span>
-                      <span className="mono-faint">{p.code} · {PROJECT_CATEGORIES[p.category].short} · {p.method} · {p.tasks} tasks</span>
+                      <span className="meta-text">{p.code} · {PROJECT_CATEGORIES[p.category].short} · {p.method} · {p.tasks} tasks</span>
                     </span>
                   </td>
                   <td><StatusPill status={p.status} /></td>

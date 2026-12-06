@@ -38,7 +38,7 @@ function TicketBody({ ticket }) {
     }
     return (
       <form className="form" onSubmit={submitTask}>
-        <h3 className="label-mono section-label field--wide">Create task from {ticket.id}</h3>
+        <h3 className="label-sm section-label field--wide">Create task from {ticket.id}</h3>
         <NewTaskFields initial={initial} />
         <div className="form__actions">
           <button type="button" className="btn btn--secondary" onClick={() => setMode('view')}>Back</button>
@@ -66,7 +66,7 @@ function TicketBody({ ticket }) {
           {ticket.taskId ? (
             <button type="button" className="link-chip" onClick={() => setHashParams({ ticket: null, task: ticket.taskId })}>
               <Icon name="link" />
-              <span className="mono-faint">{ticket.taskId}</span>
+              <span className="meta-text">{ticket.taskId}</span>
               <span>Open task</span>
             </button>
           ) : <span className="hint">No task yet</span>}
@@ -89,7 +89,7 @@ function TicketBody({ ticket }) {
       </div>
 
       <form className="form" onSubmit={save} key={ticket.status + JSON.stringify(ticket.link)}>
-        <h3 className="label-mono section-label field--wide">Routing</h3>
+        <h3 className="label-sm section-label field--wide">Routing</h3>
         <Field label="Status">
           <select className="input" name="status" defaultValue={ticket.status}>
             {Object.entries(TICKET_STATUS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}

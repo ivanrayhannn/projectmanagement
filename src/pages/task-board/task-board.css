@@ -1,8 +1,84 @@
 /* Kanban Board (Module 6). Prefix: tb- */
-.tb-filters {
+/* Toolbar: filters on the left, view options on the right, each with a visible label. */
+.tb-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-glass);
+}
+
+.tb-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tb-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tb-field > .label-sm {
+  color: var(--color-text-faint);
+}
+
+.tb-field .select-field {
+  min-width: 168px;
+  height: 36px;
+}
+
+.tb-field--wide .select-field {
+  min-width: 260px;
+}
+
+.tb-field .segmented {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 639px) {
+  .tb-toolbar {
+    padding: var(--space-3);
+  }
+
+  .tb-toolbar__group {
+    width: 100%;
+  }
+
+  .tb-toolbar__group > .tb-field {
+    flex: 1 1 100%;
+  }
+
+  .tb-toolbar__group[aria-label='View'] {
+    align-items: flex-start;
+  }
+
+  .tb-toolbar__group[aria-label='View'] > .tb-field {
+    flex: 1 1 0;
+  }
+
+  .tb-field .select-field,
+  .tb-field--wide .select-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tb-field .segmented {
+    display: flex;
+  }
+
+  .tb-field .segmented__option {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .tb-board {
@@ -35,14 +111,6 @@
 
 .tb-column__meta {
   color: var(--color-text-faint);
-}
-
-.tb-filters {
-  align-items: center;
-}
-
-.tb-filters__end {
-  margin-left: auto;
 }
 
 .tb-column--compact {
@@ -101,8 +169,8 @@
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: var(--text-label-sm);
+  font-weight: var(--weight-medium);
   line-height: 1.6;
-  text-transform: uppercase;
 }
 
 .wip-at .tb-wip-badge {
@@ -155,13 +223,6 @@
 
 .tb-hidden-note {
   margin: 0;
-}
-
-.tb-filters__end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 /* Columns & WIP panel. Prefix: cs- */
@@ -277,16 +338,6 @@
 }
 
 /* Swimlanes: column heads once at the top, then per lane a heading row and one cell per column. */
-.tb-lanes-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.tb-lanes-pick .label-mono {
-  color: var(--color-text-faint);
-}
-
 .tb-lanes {
   padding-bottom: var(--space-2);
 }

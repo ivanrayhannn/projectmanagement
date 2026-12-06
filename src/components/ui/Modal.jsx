@@ -40,7 +40,7 @@ export default function Modal({ open, onClose, title, eyebrow, side = false, wid
         <div className="modal__inner" tabIndex={-1}>
           <header className="modal__head">
             <div className="modal__titles">
-              {eyebrow ? <span className="label-mono modal__eyebrow">{eyebrow}</span> : null}
+              {eyebrow ? <span className="label-sm modal__eyebrow">{eyebrow}</span> : null}
               <h2 id={titleId} className="card-title">{title}</h2>
             </div>
             <div className="modal__head-actions">

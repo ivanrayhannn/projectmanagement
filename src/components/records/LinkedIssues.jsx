@@ -41,7 +41,7 @@ export default function LinkedIssues({ task, readOnly = false }) {
           if (!group.length) return null
           return (
             <div key={type} className="lk__group">
-              <h4 className="label-mono lk__label">{label}</h4>
+              <h4 className="label-sm lk__label">{label}</h4>
               <ul className="record-list">
                 {group.map(link => {
                   const found = db.tasks.find(t => t.id === link.id)
@@ -85,13 +85,13 @@ export default function LinkedIssues({ task, readOnly = false }) {
           }}
         >
           <label className="lk__field">
-            <span className="label-mono">This issue</span>
+            <span className="label-sm">This issue</span>
             <select className="input" name="type" defaultValue="relates">
               {Object.entries(LINK_TYPES).map(([type, label]) => <option key={type} value={type}>{label.toLowerCase()}</option>)}
             </select>
           </label>
           <label className="lk__field lk__field--wide">
-            <span className="label-mono">Issue</span>
+            <span className="label-sm">Issue</span>
             <select className="input" name="issue" required defaultValue="" autoFocus>
               <option value="" disabled>Choose an issue</option>
               {candidates.map(t => <option key={t.id} value={t.id}>{t.id} · {t.title}</option>)}

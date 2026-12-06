@@ -69,11 +69,9 @@
   border-radius: var(--radius-pill);
   background: var(--status-bg);
   color: var(--status-fg);
-  font-family: var(--font-mono);
   font-size: var(--text-label-sm);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: var(--weight-medium);
+  line-height: 18px;
   white-space: nowrap;
 }
 
@@ -165,7 +163,6 @@
   padding: 2px var(--space-2);
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
   font-size: var(--text-label-sm);
   color: var(--color-text-muted);
 }
@@ -187,43 +184,41 @@
 .page-header__text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
+/* Where the page sits (section · context): plain small text above the title. */
 .page-eyebrow {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
   gap: var(--space-2);
-  padding: 2px var(--space-2);
-  border: var(--border-hairline) solid var(--color-border-strong);
-  border-radius: var(--radius-compact);
-  background: var(--color-surface-glass);
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
 }
 
 .page-eyebrow iconify-icon {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .page-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: var(--text-heading-lg);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-heading-lg);
+  font-size: var(--text-display-page);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading-md);
   letter-spacing: var(--tracking-heading);
   color: var(--color-text-strong);
   text-wrap: balance;
 }
 
 .page-summary {
-  max-width: 68ch;
+  max-width: 84ch;
+  text-wrap: pretty;
   margin: 0;
   font-size: var(--text-body-md);
-  line-height: var(--leading-body-md);
-  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+  color: var(--color-text-faint);
 }
 
 /* ---- KPI tiles ---- */
@@ -446,12 +441,14 @@
 
 .data-table .num {
   text-align: right;
+}
+
+.data-table td.num {
   font-variant-numeric: tabular-nums;
 }
 
 .data-table td.mono {
-  font-family: var(--font-mono);
-  font-size: var(--text-label-sm);
+  font-size: var(--text-body-sm);
   white-space: nowrap;
 }
 
@@ -502,9 +499,10 @@ th[aria-sort='descending'] .sort-btn {
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
-.mono-faint {
-  font-family: var(--font-mono);
+/* Secondary detail under or beside a name: ids, dates, counts, who. */
+.meta-text {
   font-size: var(--text-label-sm);
+  line-height: var(--leading-label-sm);
   color: var(--color-text-faint);
 }
 
@@ -526,7 +524,7 @@ th[aria-sort='descending'] .sort-btn {
 /* ---- Page main ---- */
 .page {
   min-width: 0;
-  padding-top: var(--space-6);
+  padding-top: var(--space-2);
   padding-bottom: var(--space-12);
 }
 
@@ -567,7 +565,7 @@ th[aria-sort='descending'] .sort-btn {
 }
 
 .tag {
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 
 /* ---- Segmented control ---- */
@@ -719,7 +717,7 @@ th[aria-sort='descending'] .sort-btn {
   color: var(--color-text-strong);
 }
 
-.link-chip .mono-faint {
+.link-chip .meta-text {
   flex: none;
   white-space: nowrap;
 }
@@ -910,8 +908,8 @@ th[aria-sort='descending'] .sort-btn {
   border-radius: var(--radius-pill);
   background: var(--color-danger-surface);
   color: var(--color-danger);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
 }
 
 @media (prefers-reduced-motion: reduce) {

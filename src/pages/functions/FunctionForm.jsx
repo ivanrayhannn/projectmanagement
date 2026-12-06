@@ -84,7 +84,7 @@ export default function FunctionForm({ node, onDone }) {
       </Field>
 
       <fieldset className="fd-form__doc field--wide">
-        <legend className="label-mono">Document</legend>
+        <legend className="label-sm">Document</legend>
         <Field label="Kind" error={errors.docKind}>
           <select className="input" name="docKind" defaultValue={stored.doc?.kind ?? ''} {...invalid('docKind')}>
             <option value="">None</option>

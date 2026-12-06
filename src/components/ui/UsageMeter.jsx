@@ -16,7 +16,7 @@ export default function UsageMeter({ used, quota, unit, label = 'Quota & usage' 
         <span className="usage__pct" style={{ color: usageTone(pct) }}>{pct}%</span>
       </div>
       <ProgressBar value={pct} tone={usageTone(pct)} />
-      <span className="mono-faint">{used} / {quota} {unit} used · {Math.max(quota - used, 0)} left</span>
+      <span className="meta-text">{used} / {quota} {unit} used · {Math.max(quota - used, 0)} left</span>
     </div>
   )
 }

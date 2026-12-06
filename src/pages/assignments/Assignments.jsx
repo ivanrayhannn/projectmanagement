@@ -67,7 +67,7 @@ export default function Assignments() {
                   </span>
                   <ProgressBar value={load.pct} tone={usageTone(load.pct)} />
                 </span>
-                <span className="mono-faint">{load.open} open tasks · {load.logged} h logged this week</span>
+                <span className="meta-text">{load.open} open tasks · {load.logged} h logged this week</span>
               </button>
             )
           })}
@@ -97,7 +97,7 @@ export default function Assignments() {
               const items = tasks.filter(t => t.status === status.id)
               return (
                 <div key={status.id} className={'as-group tone-' + status.tone}>
-                  <h3 className="as-group__title label-mono">{status.label} · {items.length}</h3>
+                  <h3 className="as-group__title label-sm">{status.label} · {items.length}</h3>
                   {items.map(task => <TaskCard key={task.id} task={task} showAssignee={false} />)}
                   {items.length === 0 ? <p className="hint">None</p> : null}
                 </div>

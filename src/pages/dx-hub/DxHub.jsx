@@ -35,7 +35,7 @@ function Connector({ label, icon = 'arrow-right' }) {
 function Lane({ step, title, className, children }) {
   return (
     <section className={'hub-lane ' + (className ?? '')} aria-label={title}>
-      <h2 className="hub-lane__title label-mono">
+      <h2 className="hub-lane__title label-sm">
         <span className="hub-lane__step">{step}</span>
         {title}
       </h2>
@@ -152,7 +152,7 @@ export default function DxHub() {
                   <li key={member.id}>
                     <Avatar name={member.name} />
                     <span>{member.name.split(' ')[0]}</span>
-                    <span className="mono-faint">{count(TASKS, t => t.assignee === member.id && t.status !== 'done')} open</span>
+                    <span className="meta-text">{count(TASKS, t => t.assignee === member.id && t.status !== 'done')} open</span>
                   </li>
                 ))}
               </ul>

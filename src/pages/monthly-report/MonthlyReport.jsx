@@ -75,13 +75,13 @@ export default function MonthlyReport() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">Contract</th>
-                    <th scope="col" className="label-mono">Type</th>
-                    <th scope="col" className="label-mono num">This month</th>
-                    <th scope="col" className="label-mono num">Entries</th>
-                    <th scope="col" className="label-mono num">Used to date</th>
-                    <th scope="col" className="label-mono num">Quota</th>
-                    <th scope="col" className="label-mono num">Usage</th>
+                    <th scope="col" className="label-sm">Contract</th>
+                    <th scope="col" className="label-sm">Type</th>
+                    <th scope="col" className="label-sm num">This month</th>
+                    <th scope="col" className="label-sm num">Entries</th>
+                    <th scope="col" className="label-sm num">Used to date</th>
+                    <th scope="col" className="label-sm num">Quota</th>
+                    <th scope="col" className="label-sm num">Usage</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -90,7 +90,7 @@ export default function MonthlyReport() {
                       <td>
                         <span className="mr-contract">
                           <a href={`#/maintenance?id=${r.ma.id}`} className="mr-contract__link">{r.ma.name}</a>
-                          <span className="mono-faint">{r.ma.id} · {r.ma.client}</span>
+                          <span className="meta-text">{r.ma.id} · {r.ma.client}</span>
                         </span>
                       </td>
                       <td>{r.ma.party} · {BASIS_UNIT[r.ma.basis]}</td>
@@ -107,18 +107,18 @@ export default function MonthlyReport() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">Date</th>
-                    <th scope="col" className="label-mono">Contract</th>
-                    <th scope="col" className="label-mono">PIC</th>
-                    <th scope="col" className="label-mono">Activity</th>
-                    <th scope="col" className="label-mono num">Quantity</th>
+                    <th scope="col" className="label-sm">Date</th>
+                    <th scope="col" className="label-sm">Contract</th>
+                    <th scope="col" className="label-sm">PIC</th>
+                    <th scope="col" className="label-sm">Activity</th>
+                    <th scope="col" className="label-sm num">Quantity</th>
                   </tr>
                 </thead>
                 <tbody>
                   {entries.map(e => (
                     <tr key={(e.worklogId ?? '') + e.date + e.maId + e.member + e.activity}>
                       <td className="mono">{formatShort(e.date)}</td>
-                      <td><span className="mono-faint">{e.maId}</span> {getAgreement(e.maId).name}</td>
+                      <td><span className="meta-text">{e.maId}</span> {getAgreement(e.maId).name}</td>
                       <td>{memberById[e.member].name.split(' ')[0]}</td>
                       <td>{e.activity}</td>
                       <td className="num">{e.qty} {BASIS_UNIT[getAgreement(e.maId).basis]}</td>

@@ -15,7 +15,7 @@ function NavList({ activeRoute, onNavigate }) {
     <nav aria-label="Primary" className="pm-nav">
       {NAV_GROUPS.map(group => (
         <div key={group.label} className="pm-nav__group">
-          <span className="pm-nav__group-label label-mono">{group.label}</span>
+          <span className="pm-nav__group-label label-sm">{group.label}</span>
           {group.items.map(item => (
             <a
               key={item.route}

@@ -18,7 +18,7 @@ export default function Gantt({ rows, from, to, label = 'Timeline' }) {
   return (
     <div className="gantt" role="table" aria-label={label}>
       <div className="gantt__row gantt__row--head" role="row">
-        <span className="gantt__label label-mono" role="columnheader">Item</span>
+        <span className="gantt__label label-sm" role="columnheader">Item</span>
         <div className="gantt__track gantt__months" role="columnheader">
           {months.map(m => <span key={m} className="gantt__month">{monthLabel(m)}</span>)}
           {todayVisible ? <span className="gantt__today-chip" style={{ left: todayPct + '%' }}>Today</span> : null}
@@ -33,13 +33,13 @@ export default function Gantt({ rows, from, to, label = 'Timeline' }) {
         const clippedRight = row.end > rangeEnd
         return (
           <div key={row.id} className="gantt__group" role="rowgroup">
-            {header ? <div className="gantt__group-label label-mono" role="row"><span role="cell">{header}</span></div> : null}
+            {header ? <div className="gantt__group-label label-sm" role="row"><span role="cell">{header}</span></div> : null}
             <div className="gantt__row" role="row">
               <span className="gantt__label" role="rowheader">
                 <span className={"gantt__swatch tone-" + row.tone} aria-hidden="true"></span>
                 <span className="gantt__label-text">
                   {row.href ? <a href={row.href} className="gantt__link">{row.label}</a> : <span>{row.label}</span>}
-                  {row.sublabel ? <span className="mono-faint">{row.sublabel}</span> : null}
+                  {row.sublabel ? <span className="meta-text">{row.sublabel}</span> : null}
                 </span>
               </span>
               <div className="gantt__track" role="cell">

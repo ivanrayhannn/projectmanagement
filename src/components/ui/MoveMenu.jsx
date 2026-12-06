@@ -63,7 +63,7 @@ export default function MoveMenu({ task, targets, onMove }) {
         <Icon name="arrow-right" />
       </button>
       <div ref={list} id={id} popover="auto" className="move-menu" role="menu" aria-label={`Move ${task.id} to`} onKeyDown={onKeyDown}>
-        <p className="label-mono move-menu__title" aria-hidden="true">Move to</p>
+        <p className="label-sm move-menu__title" aria-hidden="true">Move to</p>
         {targets.map(t => (
           <button
             key={t.status}

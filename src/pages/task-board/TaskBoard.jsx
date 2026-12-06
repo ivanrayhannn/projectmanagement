@@ -36,7 +36,7 @@ function BoardSkeleton({ columns, compact }) {
       <span className="sr-only">Loading the board…</span>
       {columns.map((col, i) => (
         <div key={col.status} className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '')} aria-hidden="true">
-          <span className="tb-column__title label-mono">
+          <span className="tb-column__title label-sm">
             <span>{col.label}</span>
             <span className="skeleton" style={{ width: 56, height: 12 }}></span>
           </span>
@@ -60,7 +60,7 @@ function ColumnHead({ col, items, total, filtered, warn }) {
   const state = wipState(total, col.wip)
   return (
     <>
-      <h2 className="tb-column__title label-mono">
+      <h2 className="tb-column__title label-sm">
         <span>{col.label}</span>
         <span className="tb-column__meta">
           {col.wip != null ? <span className="tb-wip" title={`WIP limit ${col.wip}`}>{total} / {col.wip} WIP</span> : items.length}
@@ -103,8 +103,8 @@ function Lane({ lane, count, collapsed, onToggle, children }) {
           <button type="button" className="tb-lane__toggle" aria-expanded={!collapsed} aria-controls={collapsed ? undefined : id} onClick={onToggle}>
             <Icon name={collapsed ? 'chevron-right' : 'chevron-down'} />
             <span className="tb-lane__name">{lane.label}</span>
-            {lane.detail ? <span className="mono-faint">{lane.detail}</span> : null}
-            <span className="tb-lane__count mono-faint">{count} {count === 1 ? 'card' : 'cards'}</span>
+            {lane.detail ? <span className="meta-text">{lane.detail}</span> : null}
+            <span className="tb-lane__count meta-text">{count} {count === 1 ? 'card' : 'cards'}</span>
           </button>
         </h3>
       </div>
@@ -273,55 +273,62 @@ export default function TaskBoard() {
           summary={load.status === 'loading' ? 'Loading cards…'
             : load.status === 'error' ? 'Cards not loaded'
               : !allTasks.length ? 'No cards yet: tasks from projects, maintenance agreements and Freshdesk tickets show here'
-                : `${tasks.length} ${tasks.length === 1 ? 'card' : 'cards'}${filtered ? ` of ${allTasks.length}` : ''} across projects and maintenance agreements · ${overdue} overdue · ${fromTickets} from Freshdesk tickets · drag a card to change its status`}
+                : `${tasks.length} ${tasks.length === 1 ? 'card' : 'cards'}${filtered ? ` of ${allTasks.length}` : ''} · ${overdue} overdue · ${fromTickets} from Freshdesk tickets. Drag a card, or use its arrow button, to change its status.`}
           actions={
-            <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
-              <Icon name="plus" />
-              New task
-            </button>
+            <>
+              {ready && canManageBoard(role.id) ? (
+                <button type="button" className="btn btn--secondary" onClick={() => setManaging(true)}>
+                  <Icon name="columns-3" />
+                  Columns & WIP
+                </button>
+              ) : null}
+              <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
+                <Icon name="plus" />
+                New task
+              </button>
+            </>
           }
         />
 
-        <div className="tb-filters">
-          <label>
-            <span className="sr-only">Assignee</span>
-            <select className="select-field" value={assignee} onChange={e => setHashParams({ assignee: e.target.value === 'all' ? null : e.target.value })}>
-              <option value="all">Everyone</option>
-              {TEAM.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">Project or MA</span>
-            <select className="select-field" value={target} onChange={e => setHashParams({ target: e.target.value === 'all' ? null : e.target.value })}>
-              <option value="all">All projects & MAs</option>
-              {targets.map(([key, info]) => <option key={key} value={key}>{info.code} · {info.label}</option>)}
-            </select>
-          </label>
-          {filtered ? (
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setHashParams({ assignee: null, target: null })}>
-              <Icon name="x" />
-              Clear filters
-            </button>
-          ) : null}
-          <div className="tb-filters__end">
-            {ready && canManageBoard(role.id) ? (
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setManaging(true)}>
-                <Icon name="columns-3" />
-                Columns & WIP
-              </button>
-            ) : null}
-            <label className="tb-lanes-pick">
-              <span className="label-mono">Swimlanes</span>
-              <select className="select-field" value={lanesBy} onChange={e => setHashParams({ lanes: e.target.value === 'none' ? null : e.target.value })}>
-                {SWIMLANES.map(l => <option key={l.value} value={l.value}>{l.value === 'none' ? 'No swimlanes' : `By ${l.label.toLowerCase()}`}</option>)}
+        <div className="tb-toolbar">
+          <div className="tb-toolbar__group" role="group" aria-label="Filter cards">
+            <label className="tb-field">
+              <span className="label-sm">Assignee</span>
+              <select className="select-field" value={assignee} onChange={e => setHashParams({ assignee: e.target.value === 'all' ? null : e.target.value })}>
+                <option value="all">Everyone</option>
+                {TEAM.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </label>
-            <Segmented
-              label="Card size"
-              options={[{ value: 'detailed', label: 'Detailed' }, { value: 'compact', label: 'Compact' }]}
-              value={compact ? 'compact' : 'detailed'}
-              onChange={value => setHashParams({ cards: value === 'compact' ? 'compact' : null })}
-            />
+            <label className="tb-field tb-field--wide">
+              <span className="label-sm">Project or MA</span>
+              <select className="select-field" value={target} onChange={e => setHashParams({ target: e.target.value === 'all' ? null : e.target.value })}>
+                <option value="all">All projects & MAs</option>
+                {targets.map(([key, info]) => <option key={key} value={key}>{info.code} · {info.label}</option>)}
+              </select>
+            </label>
+            {filtered ? (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setHashParams({ assignee: null, target: null })}>
+                <Icon name="x" />
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+          <div className="tb-toolbar__group" role="group" aria-label="View">
+            <label className="tb-field">
+              <span className="label-sm">Swimlanes</span>
+              <select className="select-field" value={lanesBy} onChange={e => setHashParams({ lanes: e.target.value === 'none' ? null : e.target.value })}>
+                {SWIMLANES.map(l => <option key={l.value} value={l.value}>{l.value === 'none' ? 'None' : `By ${l.label.toLowerCase()}`}</option>)}
+              </select>
+            </label>
+            <div className="tb-field">
+              <span className="label-sm" aria-hidden="true">Cards</span>
+              <Segmented
+                label="Card size"
+                options={[{ value: 'detailed', label: 'Detailed' }, { value: 'compact', label: 'Compact' }]}
+                value={compact ? 'compact' : 'detailed'}
+                onChange={value => setHashParams({ cards: value === 'compact' ? 'compact' : null })}
+              />
+            </div>
           </div>
         </div>
 

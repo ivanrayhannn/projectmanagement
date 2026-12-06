@@ -29,7 +29,7 @@ const open = id => setHashParams({ fn: id })
 function Fact({ label, children }) {
   return (
     <div className="fd-fact">
-      <dt className="label-mono">{label}</dt>
+      <dt className="label-sm">{label}</dt>
       <dd>{children}</dd>
     </div>
   )
@@ -66,7 +66,7 @@ function Body({ project, module, node, parents }) {
 
       <section className="fd-progress" aria-label="Progress">
         <div className="fd-progress__head">
-          <span className="label-mono">Progress</span>
+          <span className="label-sm">Progress</span>
           <strong>{node.progress}%</strong>
         </div>
         <ProgressBar value={node.progress} tone={node.progress >= 100 ? 'var(--color-positive)' : 'var(--color-accent)'} />
@@ -96,7 +96,7 @@ function Body({ project, module, node, parents }) {
             <span className="fd-doc">
               <Icon name="file-text" />
               <span>{node.doc.name}</span>
-              <span className="mono-faint">{node.doc.kind} · v{node.doc.version}</span>
+              <span className="meta-text">{node.doc.kind} · v{node.doc.version}</span>
             </span>
           ) : <span className="hint">No FSD / UISS / TSD linked</span>}
         </Fact>
@@ -110,14 +110,14 @@ function Body({ project, module, node, parents }) {
 
       {isParent ? (
         <section className="fd-children" aria-labelledby="fd-children-title">
-          <h3 id="fd-children-title" className="label-mono section-label">Sub-functions · {node.children.length}</h3>
+          <h3 id="fd-children-title" className="label-sm section-label">Sub-functions · {node.children.length}</h3>
           <ul>
             {node.children.map(child => (
               <li key={child.id}>
                 <button type="button" className="fd-child" onClick={() => open(child.id)}>
                   <span className="fd-child__name">
                     <span>{child.name}</span>
-                    <span className="mono-faint">{child.code} · {child.mandays} md · {memberById[child.pic]?.name ?? 'unassigned'}</span>
+                    <span className="meta-text">{child.code} · {child.mandays} md · {memberById[child.pic]?.name ?? 'unassigned'}</span>
                   </span>
                   <Tag tone={FUNCTION_STATUS[child.status].tone}>{FUNCTION_STATUS[child.status].label}</Tag>
                   <span className="fd-child__pct">{child.progress}%</span>

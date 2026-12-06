@@ -1,6 +1,6 @@
-/* Design tokens — from BikinPakeAI design "Project Management Enterprise" (see .bikinpakeai/design/DESIGN.md).
-   Values are kept exactly as designed. The only addition: each font stack also names the
-   self-hosted Fontsource family ("… Variable") so type renders without Google Fonts. */
+/* Design tokens, from BikinPakeAI design "Project Management Enterprise" (see .bikinpakeai/design/DESIGN.md),
+   with a readability pass: one sans family (Inter) for headings, text and figures, mono only for code;
+   neutral grey for secondary text so only links are blue; a type scale of 12/13/14/16/18/24/28 px. */
 :root {
   color-scheme: dark;
   --ref-color-daylight-blue: #a7c6f2;
@@ -28,8 +28,8 @@
   --color-surface-glass: #0f172a;
   --color-text: #ededed;
   --color-text-strong: #ffffff;
-  --color-text-muted: #a7c6f2;
-  --color-text-faint: #9ca3af;
+  --color-text-muted: #c0c6d0;
+  --color-text-faint: #949cab;
   --color-border: rgb(255 255 255 / 10%);
   --color-border-strong: rgb(255 255 255 / 20%);
   --color-focus-ring: #f9bd2b;
@@ -44,9 +44,11 @@
   --color-disabled: #9ca3af;
   --color-disabled-surface: #1c1c1c;
   --gradient-briefing: linear-gradient(180deg, #a7c6f2 -5.76%, #436fad 37.05%, #020517 119.35%);
-  --font-heading: "Geist Sans", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-ui: "Inter", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-data: "Geist Mono", "Geist Mono Variable", ui-monospace, monospace;
+  --font-heading: var(--font-ui);
+  /* Figures, ids and dates use the text face with tabular numbers; mono is kept for code only. */
+  --font-data: var(--font-ui);
+  --font-code: "Geist Mono", "Geist Mono Variable", ui-monospace, monospace;
   --font-display: var(--font-heading);
   --font-body: var(--font-ui);
   --font-sans: var(--font-ui);
@@ -56,16 +58,16 @@
   --weight-semibold: 600;
   --weight-bold: 700;
   --weight-black: 700;
-  --text-label-sm: 11px;
+  --text-label-sm: 12px;
   --text-label-md: 14px;
-  --text-body-sm: 12px;
+  --text-body-sm: 13px;
   --text-body-md: 14px;
   --text-body-lg: 16px;
-  --text-heading-sm: 20px;
-  --text-heading-md: 28px;
-  --text-heading-lg: 36px;
-  --text-display-page: clamp(36px, 4vw, 44px);
-  --text-display-hero: clamp(36px, 5vw, 48px);
+  --text-heading-sm: 18px;
+  --text-heading-md: 24px;
+  --text-heading-lg: 28px;
+  --text-display-page: clamp(24px, 2.4vw, 28px);
+  --text-display-hero: clamp(28px, 3vw, 32px);
   --leading-label-sm: 1.45;
   --leading-label-md: 1.43;
   --leading-body-sm: 1.5;
@@ -80,9 +82,9 @@
   --leading-tight: 1.2;
   --leading-normal: 1.5;
   --leading-relaxed: 1.64;
-  --tracking-label: 0.08em;
-  --tracking-heading: -0.3px;
-  --tracking-display: -1px;
+  --tracking-label: 0;
+  --tracking-heading: -0.01em;
+  --tracking-display: -0.02em;
   --spacing-4: 4px;
   --spacing-8: 8px;
   --spacing-12: 12px;

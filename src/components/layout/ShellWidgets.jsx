@@ -120,7 +120,7 @@ export function GlobalSearch() {
                     <Icon name={r.icon} />
                     <span className="popover__item-text">
                       <span>{r.label}</span>
-                      <span className="mono-faint">{r.kind} · {r.code}</span>
+                      <span className="meta-text">{r.kind} · {r.code}</span>
                     </span>
                   </button>
                 </li>
@@ -170,7 +170,7 @@ export function NotificationsMenu() {
                   <Icon name={n.icon} />
                   <span className="popover__item-text">
                     <span>{n.text}</span>
-                    <span className="mono-faint">{formatShort(n.date)}</span>
+                    <span className="meta-text">{formatShort(n.date)}</span>
                   </span>
                   {n.read ? null : <span className="popover__dot" aria-label="Unread"></span>}
                 </a>
@@ -223,7 +223,7 @@ export function UserMenu() {
             </span>
           </div>
           <label className="pm-shell__viewas-field">
-            <span className="label-mono">View as (prototype)</span>
+            <span className="label-sm">View as (prototype)</span>
             <select
               className="input"
               value={role.id}

@@ -5,7 +5,7 @@ export default function KpiCard({ id, icon, label, value, suffix, delta, deltaTo
   return (
     <article className="card kpi" data-node-id={'dashboard.kpi.' + id}>
       <div className="kpi__head">
-        <span className="kpi__label label-mono">
+        <span className="kpi__label label-sm">
           <Icon name={icon} />
           {label}
         </span>

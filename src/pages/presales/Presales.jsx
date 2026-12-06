@@ -26,8 +26,8 @@ function PresalesCard({ item, selected }) {
   return (
     <article id={'ps-' + item.id} className={'ps-card' + (selected ? ' is-selected is-flash' : '')} aria-current={selected ? 'true' : undefined}>
       <div className="ps-card__top">
-        <span className="mono-faint">{item.id}</span>
-        <span className="mono-faint">{formatShort(item.updated)}</span>
+        <span className="meta-text">{item.id}</span>
+        <span className="meta-text">{formatShort(item.updated)}</span>
       </div>
       <h3 className="ps-card__title">{item.title}</h3>
       <span className="ps-card__client">{item.client}</span>
@@ -40,7 +40,7 @@ function PresalesCard({ item, selected }) {
           <Tag tone={confirmed ? 'info' : 'warning'} icon={confirmed ? 'badge-check' : 'hourglass'}>
             {confirmed ? 'DX After Order' : 'Running · Before Order'}
           </Tag>
-          <span className="mono-faint">{project.code}</span>
+          <span className="meta-text">{project.code}</span>
         </a>
       ) : null}
       <div className="ps-card__owner">
@@ -114,7 +114,7 @@ export default function Presales() {
             const items = db.presales.filter(p => p.stage === stage.id)
             return (
               <section key={stage.id} className="ps-column" aria-label={stage.label}>
-                <h2 className="ps-column__title label-mono">
+                <h2 className="ps-column__title label-sm">
                   {stage.label}
                   <span className="ps-column__count">{items.length}</span>
                 </h2>

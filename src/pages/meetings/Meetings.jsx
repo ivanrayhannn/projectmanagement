@@ -94,11 +94,11 @@ export default function Meetings() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">When</th>
-                    <th scope="col" className="label-mono">Meeting</th>
-                    <th scope="col" className="label-mono">Departments</th>
-                    <th scope="col" className="label-mono num">People</th>
-                    <th scope="col" className="label-mono">Status</th>
+                    <th scope="col" className="label-sm">When</th>
+                    <th scope="col" className="label-sm">Meeting</th>
+                    <th scope="col" className="label-sm">Departments</th>
+                    <th scope="col" className="label-sm num">People</th>
+                    <th scope="col" className="label-sm">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -109,11 +109,11 @@ export default function Meetings() {
                       <tr key={m.id} className="data-row" aria-current={m.id === selected?.id ? 'true' : undefined} onClick={() => setHashParams({ id: m.id })}>
                         <td className="mt-when">
                           <strong>{formatShort(m.date)}</strong>
-                          <span className="mono-faint">{m.start}–{m.end}</span>
+                          <span className="meta-text">{m.start}–{m.end}</span>
                         </td>
                         <td>
                           <button type="button" className="mt-title" onClick={e => { e.stopPropagation(); setHashParams({ id: m.id }) }}>{m.title}</button>
-                          <span className="mono-faint">{m.id} · {m.type} · {m.mode}</span>
+                          <span className="meta-text">{m.id} · {m.type} · {m.mode}</span>
                         </td>
                         <td>
                           <span className="mt-depts">
@@ -181,14 +181,14 @@ function MeetingDetail({ db, meeting, onEdit, onNotes, onCreateTask }) {
     <article className="detail-card" aria-live="polite">
       <div className="wrap-row">
         <Tag tone={MEETING_STATUS[state].tone}>{MEETING_STATUS[state].label}</Tag>
-        <span className="mono-faint">{meeting.id} · {meeting.type}</span>
+        <span className="meta-text">{meeting.id} · {meeting.type}</span>
       </div>
       <h2 className="card-title">{meeting.title}</h2>
       <dl className="detail-list">
         <dt>When</dt><dd>{formatLong(meeting.date)} · {meeting.start}–{meeting.end}</dd>
         <dt>Where</dt><dd><span className="mt-where"><Icon name={meeting.mode === 'Onsite' ? 'map-pin' : 'video'} />{meeting.mode} · {meeting.location}</span></dd>
         <dt>Related to</dt><dd><TargetLink target={meeting.target} /></dd>
-        {cr ? <><dt>Change request</dt><dd><a className="link-chip" href={`#/change-requests?id=${cr.id}`}><Icon name="file-diff" /><span className="mono-faint">{cr.id}</span><span>{cr.title}</span></a></dd></> : null}
+        {cr ? <><dt>Change request</dt><dd><a className="link-chip" href={`#/change-requests?id=${cr.id}`}><Icon name="file-diff" /><span className="meta-text">{cr.id}</span><span>{cr.title}</span></a></dd></> : null}
         <dt>Organizer</dt><dd>{memberById[meeting.organizer]?.name}</dd>
       </dl>
 
@@ -218,14 +218,14 @@ function MeetingDetail({ db, meeting, onEdit, onNotes, onCreateTask }) {
       </div>
 
       <div className="mt-section">
-        <h3 className="label-mono section-label">Agenda</h3>
+        <h3 className="label-sm section-label">Agenda</h3>
         <ol className="mt-agenda">
           {meeting.agenda.split('\n').filter(Boolean).map((item, i) => <li key={i}>{item}</li>)}
         </ol>
       </div>
 
       <div className="mt-section">
-        <h3 className="label-mono section-label">Participants · {meeting.stakeholderIds.length + meeting.teamIds.length}{notes ? ` · ${Object.values(notes.attendance).filter(v => v === 'present').length} present` : ''}</h3>
+        <h3 className="label-sm section-label">Participants · {meeting.stakeholderIds.length + meeting.teamIds.length}{notes ? ` · ${Object.values(notes.attendance).filter(v => v === 'present').length} present` : ''}</h3>
         {groups.map(g => (
           <div key={g.key} className="mt-group">
             <span className="mt-group__title"><strong>{g.title}</strong> <span className="hint">{g.sub}</span></span>
@@ -235,7 +235,7 @@ function MeetingDetail({ db, meeting, onEdit, onNotes, onCreateTask }) {
                   <Avatar name={p.name} size="sm" />
                   <span className="mt-group__text">
                     <span>{p.name}</span>
-                    <span className="mono-faint">{p.detail}</span>
+                    <span className="meta-text">{p.detail}</span>
                   </span>
                   {notes ? (notes.attendance[p.key] === 'absent' ? <Tag tone="neutral">Absent</Tag> : <Tag tone="positive">Present</Tag>) : null}
                 </li>
@@ -249,9 +249,9 @@ function MeetingDetail({ db, meeting, onEdit, onNotes, onCreateTask }) {
       {notes ? (
         <div className="mt-section mt-notes-view">
           <div className="wrap-row">
-            <h3 className="label-mono section-label">Meeting notes</h3>
+            <h3 className="label-sm section-label">Meeting notes</h3>
             <Tag tone={notes.status === 'final' ? 'positive' : 'neutral'}>{notes.status === 'final' ? 'Final' : 'Draft'}</Tag>
-            <span className="mono-faint">{formatShort(notes.updated)} · {memberById[notes.by]?.name.split(' ')[0]}</span>
+            <span className="meta-text">{formatShort(notes.updated)} · {memberById[notes.by]?.name.split(' ')[0]}</span>
           </div>
           {notes.summary ? <p className="mt-summary">{notes.summary}</p> : <p className="hint">No summary yet.</p>}
           {notes.discussion.length ? (
@@ -261,11 +261,11 @@ function MeetingDetail({ db, meeting, onEdit, onNotes, onCreateTask }) {
           ) : null}
           {notes.decisions.length ? (
             <>
-              <h4 className="label-mono section-label">Decisions</h4>
+              <h4 className="label-sm section-label">Decisions</h4>
               <ul className="mt-decisions">{notes.decisions.map((d, i) => <li key={i}><Icon name="circle-check" />{d}</li>)}</ul>
             </>
           ) : null}
-          <h4 className="label-mono section-label">Action items · {notes.actions.filter(a => a.status !== 'done').length} open</h4>
+          <h4 className="label-sm section-label">Action items · {notes.actions.filter(a => a.status !== 'done').length} open</h4>
           <ul className="mt-actions">
             {notes.actions.map(a => (
               <li key={a.id} className={a.status === 'done' ? 'is-done' : undefined}>
@@ -277,10 +277,10 @@ function MeetingDetail({ db, meeting, onEdit, onNotes, onCreateTask }) {
                 />
                 <span className="mt-actions__text">
                   <span>{a.text}</span>
-                  <span className={'mono-faint' + (a.status !== 'done' && a.due < TODAY ? ' is-overdue' : '')}>{describePerson(db, a.owner).name} · due {a.due ? formatShort(a.due) : '—'}</span>
+                  <span className={'meta-text' + (a.status !== 'done' && a.due < TODAY ? ' is-overdue' : '')}>{describePerson(db, a.owner).name} · due {a.due ? formatShort(a.due) : '—'}</span>
                 </span>
                 {a.taskId ? (
-                  <a className="link-chip" href={`#/meetings?id=${meeting.id}&task=${a.taskId}`}><Icon name="list-checks" /><span className="mono-faint">{a.taskId}</span></a>
+                  <a className="link-chip" href={`#/meetings?id=${meeting.id}&task=${a.taskId}`}><Icon name="list-checks" /><span className="meta-text">{a.taskId}</span></a>
                 ) : a.status !== 'done' ? (
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => onCreateTask({ meeting, action: a })}>
                     <Icon name="plus" />

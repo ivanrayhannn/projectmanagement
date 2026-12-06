@@ -72,7 +72,7 @@ export default function WorkHistory() {
                   <button type="button" className="wh-people__btn" aria-pressed={member === m.id} onClick={() => setHashParams({ member: member === m.id ? null : m.id })}>
                     <Avatar name={m.name} size="sm" />
                     <span className="wh-people__name">{m.name}</span>
-                    <span className="mono-faint">{hours} / {m.capacity} h</span>
+                    <span className="meta-text">{hours} / {m.capacity} h</span>
                     <ProgressBar value={(hours / m.capacity) * 100} />
                   </button>
                 </li>
@@ -114,13 +114,13 @@ export default function WorkHistory() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th scope="col" className="label-mono">Date</th>
-                  <th scope="col" className="label-mono">PIC</th>
-                  <th scope="col" className="label-mono">Work</th>
-                  <th scope="col" className="label-mono">Charged to</th>
-                  <th scope="col" className="label-mono num">Hours</th>
-                  <th scope="col" className="label-mono">Status</th>
-                  <th scope="col" className="label-mono"><span className="sr-only">Actions</span></th>
+                  <th scope="col" className="label-sm">Date</th>
+                  <th scope="col" className="label-sm">PIC</th>
+                  <th scope="col" className="label-sm">Work</th>
+                  <th scope="col" className="label-sm">Charged to</th>
+                  <th scope="col" className="label-sm num">Hours</th>
+                  <th scope="col" className="label-sm">Status</th>
+                  <th scope="col" className="label-sm"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -134,7 +134,7 @@ export default function WorkHistory() {
                       <td>
                         <span className="wh-work">
                           <span>{w.activity}</span>
-                          <button type="button" className="link-btn mono-faint" onClick={() => setHashParams({ task: w.taskId })}>{task?.id} · {task?.title}</button>
+                          <button type="button" className="link-btn meta-text" onClick={() => setHashParams({ task: w.taskId })}>{task?.id} · {task?.title}</button>
                           {w.note ? <span className="wh-note">{w.note}</span> : null}
                         </span>
                       </td>

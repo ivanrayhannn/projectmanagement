@@ -10,7 +10,7 @@ export default function TargetLink({ target }) {
   return (
     <a className="link-chip" href={info.href} title={`${info.kind} ${info.code} — ${info.label}`}>
       <Icon name={ICONS[info.kind]} />
-      <span className="mono-faint">{info.code}</span>
+      <span className="meta-text">{info.code}</span>
       <span>{info.label}</span>
     </a>
   )

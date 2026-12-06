@@ -486,8 +486,7 @@
 .fi-count span {
   font-family: var(--font-mono);
   font-size: var(--text-label-sm);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
 }
 
 .fi-note {
@@ -719,7 +718,7 @@
   margin-top: var(--space-1);
 }
 
-.be-diff .label-mono {
+.be-diff .label-sm {
   color: var(--color-text-faint);
 }
 

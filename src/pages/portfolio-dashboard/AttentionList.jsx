@@ -40,7 +40,7 @@ export default function AttentionList({ projects, inView, onSelect }) {
             </div>
             <span className="pf-attn-card__id">
               <strong className="pf-attn-card__name">{p.name}</strong>
-              <span className="mono-faint">{p.code} · {p.overdue} overdue · go-live {formatDate(p.target)}</span>
+              <span className="meta-text">{p.code} · {p.overdue} overdue · go-live {formatDate(p.target)}</span>
             </span>
             <span className="pf-attn-card__note">{p.note}</span>
             <span className="pf-attn-card__cta">

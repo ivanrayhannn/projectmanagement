@@ -103,7 +103,7 @@ export default function Stakeholders() {
               return (
                 <article key={d.id} className="sh-dept card" aria-labelledby={`dept-${d.id}`}>
                   <header className="sh-dept__head">
-                    <span className="sh-dept__code mono-faint">{d.code}</span>
+                    <span className="sh-dept__code meta-text">{d.code}</span>
                     <div className="sh-dept__titles">
                       <h2 id={`dept-${d.id}`} className="card-title">{d.name}</h2>
                       <span className="hint">{d.organisation}{head ? ` · Head: ${head.name}` : ''}</span>
@@ -119,7 +119,7 @@ export default function Stakeholders() {
                           <Avatar name={s.name} size="sm" />
                           <span className="sh-member__text">
                             <strong>{s.name}</strong>
-                            <span className="mono-faint">{s.position}</span>
+                            <span className="meta-text">{s.position}</span>
                           </span>
                           <Tag tone={ROLE_TONE[s.role] ?? 'neutral'}>{s.role}</Tag>
                         </button>
@@ -148,12 +148,12 @@ export default function Stakeholders() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">Stakeholder</th>
-                    <th scope="col" className="label-mono">Position</th>
-                    <th scope="col" className="label-mono">Department</th>
-                    <th scope="col" className="label-mono">Organisation</th>
-                    <th scope="col" className="label-mono">Role</th>
-                    <th scope="col" className="label-mono num">Meetings</th>
+                    <th scope="col" className="label-sm">Stakeholder</th>
+                    <th scope="col" className="label-sm">Position</th>
+                    <th scope="col" className="label-sm">Department</th>
+                    <th scope="col" className="label-sm">Organisation</th>
+                    <th scope="col" className="label-sm">Role</th>
+                    <th scope="col" className="label-sm num">Meetings</th>
                     <th scope="col"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -168,12 +168,12 @@ export default function Stakeholders() {
                             <Avatar name={s.name} size="sm" />
                             <span className="sh-member__text">
                               <strong>{s.name}</strong>
-                              <span className="mono-faint">{s.email}</span>
+                              <span className="meta-text">{s.email}</span>
                             </span>
                           </span>
                         </td>
                         <td>{s.position}</td>
-                        <td>{d ? <span><span className="mono-faint">{d.code}</span> {d.name}</span> : <Tag tone="warning">Not mapped</Tag>}</td>
+                        <td>{d ? <span><span className="meta-text">{d.code}</span> {d.name}</span> : <Tag tone="warning">Not mapped</Tag>}</td>
                         <td>{d?.organisation ?? '—'}</td>
                         <td><Tag tone={ROLE_TONE[s.role] ?? 'neutral'}>{s.role}</Tag></td>
                         <td className="num mono">{meetingsOf(s.id)}</td>

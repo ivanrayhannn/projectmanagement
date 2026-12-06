@@ -88,10 +88,10 @@ export default function ChangeRequests() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th scope="col" className="label-mono">Change request</th>
-                    <th scope="col" className="label-mono">Project</th>
-                    <th scope="col" className="label-mono num">Impact</th>
-                    <th scope="col" className="label-mono">Status</th>
+                    <th scope="col" className="label-sm">Change request</th>
+                    <th scope="col" className="label-sm">Project</th>
+                    <th scope="col" className="label-sm num">Impact</th>
+                    <th scope="col" className="label-sm">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -102,7 +102,7 @@ export default function ChangeRequests() {
                         <button type="button" className="cr-title" onClick={e => { e.stopPropagation(); setHashParams({ id: cr.id }) }}>
                           {cr.title}
                         </button>
-                        <span className="mono-faint">{cr.id} · {formatShort(cr.date)} · {cr.billable ? 'Billable' : 'Non-billable'}</span>
+                        <span className="meta-text">{cr.id} · {formatShort(cr.date)} · {cr.billable ? 'Billable' : 'Non-billable'}</span>
                       </td>
                       <td className="cr-project" onClick={e => e.stopPropagation()}><TargetLink target={{ type: 'project', id: cr.projectId }} /></td>
                       <td className="num mono">{cr.impact} md</td>
@@ -118,7 +118,7 @@ export default function ChangeRequests() {
             <article className="detail-card" aria-live="polite">
               <div className="wrap-row">
                 <Tag tone={CR_STATUS[selected.status].tone}>{CR_STATUS[selected.status].label}</Tag>
-                <span className="mono-faint">{selected.id}</span>
+                <span className="meta-text">{selected.id}</span>
               </div>
               <h2 className="card-title">{selected.title}</h2>
               <dl className="detail-list">
@@ -145,7 +145,7 @@ export default function ChangeRequests() {
 
               <section className="cr-process" aria-labelledby="cr-process-title">
                 <div className="cr-process__head">
-                  <h3 id="cr-process-title" className="label-mono section-label">Process change · before / after</h3>
+                  <h3 id="cr-process-title" className="label-sm section-label">Process change · before / after</h3>
                   {selected.flows?.before || selected.flows?.after || selected.steps?.length ? (
                     <button type="button" className="btn btn--secondary btn--sm" onClick={() => setViewing({ cr: selected.id, view: 'after' })}>
                       <Icon name="maximize-2" />
@@ -164,7 +164,7 @@ export default function ChangeRequests() {
                   </button>
                   <UploadButton className="btn btn--ghost btn--sm" onFile={file => upload.read(file, selected.id)}>Upload revision</UploadButton>
                 </div>
-                {selected.workbook ? <p className="mono-faint">Last upload: {selected.workbook.file} · {formatShort(selected.workbook.at)}</p> : null}
+                {selected.workbook ? <p className="meta-text">Last upload: {selected.workbook.file} · {formatShort(selected.workbook.at)}</p> : null}
               </section>
 
               {NEXT[selected.status].length || selected.status === 'approved' ? (
@@ -185,11 +185,11 @@ export default function ChangeRequests() {
               ) : null}
 
               <div className="cr-trail">
-                <h3 className="label-mono section-label">Approval trail</h3>
+                <h3 className="label-sm section-label">Approval trail</h3>
                 <ol>
                   {selected.history.map((step, i) => (
                     <li key={i}>
-                      <span className="mono-faint">{formatShort(step.date)}</span>
+                      <span className="meta-text">{formatShort(step.date)}</span>
                       <span>{step.step}</span>
                     </li>
                   ))}

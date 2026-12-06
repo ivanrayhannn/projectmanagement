@@ -6,7 +6,7 @@ export default function PageHeader({ eyebrow, eyebrowIcon = 'clock', title, summ
     <section className="page-header" data-node-id={nodeId}>
       <div className="page-header__text">
         {eyebrow ? (
-          <span className="page-eyebrow label-mono">
+          <span className="page-eyebrow label-sm">
             <Icon name={eyebrowIcon} />
             {eyebrow}
           </span>

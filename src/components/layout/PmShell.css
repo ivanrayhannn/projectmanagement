@@ -296,10 +296,10 @@
 }
 
 .pm-shell__kbd {
+  font-family: var(--font-code);
   padding: 0 4px;
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-compact);
-  font-family: var(--font-mono);
   font-size: var(--text-label-sm);
   color: var(--color-text-faint);
 }
@@ -470,7 +470,7 @@
   margin-bottom: var(--space-1);
 }
 
-.pm-shell__viewas-field .label-mono {
+.pm-shell__viewas-field .label-sm {
   color: var(--color-text-faint);
 }
 

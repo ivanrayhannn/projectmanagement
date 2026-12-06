@@ -132,7 +132,7 @@ export function CrUploadModal({ parsed, db, onClose, onSaved }) {
         <div className="pc-thumbs">
           {['before', 'after'].map(state => (
             <div key={state} className="pc-thumb" aria-label={`${state} flow preview`}>
-              <span className="label-mono">{state === 'before' ? 'Before · AS-IS' : 'After · TO-BE'} {parsed.flows[state] ? `· ${parsed.flows[state].shapes.length} shapes` : ''}</span>
+              <span className="label-sm">{state === 'before' ? 'Before · AS-IS' : 'After · TO-BE'} {parsed.flows[state] ? `· ${parsed.flows[state].shapes.length} shapes` : ''}</span>
               {parsed.flows[state] ? (
                 <span className="pc-thumb__img pc-thumb__img--lg"><FlowDiagram flow={parsed.flows[state]} title={`${state} flow from the file`} /></span>
               ) : (

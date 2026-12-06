@@ -55,7 +55,7 @@ export default function NotesEditor({ open, onClose, db, meeting }) {
               return (
                 <label key={p.key} className="mt-check">
                   <input type="checkbox" checked={present} onChange={() => set({ attendance: { ...notes.attendance, [p.key]: present ? 'absent' : 'present' } })} />
-                  <span><strong>{p.name}</strong> <span className="mono-faint">{p.detail}</span></span>
+                  <span><strong>{p.name}</strong> <span className="meta-text">{p.detail}</span></span>
                 </label>
               )
             })}

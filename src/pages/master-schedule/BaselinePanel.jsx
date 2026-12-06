@@ -38,10 +38,10 @@ function Revision({ revision, onDecide }) {
       </div>
       <p className="ms-rev__reason">{revision.reason}</p>
       <dl className="ms-rev__facts">
-        <div><dt className="label-mono">Requested</dt><dd>{revision.requestedBy}{revision.requestedAt ? `, ${formatDate(revision.requestedAt)}` : ''}</dd></div>
+        <div><dt className="label-sm">Requested</dt><dd>{revision.requestedBy}{revision.requestedAt ? `, ${formatDate(revision.requestedAt)}` : ''}</dd></div>
         {revision.approvedBy ? (
           <div>
-            <dt className="label-mono">{revision.status === 'Rejected' ? 'Rejected' : 'Approved'}</dt>
+            <dt className="label-sm">{revision.status === 'Rejected' ? 'Rejected' : 'Approved'}</dt>
             <dd>{revision.approvedBy}, {formatDate(revision.approvedAt)}{revision.decisionNote ? `: ${revision.decisionNote}` : ''}</dd>
           </div>
         ) : null}
@@ -143,8 +143,8 @@ export function RebaselineModal({ open, onClose, project, version, candidates, i
                       />
                     </label>
                   </th>
-                  <th scope="col" className="label-mono">Item</th>
-                  <th scope="col" className="label-mono">Baseline → new</th>
+                  <th scope="col" className="label-sm">Item</th>
+                  <th scope="col" className="label-sm">Baseline → new</th>
                 </tr>
               </thead>
               <tbody>
@@ -188,7 +188,7 @@ export default function BaselinePanel({ open, onClose, project, revisions, candi
       <Modal open={open} onClose={onClose} side eyebrow={`${project.code} · Master Schedule`} title="Baseline revisions">
         <div className="ms-revs">
           <section className="ms-revs__current" aria-label="Current baseline">
-            <span className="label-mono">Current baseline</span>
+            <span className="label-sm">Current baseline</span>
             <strong>{current ? `v${current.version}` : 'None yet'}</strong>
             {current ? <span className="hint">Approved by {current.approvedBy} on {formatDate(current.approvedAt)}</span> : null}
             <button

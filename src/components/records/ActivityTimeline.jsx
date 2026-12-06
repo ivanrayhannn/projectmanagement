@@ -116,14 +116,14 @@ export default function ActivityTimeline({ task }) {
     <div className="tl">
       <div className="tl__filters" role="group" aria-label="Filter history">
         <label className="tl__filter">
-          <span className="label-mono">Show</span>
+          <span className="label-sm">Show</span>
           <select ref={kindSelect} className="input" value={kind} onChange={e => refilter(() => setKind(e.target.value))}>
             <option value="all">All changes ({count('all', person)})</option>
             {kinds.map(g => <option key={g.id} value={g.id}>{g.label} ({g.n})</option>)}
           </select>
         </label>
         <label className="tl__filter">
-          <span className="label-mono">By</span>
+          <span className="label-sm">By</span>
           <select className="input" value={person} onChange={e => refilter(() => setPerson(e.target.value))}>
             <option value="all">Anyone ({count(kind, 'all')})</option>
             {people.map(p => <option key={p.id} value={p.id}>{p.name} ({p.n})</option>)}
@@ -135,7 +135,7 @@ export default function ActivityTimeline({ task }) {
         <div className="tl__days" ref={list}>
           {days.map(day => (
             <section key={day.date} className="tl__day" aria-label={formatLong(day.date)}>
-              <h4 className="label-mono tl__date">{formatLong(day.date)}</h4>
+              <h4 className="label-sm tl__date">{formatLong(day.date)}</h4>
               <ol className="tl__list">
                 {day.entries.map(entry => {
                   const at = index++
@@ -144,7 +144,7 @@ export default function ActivityTimeline({ task }) {
                       <span className="tl__dot" aria-hidden="true"><Icon name={ICON[entry.kind] ?? 'history'} /></span>
                       <div className="tl__body">
                         <p>{entry.text}</p>
-                        <span className="mono-faint">
+                        <span className="meta-text">
                           {nameOf(entry.by)}
                           {entry.at.length > 10 ? <> · <time dateTime={entry.at}>{entry.at.slice(11, 16)}</time></> : null}
                         </span>
@@ -172,7 +172,7 @@ export default function ActivityTimeline({ task }) {
 
       {ordered.length ? (
         <div className="tl__foot">
-          <p id={statusId} className="mono-faint tl__count" role="status">
+          <p id={statusId} className="meta-text tl__count" role="status">
             {left ? `Showing the newest ${visible.length} of ${changes(ordered.length)}` : `All ${changes(ordered.length)} shown`}
             {filtered ? ` (filtered from ${history.length})` : ''}
           </p>

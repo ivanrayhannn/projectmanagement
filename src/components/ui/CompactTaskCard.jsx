@@ -30,7 +30,7 @@ export default function CompactTaskCard({ task, draggable = false, open = false,
   return (
     <article className={'task-card task-card--compact' + (drag.dragging ? ' is-dragging' : '') + (open ? ' is-open' : '')} data-task-id={task.id} {...drag.props}>
       <div className="task-card__top">
-        <span className="task-card__id mono-faint" title={type.label}>
+        <span className="task-card__id meta-text" title={type.label}>
           <Icon name={type.icon} />
           <span className="sr-only">{type.label} </span>
           {task.id}
@@ -61,7 +61,7 @@ export default function CompactTaskCard({ task, draggable = false, open = false,
             {more > 0 ? <li title={labels.slice(MAX_LABELS).join(', ')}>+{more}</li> : null}
           </ul>
         ) : null}
-        <span className="task-card__end mono-faint">
+        <span className="task-card__end meta-text">
           {subtasks.length ? (
             <span className="task-card__meta" title={`${subtasksDone} of ${subtasks.length} sub-tasks done`}>
               <Icon name="list-checks" />

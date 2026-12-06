@@ -65,7 +65,7 @@ function Picker({ onRead, onSample, error, busy }) {
       </label>
       {error ? <p className="field__error" role="alert">{error}</p> : null}
       <div className="fi-columns">
-        <span className="label-mono">Columns read</span>
+        <span className="label-sm">Columns read</span>
         <span className="wrap-row">
           {IMPORT_COLUMNS.map(c => <Tag key={c.key} tone={['module', 'code', 'name'].includes(c.key) ? 'accent' : 'neutral'}>{c.label}</Tag>)}
         </span>
@@ -92,7 +92,7 @@ function Summary({ summary, source, onBack, onImport }) {
   ]
   return (
     <div className="fi-summary">
-      <p className="mono-faint">{source}</p>
+      <p className="meta-text">{source}</p>
       <div className="fi-counts">
         {Object.entries(ACTIONS).map(([key, meta]) => (
           <div key={key} className={'fi-count tone-' + meta.tone}>
@@ -119,21 +119,21 @@ function Summary({ summary, source, onBack, onImport }) {
         <table className="data-table fi-table">
           <thead>
             <tr>
-              <th scope="col" className="label-mono num">Line</th>
-              <th scope="col" className="label-mono">Code · function</th>
-              <th scope="col" className="label-mono">Module</th>
-              <th scope="col" className="label-mono">Result</th>
+              <th scope="col" className="label-sm num">Line</th>
+              <th scope="col" className="label-sm">Code · function</th>
+              <th scope="col" className="label-sm">Module</th>
+              <th scope="col" className="label-sm">Result</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? <tr><td colSpan={4} className="empty">No rows here.</td></tr> : null}
             {rows.map(r => (
               <tr key={r.line}>
-                <td className="num mono-faint">{r.line}</td>
+                <td className="num meta-text">{r.line}</td>
                 <td>
                   <span className="fi-fn">
                     <span>{r.name}</span>
-                    <span className="mono-faint">{r.code}{r.parentCode ? ` · under ${r.parentCode}` : ''}</span>
+                    <span className="meta-text">{r.code}{r.parentCode ? ` · under ${r.parentCode}` : ''}</span>
                   </span>
                 </td>
                 <td>{r.moduleName || <span className="hint">Not set</span>}</td>

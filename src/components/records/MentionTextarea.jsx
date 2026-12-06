@@ -116,7 +116,7 @@ const MentionTextarea = forwardRef(function MentionTextarea({ value, onChange, o
             >
               <Avatar name={member.name} size="sm" />
               <span className="mention-list__name">{member.name}</span>
-              <span className="mention-list__role mono-faint">@{member.id} · {member.role}</span>
+              <span className="mention-list__role meta-text">@{member.id} · {member.role}</span>
             </li>
           ))}
         </ul>

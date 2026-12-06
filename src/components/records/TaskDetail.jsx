@@ -33,7 +33,7 @@ function Section({ title, count, action, children }) {
   return (
     <section className="td__section" aria-labelledby={id}>
       <div className="td__section-head">
-        <h3 id={id} className="label-mono section-label">
+        <h3 id={id} className="label-sm section-label">
           {title}
           {count ? <span className="td__count">{count}</span> : null}
         </h3>
@@ -101,11 +101,11 @@ function ReadOnlyDetails({ task }) {
   ]
   return (
     <div className="record-block">
-      <h3 className="label-mono section-label">Details</h3>
+      <h3 className="label-sm section-label">Details</h3>
       <dl className="td__facts td__facts--read">
         {rows.map(([label, value]) => (
           <div key={label}>
-            <dt className="label-mono">{label}</dt>
+            <dt className="label-sm">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
@@ -176,7 +176,7 @@ function TaskEditor({ task, onLogged }) {
         {task.ticketId ? (
           <button type="button" className="link-chip" onClick={() => setHashParams({ task: null, ticket: task.ticketId })}>
             <Icon name="ticket" />
-            <span className="mono-faint">{task.ticketId}</span>
+            <span className="meta-text">{task.ticketId}</span>
           </button>
         ) : null}
       </div>
@@ -240,7 +240,7 @@ function TaskEditor({ task, onLogged }) {
                   {logs.map(w => (
                     <li key={w.id}>
                       <span>
-                        <span className="mono-faint">{formatShort(w.date)} · {memberById[w.member].name.split(' ')[0]}</span>
+                        <span className="meta-text">{formatShort(w.date)} · {memberById[w.member].name.split(' ')[0]}</span>
                         <br />
                         {w.activity}
                       </span>
@@ -259,19 +259,19 @@ function TaskEditor({ task, onLogged }) {
         <aside className="td__aside" aria-label={`Details of ${task.id}`}>
           <dl className="td__facts">
             <div>
-              <dt className="label-mono">Type</dt>
+              <dt className="label-sm">Type</dt>
               <dd><Icon name={type.icon} />{type.label}</dd>
             </div>
             <div>
-              <dt className="label-mono">Reporter</dt>
+              <dt className="label-sm">Reporter</dt>
               <dd>{reporter ? reporter.name : <span className="hint">Not recorded</span>}</dd>
             </div>
             <div>
-              <dt className="label-mono">Sprint</dt>
+              <dt className="label-sm">Sprint</dt>
               <dd>{task.sprint ?? <span className="hint">Not in a sprint</span>}</dd>
             </div>
             <div className="td__time">
-              <dt className="label-mono">Logged vs estimate</dt>
+              <dt className="label-sm">Logged vs estimate</dt>
               <dd>
                 <span className="mono">{logged} h of {task.estimate} h</span>
                 <ProgressBar value={usedShare} tone={logged > task.estimate ? 'var(--color-danger)' : 'var(--color-accent)'} />
@@ -280,7 +280,7 @@ function TaskEditor({ task, onLogged }) {
           </dl>
 
           {editable ? <div className="record-block">
-            <span className="label-mono section-label">Quick status</span>
+            <span className="label-sm section-label">Quick status</span>
             <div className="action-row">
               {TASK_STATUSES.filter(s => s.id !== task.status && s.id !== 'pending').map(s => {
                 const gated = s.id === 'done' && blockers.length > 0
@@ -305,7 +305,7 @@ function TaskEditor({ task, onLogged }) {
                 <ul>
                   {blockers.map(b => (
                     <li key={b.task.id}>
-                      <span className="mono-faint">{b.kind === 'subtask' ? 'Open sub-task' : 'Urgent bug'}</span>
+                      <span className="meta-text">{b.kind === 'subtask' ? 'Open sub-task' : 'Urgent bug'}</span>
                       {canSee(b.task, role.id) ? (
                         <button type="button" className="td__issue" onClick={() => setHashParams({ task: b.task.id })}>
                           <span className="mono">{b.task.id}</span> {b.task.title}
@@ -320,7 +320,7 @@ function TaskEditor({ task, onLogged }) {
 
           {!editable ? <ReadOnlyDetails task={task} /> : mode === 'log' ? (
             <form className="form td__form" onSubmit={submitLog}>
-              <h3 className="label-mono section-label field--wide">Log work on {task.id}</h3>
+              <h3 className="label-sm section-label field--wide">Log work on {task.id}</h3>
               <LogWorkFields taskId={task.id} member={task.assignee} />
               <div className="form__actions">
                 <button type="button" className="btn btn--secondary" onClick={() => setMode('edit')}>Cancel</button>
@@ -329,7 +329,7 @@ function TaskEditor({ task, onLogged }) {
             </form>
           ) : (
             <form className="form td__form" onSubmit={save} aria-label="Edit details">
-              <h3 className="label-mono section-label field--wide">Edit details</h3>
+              <h3 className="label-sm section-label field--wide">Edit details</h3>
               <Field label="Title" wide>
                 <input className="input" name="title" required defaultValue={task.title} />
               </Field>
@@ -464,7 +464,7 @@ function Stepper({ id }) {
   return (
     <span className="td__stepper" role="group" aria-label="Board cards">
       {step(prev, 'Previous', 'chevron-up', 'k')}
-      <span className="mono-faint td__position">{at + 1} of {sequence.length}</span>
+      <span className="meta-text td__position">{at + 1} of {sequence.length}</span>
       {step(next, 'Next', 'chevron-down', 'j')}
     </span>
   )

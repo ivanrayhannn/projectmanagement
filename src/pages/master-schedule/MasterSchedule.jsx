@@ -207,7 +207,7 @@ function ItemRow({ row, range, showBaseline, showCritical, names, dragger }) {
             {row.name}
           </span>
           <span className="ms-name__meta">
-            <span className="mono-faint">{row.fn ? row.fn.code : row.isMilestone ? 'Milestone' : row.phase}</span>
+            <span className="meta-text">{row.fn ? row.fn.code : row.isMilestone ? 'Milestone' : row.phase}</span>
             {showCritical && row.critical ? (
               <span className="ms-crit" title={`On the critical path · float ${floatText(row.float)}`}>
                 Critical<span className="sr-only">, float {floatText(row.float, true)}</span>
@@ -251,7 +251,7 @@ function PhaseRows({ phase, range, showBaseline, showCritical, names, dragger })
         <th scope="rowgroup" id={id} className="ms-col ms-col--name">
           <span className="ms-name">
             <span className="ms-name__title">{phase.name}</span>
-            <span className="mono-faint">{phase.children.length} {phase.children.length === 1 ? 'item' : 'items'}</span>
+            <span className="meta-text">{phase.children.length} {phase.children.length === 1 ? 'item' : 'items'}</span>
           </span>
         </th>
         <td className="ms-col ms-col--start mono"><DateCell baseline={phase.start} current={phase.current.start} forecast={phase.current.start >= TODAY} kind="start" /></td>
@@ -496,7 +496,7 @@ export default function MasterSchedule() {
             </div>
             <div className="wrap-row">
               <label className="ms-project">
-                <span className="label-mono">Project</span>
+                <span className="label-sm">Project</span>
                 <select className="select-field" value={project.id} onChange={e => setHashParams({ project: e.target.value })}>
                   {db.projects.map(p => (
                     <option key={p.id} value={p.id}>{p.code} · {p.name}{withSchedule.has(p.id) ? '' : ' (empty)'}</option>
@@ -579,12 +579,12 @@ export default function MasterSchedule() {
                   <caption className="sr-only">Master Schedule of {project.name}: items by phase with baseline and actual or forecast dates, work days, finish variance and progress</caption>
                   <thead>
                     <tr>
-                      <th scope="col" className="ms-col ms-col--name label-mono">Phase / item</th>
-                      <th scope="col" className="ms-col ms-col--start label-mono">Start</th>
-                      <th scope="col" className="ms-col ms-col--end label-mono">End</th>
-                      <th scope="col" className="ms-col ms-col--days label-mono num">Days</th>
-                      <th scope="col" className="ms-col ms-col--var label-mono num"><abbr title="Finish variance in work days">Var.</abbr></th>
-                      <th scope="col" className="ms-col ms-col--progress label-mono">Progress</th>
+                      <th scope="col" className="ms-col ms-col--name label-sm">Phase / item</th>
+                      <th scope="col" className="ms-col ms-col--start label-sm">Start</th>
+                      <th scope="col" className="ms-col ms-col--end label-sm">End</th>
+                      <th scope="col" className="ms-col ms-col--days label-sm num">Days</th>
+                      <th scope="col" className="ms-col ms-col--var label-sm num"><abbr title="Finish variance in work days">Var.</abbr></th>
+                      <th scope="col" className="ms-col ms-col--progress label-sm">Progress</th>
                       <TimelineHead range={range} />
                     </tr>
                   </thead>

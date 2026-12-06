@@ -90,7 +90,7 @@ export default function Comments({ task, readOnly = false }) {
                 <div className="cm__body">
                   <div className="cm__meta">
                     <strong>{author?.name ?? c.by}</strong>
-                    <time className="mono-faint" dateTime={c.at}>{when(c.at)}</time>
+                    <time className="meta-text" dateTime={c.at}>{when(c.at)}</time>
                   </div>
                   <RichText source={c.text} />
                 </div>

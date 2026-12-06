@@ -76,7 +76,7 @@ export default function Attachments({ task, readOnly = false }) {
                 <Icon name={ICONS[extensionOf(file.name)] ?? 'file-text'} />
                 <div className="att__main">
                   {url ? <a className="att__name" href={url} target="_blank" rel="noopener noreferrer">{file.name}</a> : <span className="att__name">{file.name}</span>}
-                  <span className="mono-faint">
+                  <span className="meta-text">
                     {[file.kind, formatBytes(file.size), by && file.at ? `${by}, ${formatShort(file.at)}` : null].filter(Boolean).join(' · ')}
                   </span>
                 </div>
@@ -113,7 +113,7 @@ export default function Attachments({ task, readOnly = false }) {
               <Icon name={item.status === 'uploading' || item.status === 'checking' ? 'hourglass' : 'triangle-alert'} />
               <div className="att__main">
                 <span className="att__name">{item.file.name}</span>
-                <span className={item.status === 'uploading' || item.status === 'checking' ? 'mono-faint' : 'att__reason'}>
+                <span className={item.status === 'uploading' || item.status === 'checking' ? 'meta-text' : 'att__reason'}>
                   {item.status === 'checking' ? `Checking · ${formatBytes(item.file.size)}`
                     : item.status === 'uploading' ? `Uploading · ${formatBytes(item.file.size)}`
                     : item.status === 'failed' ? `Upload failed. ${item.reason}` : `Not attached. ${item.reason}`}

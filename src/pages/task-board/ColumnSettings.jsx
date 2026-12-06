@@ -69,7 +69,7 @@ function ColumnForm({ saved, counts, onDone }) {
           return (
             <li key={c.status} className={'cs__row' + (c.hidden ? ' is-hidden' : '')}>
               <div className="cs__head">
-                <span className="label-mono cs__status">Status: {BOARD_COLUMNS.find(b => b.status === c.status)?.label ?? c.status}</span>
+                <span className="label-sm cs__status">Status: {BOARD_COLUMNS.find(b => b.status === c.status)?.label ?? c.status}</span>
                 <span className="cs__order">
                   <button type="button" id={`cs-up-${c.status}`} className="icon-btn" aria-label={`Move ${name} up`} aria-disabled={i === 0 || undefined} onClick={() => move(c.status, -1)}>
                     <Icon name="arrow-up" />
