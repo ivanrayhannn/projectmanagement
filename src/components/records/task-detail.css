@@ -224,3 +224,133 @@
   align-self: flex-start;
   max-width: 100%;
 }
+
+/* Section head with an optional action on the right (e.g. Edit description). */
+.td__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 20px;
+}
+
+/* Rich text: descriptions written with the toolbar editor. */
+.rich-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.rich-text p,
+.rich-text ul,
+.rich-text ol,
+.rich-text h4 {
+  margin: 0;
+}
+
+.rich-text ul,
+.rich-text ol {
+  padding-left: 1.4em;
+}
+
+.rich-text h4 {
+  color: var(--color-text-strong);
+  font-size: var(--text-body-lg);
+}
+
+.rich-text strong {
+  color: var(--color-text-strong);
+}
+
+.rich-text code {
+  padding: 1px 4px;
+  border-radius: var(--radius-compact);
+  background: var(--color-surface-muted);
+  font-family: var(--font-data);
+  font-size: 0.9em;
+}
+
+.rich-text a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.rte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rte__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rte__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.rte__tool {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.rte__tool:hover {
+  border-color: var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.rte__tool:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.rte__area {
+  min-height: 140px;
+  resize: vertical;
+  font-family: var(--font-data);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+}
+
+.rte__preview {
+  min-height: 140px;
+  padding: var(--space-3);
+  border: var(--border-hairline) dashed var(--color-border-strong);
+  border-radius: var(--radius-control);
+}
+
+.rte__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rte__count {
+  font-family: var(--font-data);
+}
+
+@media (pointer: coarse) {
+  .rte__tool {
+    width: 44px;
+    height: 44px;
+  }
+}

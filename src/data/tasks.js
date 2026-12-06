@@ -38,7 +38,7 @@ export const TASKS = [
   {
     id: 'TSK-211', title: 'SIT script: WhatsApp case intake (draft CR)', status: 'open', assignee: 'ardy', target: { type: 'project', id: 'crm' }, estimate: 8, due: '2026-12-02', priority: 'Medium',
     type: 'task', reporter: 'jundi',
-    description: 'Write the SIT script for cases that arrive through WhatsApp, following the draft change request. Cover intake, auto-assignment to an agent and the reply back to the customer.',
+    description: 'Write the SIT script for cases that arrive through **WhatsApp**, following the draft change request. Cover:\n\n- intake of a new case from a known customer number\n- auto-assignment to an agent by queue\n- the reply back to the customer in the same chat',
     acceptance: ['Each step names the expected result and the test data', 'Negative cases cover an unknown phone number and a closed case', 'The script is reviewed by the BA before SIT cycle 2'],
     links: [{ type: 'blockedBy', id: 'TSK-206' }],
     attachments: [{ name: 'CR-WhatsApp-intake-draft.pdf', kind: 'PDF' }],

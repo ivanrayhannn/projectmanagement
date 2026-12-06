@@ -8,6 +8,7 @@ import Modal, { Field } from '../ui/Modal.jsx'
 import { PRIORITY_TONE } from '../ui/TaskCard.jsx'
 import { MemberSelect, PRIORITIES, TargetSelect } from './TaskFields.jsx'
 import LogWorkFields from './LogWorkFields.jsx'
+import { RichText, RichTextEditor } from './RichText.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
 import { memberById, parseTargetKey } from '../../data/lookup.js'
@@ -18,14 +19,17 @@ import { setHashParams } from '../../lib/useHashRoute.js'
 import './task-detail.css'
 
 // One block of the main column: a small heading, an optional count, then its content.
-function Section({ title, count, children }) {
+function Section({ title, count, action, children }) {
   const id = 'td-' + title.toLowerCase().replace(/[^a-z]+/g, '-')
   return (
     <section className="td__section" aria-labelledby={id}>
-      <h3 id={id} className="label-mono section-label">
-        {title}
-        {count ? <span className="td__count">{count}</span> : null}
-      </h3>
+      <div className="td__section-head">
+        <h3 id={id} className="label-mono section-label">
+          {title}
+          {count ? <span className="td__count">{count}</span> : null}
+        </h3>
+        {action}
+      </div>
       {children}
     </section>
   )
@@ -56,6 +60,7 @@ const activityOptions = (task, logs) => [
 function TaskEditor({ task, onLogged }) {
   const [status, setStatus] = useState(task.status)
   const [mode, setMode] = useState('edit')
+  const [editingDescription, setEditingDescription] = useState(false)
   const [activity, setActivity] = useState(task.comments?.length ? 'comments' : 'work')
   const db = useDb()
   const logs = db.worklogs.filter(w => w.taskId === task.id)
@@ -108,8 +113,27 @@ function TaskEditor({ task, onLogged }) {
 
       <div className="td__grid">
         <div className="td__main">
-          <Section title="Description">
-            {task.description ? <p className="td__text">{task.description}</p> : <p className="hint">No description yet.</p>}
+          <Section
+            title="Description"
+            action={editingDescription ? null : (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditingDescription(true)}>
+                <Icon name={task.description ? 'pencil' : 'plus'} />
+                {task.description ? 'Edit description' : 'Add description'}
+              </button>
+            )}
+          >
+            {editingDescription ? (
+              <RichTextEditor
+                label="Description"
+                initial={task.description ?? ''}
+                placeholder="What needs to happen and why. Lines starting with - make a list."
+                onSave={description => {
+                  updateTask(task.id, { description: description || undefined }, description ? 'Description saved' : 'Description removed')
+                  setEditingDescription(false)
+                }}
+                onCancel={() => setEditingDescription(false)}
+              />
+            ) : task.description ? <RichText source={task.description} className="td__text" /> : <p className="hint">No description yet.</p>}
           </Section>
 
           <Section title="Acceptance criteria" count={task.acceptance?.length}>
