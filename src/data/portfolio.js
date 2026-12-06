@@ -178,9 +178,9 @@ export const KPI = {
     foot: '146 of 158 people assigned',
     // Share of people by load band: healthy / stretched / overloaded.
     bands: [
-      { share: 62, tone: 'var(--color-positive)' },
-      { share: 24, tone: 'var(--color-warning)' },
-      { share: 14, tone: 'var(--color-danger)' },
+      { share: 62, label: 'healthy (≤ 100%)', tone: 'var(--color-positive)' },
+      { share: 24, label: 'stretched (101–110%)', tone: 'var(--color-warning)' },
+      { share: 14, label: 'overloaded (> 110%)', tone: 'var(--color-danger)' },
     ],
   },
 }

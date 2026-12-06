@@ -76,7 +76,7 @@ export default function KpiRow({ projects, planPct, actualPct }) {
 
       <KpiCard
         id="plan-actual"
-        icon="trending-down"
+        icon={gap < 0 ? 'trending-down' : 'trending-up'}
         label="Plan vs actual"
         value={(gap > 0 ? '+' : '') + gap}
         suffix="pts"
@@ -106,9 +106,9 @@ export default function KpiRow({ projects, planPct, actualPct }) {
         deltaTone="var(--color-warning)"
         foot={KPI.manpower.foot}
       >
-        <div className="kpi__bands" aria-hidden="true">
+        <div className="kpi__bands" role="img" aria-label={'People by load: ' + KPI.manpower.bands.map(b => `${b.share}% ${b.label}`).join(', ')}>
           {KPI.manpower.bands.map(band => (
-            <span key={band.tone} className="kpi__band" style={{ flex: band.share, background: band.tone }}></span>
+            <span key={band.tone} className="kpi__band" style={{ flex: band.share, background: band.tone }} title={`${band.share}% ${band.label}`}></span>
           ))}
         </div>
       </KpiCard>
