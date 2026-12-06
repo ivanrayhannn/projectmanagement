@@ -1,8 +1,9 @@
-import { and, eq, max, sql } from 'drizzle-orm'
+import { eq, max, sql } from 'drizzle-orm'
 import type { Db } from '../../db/client'
-import { functions, modules, projects, tasks, users } from '../../db/schema'
+import { functions, modules, projects } from '../../db/schema'
 import type { CellValue, Sheet } from '../../lib/xlsx'
 import { rollUpProject } from '../progress/rollup'
+import { loadFunctionContext, type FunctionContext } from './functionContext'
 import { validateFunctionChanges, type FunctionChanges, type FunctionPatchBody, type FunctionValues } from './functionRules'
 
 // Function List import from Excel, the server side of src/lib/functionImport.js: the same header
@@ -71,12 +72,6 @@ function statusKey(text: string): string {
   return (Object.keys(STATUS_LABELS) as Status[]).find(key => key === t || STATUS_LABELS[key].toLowerCase().replace(/\s+/g, '-') === t) ?? text
 }
 
-export type ImportContext = {
-  functions: (FunctionValues & { id: string; parentId: string | null; moduleId: string; hasTasks: boolean })[]
-  modules: { id: string; name: string }[]
-  // Active people who can be a PIC.
-  people: { id: string; name: string; email: string }[]
-}
 
 export type PlannedFunction = {
   existingId: string | null
@@ -104,7 +99,7 @@ export type ImportSummary = {
 }
 
 // "Bayu Prakoso" / "bayu" / "bayu.prakoso@example.com" -> user id; first names only when unique.
-function findPerson(people: ImportContext['people'], text: string): { id: string } | { ambiguous: true } | null {
+function findPerson(people: FunctionContext['people'], text: string): { id: string } | { ambiguous: true } | null {
   const t = text.toLowerCase()
   const exact = people.find(p => p.email.toLowerCase() === t || p.name.toLowerCase() === t)
   if (exact) return exact
@@ -122,7 +117,7 @@ const asNumber = (text: string) => (text === '' ? Number.NaN : Number(text))
  * what the database needs: sub-functions one level deep and in their parent's module, and no
  * sub-function under a parent whose own row cannot be saved.
  */
-export function summarizeImport(rows: SheetRow[], ctx: ImportContext): ImportSummary {
+export function summarizeImport(rows: SheetRow[], ctx: FunctionContext): ImportSummary {
   const byCode = new Map(ctx.functions.map(f => [f.code.toUpperCase(), f]))
   const byId = new Map(ctx.functions.map(f => [f.id, f]))
   const moduleName = (id: string | undefined) => ctx.modules.find(m => m.id === id)?.name ?? ''
@@ -235,45 +230,11 @@ export function summarizeImport(rows: SheetRow[], ctx: ImportContext): ImportSum
   return { rows: result, counts, newModules: [...newModules.values()].filter(name => result.some(r => r.plan?.moduleName === name)) }
 }
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-
-/** The project's functions, modules and possible PICs, as the import rules read them. */
-export async function loadImportContext(tx: Tx | Db, projectId: string): Promise<ImportContext> {
-  const rows = await tx.select().from(functions).where(eq(functions.projectId, projectId))
-  const withTasks = await tx
-    .selectDistinct({ id: tasks.functionId })
-    .from(tasks)
-    .where(and(eq(tasks.projectId, projectId), sql`${tasks.functionId} is not null`))
-  const taskSet = new Set(withTasks.map(t => t.id))
-  const mods = await tx.select({ id: modules.id, name: modules.name }).from(modules).where(eq(modules.projectId, projectId))
-  const people = await tx.select({ id: users.id, name: users.name, email: users.email }).from(users).where(eq(users.isActive, true))
-  return {
-    functions: rows.map(f => ({
-      id: f.id,
-      parentId: f.parentFunctionId,
-      moduleId: f.moduleId,
-      hasTasks: taskSet.has(f.id),
-      name: f.name,
-      code: f.functionCode,
-      pic: f.picId,
-      type: f.type,
-      complexity: f.complexity,
-      description: f.description,
-      mandays: f.estimateMandays,
-      status: f.status,
-      progress: f.progressPercent,
-      doc: f.docKind ? { kind: f.docKind, name: f.docName!, version: f.docVersion! } : null,
-    })),
-    modules: mods,
-    people,
-  }
-}
-
 /** Checks the rows against the project as stored, without saving. Null when the project does not exist. */
 export async function previewImport(db: Db, projectId: string, rows: SheetRow[]): Promise<ImportSummary | null> {
   const [project] = await db.select({ id: projects.id }).from(projects).where(eq(projects.id, projectId))
   if (!project) return null
-  return summarizeImport(rows, await loadImportContext(db, projectId))
+  return summarizeImport(rows, await loadFunctionContext(db, projectId))
 }
 
 export type AppliedImport = ImportSummary & { applied: { new: number; update: number; modules: number } }
@@ -287,7 +248,7 @@ export async function applyImport(db: Db, projectId: string, rows: SheetRow[]): 
   return db.transaction(async tx => {
     const [project] = await tx.select({ id: projects.id }).from(projects).where(eq(projects.id, projectId)).for('update')
     if (!project) return null
-    const summary = summarizeImport(rows, await loadImportContext(tx, projectId))
+    const summary = summarizeImport(rows, await loadFunctionContext(tx, projectId))
     const planned = summary.rows.filter(r => r.plan && (r.action === 'new' || r.action === 'update'))
 
     const moduleIds = new Map((await tx.select({ id: modules.id, name: modules.name }).from(modules).where(eq(modules.projectId, projectId))).map(m => [m.name.toLowerCase(), m.id]))

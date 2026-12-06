@@ -257,6 +257,29 @@ A parent's `mandays` is the sum of its children and its `progress` their man-day
 (PRD rule 1), worked out from the leaves on every request, the same way the screen does it. The
 project's progress weighs only the modules that have functions.
 
+### `PATCH /api/projects/{id}/functions` (bulk edit)
+
+Sets the same values on several functions, each checked with the single-edit rules, as the bulk
+edit on screen does (`validateBulkEdit`). Body:
+
+```json
+{ "ids": ["<function id>", "..."], "set": { "status": "done" } }
+```
+
+- `ids`: 1 to 500 functions of the project, each once.
+- `set`: any of `pic` (user id), `type`, `complexity`, `status`, `progress`; at least one.
+- A new status without a progress takes the one it implies (Done 100, Not started 0), except on a
+  function whose progress follows its tasks. Status and progress are ignored on functions with
+  sub-functions; a function that already has the values is skipped.
+
+All or nothing: if any function cannot take the values, nothing is saved and `422` lists each one
+with its messages (`invalid_rows`). With `?dryRun=true` nothing is saved either: the answer is the
+review step, with each function's `patch` and `impact`, the project's rolled-up progress before and
+after and every module or parent function whose progress moves. Saving rolls the project up.
+
+- `200`: `{ data: { rows, counts: { changed, skipped, errors }, impact, applied } }`.
+- `404`: no such project, or ids that are not functions of it (listed in `missing`).
+
 ### `PATCH /api/projects/{id}/functions/{functionId}`
 
 Edits one function with the rules of the edit form, repeated on the server with the same messages.

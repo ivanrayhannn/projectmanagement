@@ -8,7 +8,8 @@ import { seedDemoPortfolio } from '../../db/demoPortfolio'
 import { functions, modules, projects, tasks } from '../../db/schema'
 import { readWorkbook } from '../../lib/xlsx'
 import { demoDatabase, testDatabaseUrl } from '../../test/database'
-import { applyImport, findFunctionSheet, loadImportContext, previewImport, readFunctionSheet, type SheetRow } from './functionImport'
+import { loadFunctionContext } from './functionContext'
+import { applyImport, findFunctionSheet, previewImport, readFunctionSheet, type SheetRow } from './functionImport'
 
 const sheet = (rows: (string | number)[][]): SheetRow[] => readFunctionSheet(rows)!.rows
 const HEADER = ['Module', 'Code', 'Function name', 'Parent code', 'Type', 'Complexity', 'Man-days', 'PIC', 'Status', 'Progress %']
@@ -117,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)('Function List import (demo portfolio)', () =>
   it('leaves the progress of a function with tasks to its tasks', async () => {
     const lead = await fn('CRM-LD-02')
     await handle.db.insert(tasks).values({ code: 'TSK-950', projectId: crm, functionId: lead.id, title: 'Scoring', estimateHours: 8, progressPercent: 85 })
-    const ctx = await loadImportContext(handle.db, crm)
+    const ctx = await loadFunctionContext(handle.db, crm)
     expect(ctx.functions.find(f => f.code === 'CRM-LD-02')!.hasTasks).toBe(true)
     const row = (progress: number) => sheet([HEADER, ['Lead Management', 'CRM-LD-02', 'Lead scoring & qualification', '', 'Screen', 'High', 6, 'Jundi', 'In review', progress]])
     expect((await previewImport(handle.db, crm, row(85)))!.rows[0]).toMatchObject({ action: 'unchanged', errors: [] })
