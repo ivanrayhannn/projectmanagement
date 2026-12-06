@@ -36,3 +36,16 @@
 .tb-column__meta {
   color: var(--color-text-faint);
 }
+
+.tb-filters {
+  align-items: center;
+}
+
+.tb-filters__end {
+  margin-left: auto;
+}
+
+.tb-column--compact {
+  gap: var(--space-1);
+  padding: var(--space-2);
+}

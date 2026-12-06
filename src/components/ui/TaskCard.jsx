@@ -11,13 +11,31 @@ import { setHashParams } from '../../lib/useHashRoute.js'
 
 export const PRIORITY_TONE = { Urgent: 'danger', High: 'warning', Medium: 'info', Low: 'neutral' }
 
+/** Drag behaviour shared by the task cards: the card carries its task id; it fades while dragged. */
+export function useCardDrag(task, draggable) {
+  const [dragging, setDragging] = useState(false)
+  if (!draggable) return { dragging: false, props: {} }
+  return {
+    dragging,
+    props: {
+      draggable: true,
+      onDragStart: event => {
+        event.dataTransfer.setData('text/plain', task.id)
+        event.dataTransfer.effectAllowed = 'move'
+        setDragging(true)
+      },
+      onDragEnd: () => setDragging(false),
+    },
+  }
+}
+
 /**
  * Task card for boards and lists (PRD Kanban card): type and id, priority, title, labels, sub-tasks,
  * project/MA link, source ticket, assignee and due date. Clicking the card opens the task panel
  * (?task=<id>). draggable: the board passes it to allow drag and drop.
  */
 export default function TaskCard({ task, showAssignee = true, draggable = false }) {
-  const [dragging, setDragging] = useState(false)
+  const drag = useCardDrag(task, draggable)
   const db = useDb()
   const member = memberById[task.assignee]
   const overdue = task.status !== 'done' && task.due < TODAY
@@ -25,16 +43,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false 
   const subtasks = db.tasks.filter(t => t.parentId === task.id)
   const subtasksDone = subtasks.filter(t => t.status === 'done').length
   return (
-    <article
-      className={'task-card' + (dragging ? ' is-dragging' : '')}
-      draggable={draggable || undefined}
-      onDragStart={draggable ? event => {
-        event.dataTransfer.setData('text/plain', task.id)
-        event.dataTransfer.effectAllowed = 'move'
-        setDragging(true)
-      } : undefined}
-      onDragEnd={draggable ? () => setDragging(false) : undefined}
-    >
+    <article className={'task-card' + (drag.dragging ? ' is-dragging' : '')} {...drag.props}>
       <div className="task-card__top">
         <span className="task-card__id mono-faint" title={type.label}>
           <Icon name={type.icon} />

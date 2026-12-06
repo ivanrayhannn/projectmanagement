@@ -1037,3 +1037,65 @@ th[aria-sort='descending'] .sort-btn {
   align-items: center;
   gap: var(--space-1);
 }
+
+/* Compact card: denser spacing, two-line title, one row of people, labels and dates. */
+.task-card--compact {
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+
+.task-card--compact .task-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: var(--text-body-sm);
+  line-height: 1.4;
+}
+
+.task-card__waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+}
+
+.task-card__waiting iconify-icon {
+  flex: none;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.task-card__waiting span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.task-card__row .task-card__labels {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.task-card__row .task-card__labels li {
+  white-space: nowrap;
+}
+
+.task-card__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}

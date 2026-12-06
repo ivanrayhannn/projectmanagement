@@ -2,6 +2,8 @@ import { useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import TaskCard from '../../components/ui/TaskCard.jsx'
+import CompactTaskCard from '../../components/ui/CompactTaskCard.jsx'
+import Segmented from '../../components/ui/Segmented.jsx'
 import { FormModal, Field } from '../../components/ui/Modal.jsx'
 import NewTaskModal from '../../components/records/NewTaskModal.jsx'
 import { TASK_STATUSES } from '../../data/tasks.js'
@@ -16,14 +18,16 @@ import './task-board.css'
 /**
  * Route "/board": Kanban Board (Module 6) on the shared mock data: Open → On Progress → Pending → Done.
  * Cards carry type and id, priority, title, labels, sub-tasks, assignee and due date. Filters live in
- * the URL (?assignee=, ?target=). Cards drag between columns; dropping on Pending asks for the
- * blocker. Clicking a card opens the task panel.
+ * the URL (?assignee=, ?target=, ?cards=compact for the compact card). Cards drag between columns;
+ * dropping on Pending asks for the blocker. Clicking a card opens the task panel.
  */
 export default function TaskBoard() {
   const db = useDb()
   const { params } = useHashRoute()
   const assignee = params.get('assignee') ?? 'all'
   const target = params.get('target') ?? 'all'
+  const compact = params.get('cards') === 'compact'
+  const Card = compact ? CompactTaskCard : TaskCard
   const [creating, setCreating] = useState(false)
   const [dropOver, setDropOver] = useState(null)
   const [pendingMove, setPendingMove] = useState(null)
@@ -82,6 +86,14 @@ export default function TaskBoard() {
               Clear filters
             </button>
           ) : null}
+          <div className="tb-filters__end">
+            <Segmented
+              label="Card size"
+              options={[{ value: 'detailed', label: 'Detailed' }, { value: 'compact', label: 'Compact' }]}
+              value={compact ? 'compact' : 'detailed'}
+              onChange={value => setHashParams({ cards: value === 'compact' ? 'compact' : null })}
+            />
+          </div>
         </div>
 
         <div className="tb-board table-scroll">
@@ -91,7 +103,7 @@ export default function TaskBoard() {
             return (
               <section
                 key={col.id}
-                className={'tb-column tone-' + col.tone + (dropOver === col.id ? ' is-drop-target' : '')}
+                className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + (dropOver === col.id ? ' is-drop-target' : '')}
                 aria-label={col.label}
                 onDragOver={event => {
                   event.preventDefault()
@@ -106,7 +118,7 @@ export default function TaskBoard() {
                   <span>{col.label}</span>
                   <span className="tb-column__meta">{items.length} · {hours} h</span>
                 </h2>
-                {items.map(task => <TaskCard key={task.id} task={task} draggable />)}
+                {items.map(task => <Card key={task.id} task={task} draggable />)}
                 {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
               </section>
             )
