@@ -131,6 +131,26 @@ has `closed_at` exactly when it is done. A module that still has functions canno
 deleting a project removes its modules, functions and tasks. Sprint, board column and test case
 links on tasks arrive with those modules.
 
+### Progress roll-up (PRD rule 1)
+
+`server/domain/progress/rollup.ts` keeps every stored progress in the work breakdown in line,
+each level a man-day weighted average of the one below, rounded to a whole percent like the screen:
+
+| Level | From |
+|---|---|
+| function | its tasks, when it has any: each task without sub-tasks once, weighted by its estimate in hours; a done task counts 100% |
+| function with sub-functions | its sub-functions, by man-days; its man-days are their sum |
+| module | its functions, by man-days |
+| project | its modules that have functions, by man-days; a project without a Function List keeps its figure |
+
+A function without tasks keeps the progress entered for it. Statuses follow too: a parent is Done
+when all its sub-functions are, Not started when none has started, In review when all are in review
+or done, and In progress otherwise; a function driven by its tasks moves from Not started to In
+progress once work starts, asks for review at 100%, and leaves Done if a task reopens.
+`rollUpProject(tx, projectId)` recomputes a whole project and writes only the rows that changed;
+every write to tasks, functions or modules calls it in the same transaction. The demo seed uses it
+too, so the stored figures match the Function List screen.
+
 ```bash
 cp .env.example .env               # then set DATABASE_URL to your PostgreSQL database
 npm run db:migrate                 # apply migrations that have not run yet
@@ -254,11 +274,10 @@ Send any of these fields as JSON; the ones left out keep their values.
 | `doc` | `{ kind, name, version }` with kind `FSD`, `UISS` or `TSD` and a version like `1.2`, or `null` |
 
 `mandays`, `status` and `progress` belong to functions without sub-functions; a parent's are rolled
-up. After saving, the parent function and the module are rolled up again in the same transaction,
-and a parent's status follows its sub-functions (Done when all are done, Not started when none has
-started, In review when all are in review or done). A new document drops the link of the old file.
+up, and the `progress` of a function with tasks follows them. After saving, the project is rolled up
+again in the same transaction (see Progress roll-up). A new document drops the link of the old file.
 
-- `200`: `{ data: { function, rollup: { parentFunction, module } } }`.
+- `200`: `{ data: { function, rollup: { parentFunction, module, project } } }`.
 - `422`: `{ error: { code: "invalid_fields", fields: { progress: "A Done function is 100%. ..." } } }`,
   keyed by the form's field names (`docKind`, `docName`, `docVersion` for the document).
 - `400`: the body is not JSON, has an unknown field, or a field of the wrong type.

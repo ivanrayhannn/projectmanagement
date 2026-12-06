@@ -7,7 +7,6 @@ import { documentKind, functionComplexity, functionStatus, functionType } from '
 export const CODE_PATTERN = /^[A-Z0-9][A-Z0-9.-]{1,23}$/
 export const MAX_MANDAYS = 250
 
-type Status = (typeof functionStatus.enumValues)[number]
 type Doc = { kind: (typeof documentKind.enumValues)[number]; name: string; version: string }
 
 /**
@@ -54,7 +53,7 @@ export type FunctionChanges = {
   complexity: (typeof functionComplexity.enumValues)[number]
   description: string | null
   mandays?: number
-  status?: Status
+  status?: (typeof functionStatus.enumValues)[number]
   progress?: number
   doc: Doc | null
 }
@@ -62,16 +61,17 @@ export type FunctionChanges = {
 export type FieldErrors = Record<string, string>
 
 const ROLLED_UP = 'Rolled up from its sub-functions. Edit those instead.'
+const FROM_TASKS = 'Follows its tasks. Update their progress instead.'
 
 /**
  * Checks the stored values with the body applied. isParent: the function has sub-functions, so
- * its man-days, status and progress are rolled up and cannot be set. codeTaken / picExists come
- * from the database. Returns the errors, or the values to store.
+ * its man-days, status and progress are rolled up and cannot be set. hasTasks: its progress follows
+ * its tasks (PRD rule 1) and cannot be set either. codeTaken / picExists come from the database. Returns the errors, or the values to store.
  */
 export function validateFunctionChanges(
   current: FunctionValues,
   body: FunctionPatchBody,
-  { isParent, codeTaken, picExists }: { isParent: boolean; codeTaken: (code: string) => boolean; picExists: boolean },
+  { isParent, hasTasks = false, codeTaken, picExists }: { isParent: boolean; hasTasks?: boolean; codeTaken: (code: string) => boolean; picExists: boolean },
 ): { errors: FieldErrors; changes: FunctionChanges | null } {
   const errors: FieldErrors = {}
   const v = { ...current, ...body }
@@ -117,7 +117,9 @@ export function validateFunctionChanges(
     const status = v.status
     if (!(functionStatus.enumValues as readonly string[]).includes(status)) errors.status = 'Choose a status.'
 
-    if (!Number.isInteger(progress) || progress < 0 || progress > 100) {
+    if (hasTasks && 'progress' in body) {
+      errors.progress = FROM_TASKS
+    } else if (!Number.isInteger(progress) || progress < 0 || progress > 100) {
       errors.progress = 'Enter a whole number from 0 to 100.'
     } else if (!errors.status) {
       if (status === 'done' && progress !== 100) errors.progress = 'A Done function is 100%. Set 100 or change the status.'
@@ -141,14 +143,4 @@ export function validateFunctionChanges(
   return Object.keys(errors).length ? { errors, changes: null } : { errors, changes }
 }
 
-/**
- * Status of a function with sub-functions, from its children: Done when all are done, Not started
- * when none has started, In review when all are in review or done, otherwise In progress. Keeps a
- * parent's stored status in line with its rolled-up progress.
- */
-export function parentStatus(children: Status[]): Status {
-  if (children.every(s => s === 'done')) return 'done'
-  if (children.every(s => s === 'not-started')) return 'not-started'
-  if (children.every(s => s === 'done' || s === 'in-review')) return 'in-review'
-  return 'in-progress'
-}
+export { parentStatus } from '../progress/rollup'

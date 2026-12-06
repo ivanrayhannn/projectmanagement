@@ -1,6 +1,9 @@
 import { asc, eq } from 'drizzle-orm'
 import type { Db } from '../../db/client'
 import { functions, modules, projects, users } from '../../db/schema'
+import { weightedProgress } from '../progress/rollup'
+
+export { weightedProgress }
 
 type FunctionRow = {
   id: string
@@ -25,16 +28,6 @@ export type ModuleNode = ModuleRow & { mandays: number; progress: number; count:
 export type FunctionTree = {
   project: { id: string; code: string; name: string; mandays: number; progress: number; count: number }
   modules: ModuleNode[]
-}
-
-type Figures = { mandays: number; progress: number }
-
-/** Progress weighted by man-days (PRD rule 1); equal weights when nothing has an estimate. */
-export function weightedProgress(nodes: Figures[]): number {
-  if (!nodes.length) return 0
-  const mandays = nodes.reduce((sum, n) => sum + n.mandays, 0)
-  if (mandays === 0) return Math.round(nodes.reduce((sum, n) => sum + n.progress, 0) / nodes.length)
-  return Math.round(nodes.reduce((sum, n) => sum + n.progress * n.mandays, 0) / mandays)
 }
 
 const byCode = (a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code, 'en', { numeric: true })

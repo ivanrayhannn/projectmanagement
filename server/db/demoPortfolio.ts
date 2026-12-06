@@ -5,8 +5,8 @@ import { sql } from 'drizzle-orm'
 import { PERIODS, PROJECTS, TODAY_INDEX } from '../../src/data/portfolio.js'
 import { FUNCTIONS, MODULES } from '../../src/data/functions.js'
 import { TEAM } from '../../src/data/team.js'
-import { buildFunctionTree } from '../../src/lib/functionTree.js'
 import { actualSeries, planSeries } from '../../src/pages/portfolio-dashboard/SCurve.jsx'
+import { rollUpProject } from '../domain/progress/rollup'
 import type { Db } from './client'
 import { functions, modules, projectMembers, projectProgressSnapshots, projectRecoveryActions, projects, users } from './schema'
 
@@ -52,25 +52,19 @@ function snapshotsFor(project: DemoProject) {
  * functions and tasks that hang off them).
  */
 type DemoFunction = (typeof FUNCTIONS)[number]
-type FunctionNode = { id: string; mandays: number; progress: number; children: FunctionNode[] }
 
-// The Function List of one project. Parents (modules, functions with sub-functions) store their
-// rolled-up progress, as the domain layer keeps it; their own man-day estimate stays 0.
+// The Function List of one project. Leaves keep the figures the prototype gives them; parents
+// (functions with sub-functions, modules, the project) are then rolled up by the same code the API
+// uses (PRD rule 1), so a parent's own man-day estimate stays 0.
 async function seedFunctionList(tx: Tx, projectKey: string, projectId: string, userId: (name: string) => string) {
-  const tree = buildFunctionTree(MODULES, FUNCTIONS, projectKey) as { modules: (FunctionNode & { id: string })[] }
-  const rolled = new Map<string, number>()
-  const walk = (node: FunctionNode) => {
-    if (node.children.length) rolled.set(node.id, node.progress)
-    node.children.forEach(walk)
-  }
-  tree.modules.forEach(walk)
+  const parentIds = new Set(FUNCTIONS.map(f => f.parentId).filter(Boolean))
   const memberName = (id: string) => TEAM.find(m => m.id === id)!.name
 
   const moduleIds = new Map<string, string>()
   for (const m of MODULES.filter(m => m.projectId === projectKey)) {
     const [row] = await tx
       .insert(modules)
-      .values({ projectId, name: m.name, description: m.description, orderIndex: m.order, progressPercent: rolled.get(m.id) ?? 0 })
+      .values({ projectId, name: m.name, description: m.description, orderIndex: m.order })
       .returning({ id: modules.id })
     moduleIds.set(m.id, row.id)
   }
@@ -92,8 +86,8 @@ async function seedFunctionList(tx: Tx, projectKey: string, projectId: string, u
         complexity: f.complexity as 'Low' | 'Medium' | 'High',
         estimateMandays: f.mandays,
         picId: userId(memberName(f.pic)),
-        status: f.status as 'not-started' | 'in-progress' | 'in-review' | 'done',
-        progressPercent: rolled.get(f.id) ?? f.progress,
+        status: parentIds.has(f.id) ? 'not-started' : (f.status as 'not-started' | 'in-progress' | 'in-review' | 'done'),
+        progressPercent: parentIds.has(f.id) ? 0 : f.progress,
         docKind: doc?.kind ?? null,
         docName: doc?.name ?? null,
         docVersion: doc?.version ?? null,
@@ -101,6 +95,7 @@ async function seedFunctionList(tx: Tx, projectKey: string, projectId: string, u
       .returning({ id: functions.id })
     functionIds.set(f.id, row.id)
   }
+  if (functionIds.size) await rollUpProject(tx, projectId)
   return { modules: moduleIds.size, functions: functionIds.size }
 }
 

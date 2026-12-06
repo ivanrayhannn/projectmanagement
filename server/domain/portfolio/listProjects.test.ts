@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { FUNCTIONS, MODULES } from '../../../src/data/functions.js'
 import { PROJECTS } from '../../../src/data/portfolio.js'
 import { STATUS_RANK } from '../../../src/data/status.js'
+import { buildFunctionTree } from '../../../src/lib/functionTree.js'
 import { demoDatabase, testDatabaseUrl } from '../../test/database'
 import { listPortfolioProjects } from './listProjects'
 import { projectListQuery } from './projectQuery'
@@ -109,7 +111,11 @@ describe.skipIf(!testDatabaseUrl)('listPortfolioProjects', () => {
 
   it('falls back to the project progress before the first snapshot', async () => {
     const { data } = await list({ asOf: '2026-01-01' })
-    expect(data.find(p => p.code === 'CRM-P2')).toMatchObject({ plan: null, actual: 41, gap: null, tasks: 0, overdue: 0, snapshotDate: null })
+    // CRM has a Function List, so its stored progress is the list rolled up (PRD rule 1).
+    const rolledUp = buildFunctionTree(MODULES, FUNCTIONS, 'crm').progress
+    expect(data.find(p => p.code === 'CRM-P2')).toMatchObject({ plan: null, actual: rolledUp, gap: null, tasks: 0, overdue: 0, snapshotDate: null })
+    // DWH has none, so it keeps the figure it was given.
+    expect(data.find(p => p.code === 'DWH-08')!.actual).toBe(PROJECTS.find(p => p.code === 'DWH-08')!.actual)
   })
 
   it('returns an empty page when nothing matches', async () => {
