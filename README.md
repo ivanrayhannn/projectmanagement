@@ -486,6 +486,15 @@ timeline shows.
 The checklist calls answer the whole list, so the panel redraws from one response. Each change is
 its own call, so two people ticking different criteria never undo each other.
 
+- `GET /api/tasks/{taskId}/comments`: `{ task, total, items }`, oldest first, each `{ id, body,
+  author, mentions: [{ id, name }], createdAt }`.
+- `POST /api/tasks/{taskId}/comments` with `{ authorId, body, mentions }` (`201`): the body is the
+  description's Markdown subset, up to 2000 characters, where `@id` marks a mention. `mentions`
+  holds the ids of the people picked after "@" (repeats count once, at most 50). Each must be an
+  active person who can see the issue (a vendor sees only the issues assigned to them), else `422`
+  on `mentions.N`. The answer is `{ comment, notify }`, where `notify` lists everyone mentioned
+  except the author, for the notification job. Logged as "Commented".
+
 ### Tests
 
 ```bash
