@@ -56,3 +56,27 @@ export function monthEnd(ym) {
   const [y, m] = ym.split('-').map(Number)
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
 }
+
+/** ISO date `days` after `iso` (negative goes back). */
+export function addDays(iso, days) {
+  return new Date(toDate(iso).getTime() + days * DAY).toISOString().slice(0, 10)
+}
+
+/** Monday of the week that holds `iso`. */
+export function weekStart(iso) {
+  const weekday = (toDate(iso).getUTCDay() + 6) % 7
+  return addDays(iso, -weekday)
+}
+
+/**
+ * Work days from start to end inclusive: Saturdays and Sundays do not count (PRD business rule 5).
+ * National holidays join once the company calendar exists in Settings.
+ */
+export function workDays(startIso, endIso) {
+  let count = 0
+  for (let day = startIso; day <= endIso; day = addDays(day, 1)) {
+    const weekday = toDate(day).getUTCDay()
+    if (weekday !== 0 && weekday !== 6) count += 1
+  }
+  return count
+}

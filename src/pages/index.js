@@ -8,6 +8,7 @@ const Presales = lazy(() => import('./presales/Presales.jsx'))
 const ChangeRequests = lazy(() => import('./change-requests/ChangeRequests.jsx'))
 const PortfolioDashboard = lazy(() => import('./portfolio-dashboard/PortfolioDashboard.jsx'))
 const FunctionList = lazy(() => import('./functions/FunctionList.jsx'))
+const MasterSchedule = lazy(() => import('./master-schedule/MasterSchedule.jsx'))
 const TaskBoard = lazy(() => import('./task-board/TaskBoard.jsx'))
 const Assignments = lazy(() => import('./assignments/Assignments.jsx'))
 const WorkHistory = lazy(() => import('./work-history/WorkHistory.jsx'))
@@ -26,6 +27,7 @@ export const PAGES = [
   { id: 'change-requests', title: 'Change Requests', route: '/change-requests', component: ChangeRequests },
   { id: 'portfolio-dashboard', title: 'Project Management', route: '/projects', component: PortfolioDashboard },
   { id: 'functions', title: 'Function List', route: '/functions', component: FunctionList },
+  { id: 'master-schedule', title: 'Master Schedule', route: '/schedule', component: MasterSchedule },
   { id: 'task-board', title: 'Ticket & Task Board', route: '/board', component: TaskBoard },
   { id: 'assignments', title: 'Assignment & My Tasks', route: '/assignments', component: Assignments },
   { id: 'work-history', title: 'Work History', route: '/work-history', component: WorkHistory },

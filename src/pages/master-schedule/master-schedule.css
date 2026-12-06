@@ -1,0 +1,461 @@
+/* Master Schedule (/schedule): frozen left columns, week-scale timeline on the right. */
+
+.ms-card {
+  overflow: hidden;
+}
+
+.ms-project {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-text-faint);
+}
+
+.ms-card .panel-head > .wrap-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ms-project .select-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Frozen column widths; each column's `left` is the sum of the ones before it. */
+.ms-table {
+  --ms-name: 264px;
+  --ms-start: 112px;
+  --ms-end: 112px;
+  --ms-days: 64px;
+  --ms-progress: 128px;
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.ms-scroll {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.ms-scroll:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.ms-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface);
+  vertical-align: bottom;
+}
+
+.ms-col {
+  position: sticky;
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+.ms-table thead .ms-col {
+  z-index: 3;
+}
+
+.ms-col--name {
+  left: 0;
+  width: var(--ms-name);
+  min-width: var(--ms-name);
+  max-width: var(--ms-name);
+  text-align: left;
+}
+
+.ms-col--start {
+  left: var(--ms-name);
+  width: var(--ms-start);
+  min-width: var(--ms-start);
+}
+
+.ms-col--end {
+  left: calc(var(--ms-name) + var(--ms-start));
+  width: var(--ms-end);
+  min-width: var(--ms-end);
+}
+
+.ms-col--days {
+  left: calc(var(--ms-name) + var(--ms-start) + var(--ms-end));
+  width: var(--ms-days);
+  min-width: var(--ms-days);
+}
+
+.ms-col--progress {
+  left: calc(var(--ms-name) + var(--ms-start) + var(--ms-end) + var(--ms-days));
+  width: var(--ms-progress);
+  min-width: var(--ms-progress);
+  /* Edge between the frozen columns and the scrolling timeline. */
+  box-shadow: inset -1px 0 0 var(--color-border-strong);
+}
+
+.ms-table td.mono {
+  color: var(--color-text);
+}
+
+.ms-row th,
+.ms-row td {
+  height: 44px;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.ms-row th.ms-col--name {
+  padding-left: calc(var(--space-4) + var(--space-6));
+  font-weight: var(--weight-regular);
+  color: var(--color-text);
+}
+
+.ms-row--phase th,
+.ms-row--phase td.ms-col {
+  background: var(--color-surface-glass);
+}
+
+.ms-row--phase th.ms-col--name {
+  padding-left: var(--space-4);
+}
+
+.ms-row--phase .ms-name__title {
+  font-family: var(--font-heading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.ms-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ms-name__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  font-size: var(--text-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-name__title iconify-icon {
+  flex: none;
+  color: var(--color-text-faint);
+}
+
+.ms-name__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ms-name__meta .tag {
+  font-size: 10px;
+}
+
+.ms-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ms-progress__value {
+  min-width: 4ch;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+/* Timeline */
+
+.ms-table .ms-track {
+  padding: 0;
+}
+
+.ms-track__inner {
+  position: relative;
+  height: 100%;
+  min-height: 43px;
+  /* Week grid lines. */
+  background-image: repeating-linear-gradient(to right, var(--color-border) 0 1px, transparent 1px 35px);
+}
+
+.ms-track--head .ms-track__inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 52px;
+  background-image: none;
+}
+
+.ms-months {
+  position: relative;
+  height: 26px;
+}
+
+.ms-month {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-2);
+  border-left: var(--border-hairline) solid var(--color-border-strong);
+  font-family: var(--font-heading);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.ms-weeks {
+  display: flex;
+  height: 24px;
+}
+
+.ms-week {
+  flex: none;
+  padding-left: 4px;
+  border-left: var(--border-hairline) solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 24px;
+  color: var(--color-text-faint);
+}
+
+.ms-bar {
+  position: absolute;
+  top: 50%;
+  height: 14px;
+  overflow: hidden;
+  transform: translateY(-50%);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bar) 30%, transparent);
+}
+
+.ms-bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--bar);
+}
+
+.ms-bar--planned {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--bar);
+}
+
+/* Phase span: a thin bracket from the first item to the last. */
+.ms-summary {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 1px;
+  background: var(--color-text);
+}
+
+.ms-summary::before,
+.ms-summary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 10px;
+  background: var(--color-text);
+}
+
+.ms-summary::before {
+  left: 0;
+}
+
+.ms-summary::after {
+  right: 0;
+}
+
+.ms-milestone {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid var(--bar);
+  background: var(--color-surface);
+}
+
+.ms-milestone--done,
+.ms-milestone--late {
+  background: var(--bar);
+}
+
+.ms-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--color-danger);
+  pointer-events: none;
+}
+
+.ms-today--head {
+  top: 4px;
+  bottom: 0;
+}
+
+.ms-today__chip {
+  position: absolute;
+  top: 0;
+  padding: 0 6px;
+  transform: translateX(-50%);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+/* Legend */
+
+.ms-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  list-style: none;
+  font-size: var(--text-body-sm);
+  color: var(--color-text-faint);
+}
+
+.ms-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ms-legend__bar {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bar);
+}
+
+.ms-legend__bar.ms-bar--planned {
+  background: transparent;
+}
+
+.ms-legend__milestone {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 2px solid var(--color-positive);
+  background: var(--color-positive);
+}
+
+.ms-legend__today {
+  display: inline-block;
+  height: 14px;
+  border-left: 1px dashed var(--color-danger);
+}
+
+/* States */
+
+.ms-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+}
+
+.ms-state > iconify-icon {
+  font-size: 28px;
+  color: var(--color-text-muted);
+}
+
+.ms-state p {
+  margin: 0;
+}
+
+.ms-state--error {
+  margin: var(--space-4);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-card);
+  background: var(--color-danger-surface);
+}
+
+.ms-state--error > iconify-icon {
+  color: var(--color-danger);
+}
+
+.ms-skeleton__row {
+  display: grid;
+  grid-template-columns: 240px 96px 96px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.ms-skeleton__track {
+  display: block;
+}
+
+/* Tablet and below: only the name stays frozen, the rest scrolls with the timeline. */
+@media (max-width: 1024px) {
+  .ms-table {
+    --ms-name: 216px;
+  }
+
+  .ms-col--start,
+  .ms-col--end,
+  .ms-col--days,
+  .ms-col--progress {
+    position: static;
+  }
+
+  .ms-table thead .ms-col--start,
+  .ms-table thead .ms-col--end,
+  .ms-table thead .ms-col--days,
+  .ms-table thead .ms-col--progress {
+    position: sticky;
+    left: auto;
+  }
+
+  .ms-col--progress {
+    box-shadow: none;
+  }
+
+  .ms-col--name {
+    box-shadow: inset -1px 0 0 var(--color-border-strong);
+  }
+
+  .ms-skeleton__row {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+
+  .ms-skeleton__row > :nth-child(2),
+  .ms-skeleton__row > :nth-child(3) {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .ms-table {
+    --ms-name: 168px;
+  }
+}
