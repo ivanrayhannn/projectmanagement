@@ -119,6 +119,9 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `modules` | level 2 of the work breakdown: the modules of a project, in order, with rolled-up progress |
 | `functions` | the Function List: functions of a module and their sub-functions, code, type, complexity, man-days, PIC, status, progress and latest FSD/UISS/TSD |
 | `tasks` | tasks, bugs and change requests of a project, optionally under a function and a parent task |
+| `gantt_items` | the Master Schedule: work items and milestones per phase (Requirement to Hypercare), baseline and actual dates, predecessor with FS/SS/FF, link to a function or task, baseline version |
+| `schedule_revisions` | baseline revisions v1, v2, … per project: reason, the dates each item moves from and to, who asked, and who approved or rejected it and when |
+| `holidays` | days off for the work-day calendar: national holidays and company leave days, or a project's own days off |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
 or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
@@ -130,6 +133,17 @@ is at 100% and a Not started one at 0%, estimates go in steps of 0.5 man-day up 
 has `closed_at` exactly when it is done. A module that still has functions cannot be deleted;
 deleting a project removes its modules, functions and tasks. Sprint, board column and test case
 links on tasks arrive with those modules.
+
+In the Master Schedule (PRD rule 3), baseline dates change only through a revision. Revisions are
+numbered per project, at most one waits for a decision at a time, and a decided one always names
+who decided and when. An item's `baseline_version` points at a revision of its own project, or is
+empty while the schedule is a draft. A predecessor, function or task is always in the same
+project; an item links to a function or a task, not both. Dates run forward, a milestone is one
+day with no effort, and an item with its own progress is at 100% once it has an actual end. An
+item that others depend on, or a function or task on the schedule, cannot be deleted until
+they are relinked. National holidays apply to every project; a project can add its own days off
+(rule 5; Saturdays and Sundays are never work days). Deleting a project removes its schedule,
+revisions and own days off.
 
 ### Progress roll-up (PRD rule 1)
 

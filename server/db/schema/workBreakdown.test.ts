@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)('work breakdown schema (modules, functions, ta
     pic = (await db.select({ id: users.id }).from(users).limit(1))[0].id
   })
   beforeEach(async () => {
-    await db.execute(sql`truncate table tasks, functions, modules`)
+    await db.execute(sql`truncate table tasks, functions, modules cascade`)
   })
   afterAll(async () => {
     await handle?.pool.end()

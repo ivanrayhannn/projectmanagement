@@ -33,3 +33,12 @@ export const taskType = pgEnum('task_type', ['Epic', 'Story', 'Task', 'Sub-task'
 export const taskStatus = pgEnum('task_status', ['open', 'progress', 'pending', 'done'])
 
 export const taskPriority = pgEnum('task_priority', ['Urgent', 'High', 'Medium', 'Low'])
+
+// Master Schedule (src/data/schedule.js SCHEDULE_PHASES, src/lib/schedule.js DEPENDENCY_TYPES).
+export const schedulePhase = pgEnum('schedule_phase', ['Requirement', 'Design', 'Development', 'SIT', 'UAT', 'Go-Live', 'Hypercare'])
+
+// FS: starts after the predecessor finishes. SS: starts with it. FF: finishes with it.
+export const dependencyType = pgEnum('dependency_type', ['FS', 'SS', 'FF'])
+
+// Baseline revisions wait for a PM's decision (PRD rule 3).
+export const revisionStatus = pgEnum('revision_status', ['Pending', 'Approved', 'Rejected'])
