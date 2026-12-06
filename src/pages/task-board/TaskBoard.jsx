@@ -10,7 +10,7 @@ import { TEAM } from '../../data/team.js'
 import { describeTarget, parseTargetKey, targetKey } from '../../data/lookup.js'
 import { getDb, toast, useDb } from '../../store/db.js'
 import { canManageBoard, updateTask } from '../../store/actions.js'
-import { boardColumns, wipState } from '../../data/kanban.js'
+import { SWIMLANES, boardColumns, laneOf, lanesFor, wipState } from '../../data/kanban.js'
 import { useRole } from '../../lib/permissions.js'
 import ColumnSettings from './ColumnSettings.jsx'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
@@ -21,9 +21,69 @@ import './task-board.css'
 /**
  * Route "/board": Kanban Board (Module 6) on the shared mock data: Open → On Progress → Pending → Done.
  * Cards carry type and id, priority, title, labels, sub-tasks, assignee and due date. Filters live in
- * the URL (?assignee=, ?target=, ?cards=compact for the compact card). Cards drag between columns;
- * dropping on Pending asks for the blocker. Clicking a card opens the task panel.
+ * the URL (?assignee=, ?target=, ?cards=compact for the compact card, ?lanes=assignee|module|priority
+ * for swimlanes). Cards drag between columns, inside their own lane; dropping on Pending asks for the
+ * blocker. Clicking a card opens the task panel.
  */
+
+// Column head: name, cards against the WIP limit, the WIP meter, and the notes when it is full.
+function ColumnHead({ col, items, total, filtered, warn }) {
+  const hours = items.reduce((sum, t) => sum + t.estimate, 0)
+  const state = wipState(total, col.wip)
+  return (
+    <>
+      <h2 className="tb-column__title label-mono">
+        <span>{col.label}</span>
+        <span className="tb-column__meta">
+          {col.wip != null ? <span className="tb-wip" title={`WIP limit ${col.wip}`}>{total} / {col.wip} WIP</span> : items.length}
+          {col.wip != null && filtered ? ` · ${items.length} shown` : ''}
+          {' · '}{hours} h
+        </span>
+      </h2>
+      {col.wip != null ? (
+        <div className="tb-wip-meter">
+          <span className="tb-wip-meter__bar" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, (total / col.wip) * 100)}%` }} />
+          </span>
+          {state === 'at' ? <span className="tb-wip-badge">At limit</span> : null}
+          {state === 'over' ? <span className="tb-wip-badge">Over by {total - col.wip}</span> : null}
+        </div>
+      ) : null}
+      {warn ? (
+        <p className="tb-wip-drop" role="status">
+          <Icon name="triangle-alert" />
+          At the WIP limit: this card would make it {total + 1} of {col.wip}.
+        </p>
+      ) : null}
+      {state === 'over' ? (
+        <p className="tb-wip-over">
+          <Icon name="triangle-alert" />
+          Over the WIP limit by {total - col.wip}. Finish work here before starting more.
+        </p>
+      ) : null}
+    </>
+  )
+}
+
+// One swimlane: a heading row across the board that folds the lane, then one cell per column.
+function Lane({ lane, count, collapsed, onToggle, children }) {
+  const id = `lane-${lane.id}`
+  return (
+    <>
+      <div className="tb-lane__head">
+        <h3 className="tb-lane__title">
+          <button type="button" className="tb-lane__toggle" aria-expanded={!collapsed} aria-controls={collapsed ? undefined : id} onClick={onToggle}>
+            <Icon name={collapsed ? 'chevron-right' : 'chevron-down'} />
+            <span className="tb-lane__name">{lane.label}</span>
+            {lane.detail ? <span className="mono-faint">{lane.detail}</span> : null}
+            <span className="tb-lane__count mono-faint">{count} {count === 1 ? 'card' : 'cards'}</span>
+          </button>
+        </h3>
+      </div>
+      {collapsed ? null : <div id={id} className="tb-lane__row" role="group" aria-label={lane.label}>{children}</div>}
+    </>
+  )
+}
 export default function TaskBoard() {
   const db = useDb()
   const { params } = useHashRoute()
@@ -33,7 +93,8 @@ export default function TaskBoard() {
   const Card = compact ? CompactTaskCard : TaskCard
   const [creating, setCreating] = useState(false)
   const [dropOver, setDropOver] = useState(null)
-  const [dragFrom, setDragFrom] = useState(null) // status of the card being dragged
+  const [dragFrom, setDragFrom] = useState(null) // { status, lane } of the card being dragged
+  const [collapsed, setCollapsed] = useState(() => new Set())
   const [pendingMove, setPendingMove] = useState(null)
   const [managing, setManaging] = useState(false)
   const role = useRole()
@@ -47,9 +108,22 @@ export default function TaskBoard() {
   const overdue = tasks.filter(t => t.status !== 'done' && t.due < TODAY).length
   const filtered = assignee !== 'all' || target !== 'all'
   const openId = params.get('task')
+  const lanesBy = SWIMLANES.some(l => l.value === params.get('lanes')) ? params.get('lanes') : 'none'
+  const lanes = lanesBy === 'none' ? [] : lanesFor(lanesBy, tasks, db, TEAM)
+  const toggleLane = id => setCollapsed(set => {
+    const next = new Set(set)
+    const key = `${lanesBy}:${id}`
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    return next
+  })
 
-  // The panel steps through the cards in the order the board shows them: column by column, top down.
-  const order = shownColumns.flatMap(col => tasks.filter(t => t.status === col.status).map(t => t.id))
+  // The panel steps through the cards in the order the board shows them: column by column, top down;
+  // with swimlanes lane by lane (folded lanes skipped).
+  const inColumns = list => shownColumns.flatMap(col => list.filter(t => t.status === col.status).map(t => t.id))
+  const order = lanesBy === 'none'
+    ? inColumns(tasks)
+    : lanes.filter(lane => !collapsed.has(`${lanesBy}:${lane.id}`)).flatMap(lane => inColumns(tasks.filter(t => laneOf(lanesBy, t, db) === lane.id)))
   const orderKey = order.join(',')
   useEffect(() => setPanelSequence(orderKey ? orderKey.split(',') : []), [orderKey])
   useEffect(() => () => setPanelSequence([]), [])
@@ -70,6 +144,36 @@ export default function TaskBoard() {
   const columnOf = id => columns.find(c => c.status === id)
   // WIP is about the whole column, whatever the filters show.
   const countOf = id => db.tasks.filter(t => t.status === id).length
+
+  // Drag and drop. With swimlanes a card moves between columns inside its own lane; other lanes do
+  // not take it (the lane is the card's assignee, module or priority, which a drop does not change).
+  const cellKey = (lane, status) => `${lane ?? ''}|${status}`
+  const startDrag = event => {
+    const id = event.target.closest?.('[data-task-id]')?.dataset.taskId
+    const task = db.tasks.find(t => t.id === id)
+    setDragFrom(task ? { status: task.status, lane: lanesBy === 'none' ? null : laneOf(lanesBy, task, db) } : null)
+  }
+  const endDrag = () => {
+    setDragFrom(null)
+    setDropOver(null)
+  }
+  const dropProps = (lane, status) => ({
+    onDragOver: event => {
+      if (dragFrom && lane !== null && dragFrom.lane !== lane) return
+      event.preventDefault()
+      setDropOver(cellKey(lane, status))
+    },
+    onDragLeave: event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setDropOver(null)
+    },
+    onDrop: event => drop(event, status),
+  })
+  // Dragging a card from another column onto a full one: say what dropping it would do.
+  const wouldExceed = (col, key) => {
+    if (dropOver !== key || !dragFrom || dragFrom.status === col.status) return false
+    const state = wipState(countOf(col.status), col.wip)
+    return state === 'at' || state === 'over'
+  }
 
   function drop(event, statusId) {
     event.preventDefault()
@@ -132,6 +236,12 @@ export default function TaskBoard() {
                 Columns & WIP
               </button>
             ) : null}
+            <label className="tb-lanes-pick">
+              <span className="label-mono">Swimlanes</span>
+              <select className="select-field" value={lanesBy} onChange={e => setHashParams({ lanes: e.target.value === 'none' ? null : e.target.value })}>
+                {SWIMLANES.map(l => <option key={l.value} value={l.value}>{l.value === 'none' ? 'No swimlanes' : `By ${l.label.toLowerCase()}`}</option>)}
+              </select>
+            </label>
             <Segmented
               label="Card size"
               options={[{ value: 'detailed', label: 'Detailed' }, { value: 'compact', label: 'Compact' }]}
@@ -148,75 +258,69 @@ export default function TaskBoard() {
           </p>
         ) : null}
 
-        <div
-          className="tb-board table-scroll"
-          style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}
-          onDragStart={event => {
-            const id = event.target.closest?.('[data-task-id]')?.dataset.taskId
-            setDragFrom(db.tasks.find(t => t.id === id)?.status ?? null)
-          }}
-          onDragEnd={() => {
-            setDragFrom(null)
-            setDropOver(null)
-          }}
-        >
-          {shownColumns.map(col => {
-            const items = tasks.filter(t => t.status === col.status)
-            const hours = items.reduce((sum, t) => sum + t.estimate, 0)
-            const total = countOf(col.status)
-            const state = wipState(total, col.wip)
-            const over = state === 'over'
-            // Dragging a card from another column onto a full one: say what dropping it would do.
-            const wouldExceed = dropOver === col.status && dragFrom && dragFrom !== col.status && (state === 'at' || state === 'over')
-            return (
-              <section
-                key={col.status}
-                className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + ' wip-' + state + (dropOver === col.status ? ' is-drop-target' : '') + (wouldExceed ? ' is-drop-warn' : '')}
-                aria-label={col.wip != null ? `${col.label}, ${total} cards, WIP limit ${col.wip}` : col.label}
-                onDragOver={event => {
-                  event.preventDefault()
-                  setDropOver(col.status)
-                }}
-                onDragLeave={event => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setDropOver(null)
-                }}
-                onDrop={event => drop(event, col.status)}
-              >
-                <h2 className="tb-column__title label-mono">
-                  <span>{col.label}</span>
-                  <span className="tb-column__meta">
-                    {col.wip != null ? <span className="tb-wip" title={`WIP limit ${col.wip}`}>{total} / {col.wip} WIP</span> : items.length}
-                    {col.wip != null && filtered ? ` · ${items.length} shown` : ''}
-                    {' · '}{hours} h
-                  </span>
-                </h2>
-                {col.wip != null ? (
-                  <div className="tb-wip-meter">
-                    <span className="tb-wip-meter__bar" aria-hidden="true">
-                      <span style={{ width: `${Math.min(100, (total / col.wip) * 100)}%` }} />
-                    </span>
-                    {state === 'at' ? <span className="tb-wip-badge">At limit</span> : null}
-                    {state === 'over' ? <span className="tb-wip-badge">Over by {total - col.wip}</span> : null}
+        {lanesBy === 'none' ? (
+          <div
+            className="tb-board table-scroll"
+            style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}
+            onDragStart={startDrag}
+            onDragEnd={endDrag}
+          >
+            {shownColumns.map(col => {
+              const items = tasks.filter(t => t.status === col.status)
+              const total = countOf(col.status)
+              const state = wipState(total, col.wip)
+              const key = cellKey(null, col.status)
+              const warn = wouldExceed(col, key)
+              return (
+                <section
+                  key={col.status}
+                  className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + ' wip-' + state + (dropOver === key ? ' is-drop-target' : '') + (warn ? ' is-drop-warn' : '')}
+                  aria-label={col.wip != null ? `${col.label}, ${total} cards, WIP limit ${col.wip}` : col.label}
+                  {...dropProps(null, col.status)}
+                >
+                  <ColumnHead col={col} items={items} total={total} filtered={filtered} warn={warn} />
+                  {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
+                  {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
+                </section>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="tb-lanes table-scroll" onDragStart={startDrag} onDragEnd={endDrag}>
+            <div className="tb-lanes__grid" style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}>
+              {shownColumns.map(col => {
+                const total = countOf(col.status)
+                return (
+                  <div key={col.status} className={'tb-column tb-column--head tone-' + col.tone + ' wip-' + wipState(total, col.wip)}>
+                    <ColumnHead col={col} items={tasks.filter(t => t.status === col.status)} total={total} filtered={filtered} warn={lanes.some(lane => wouldExceed(col, cellKey(lane.id, col.status)))} />
                   </div>
-                ) : null}
-                {wouldExceed ? (
-                  <p className="tb-wip-drop" role="status">
-                    <Icon name="triangle-alert" />
-                    At the WIP limit: this card would make it {total + 1} of {col.wip}.
-                  </p>
-                ) : null}
-                {over ? (
-                  <p className="tb-wip-over">
-                    <Icon name="triangle-alert" />
-                    Over the WIP limit by {total - col.wip}. Finish work here before starting more.
-                  </p>
-                ) : null}
-                {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
-                {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
-              </section>
-            )
-          })}
-        </div>
+                )
+              })}
+              {lanes.map(lane => {
+                const laneTasks = tasks.filter(t => laneOf(lanesBy, t, db) === lane.id)
+                const isCollapsed = collapsed.has(`${lanesBy}:${lane.id}`)
+                return (
+                  <Lane key={lane.id} lane={lane} count={laneTasks.length} collapsed={isCollapsed} onToggle={() => toggleLane(lane.id)}>
+                    {shownColumns.map(col => {
+                      const items = laneTasks.filter(t => t.status === col.status)
+                      const key = cellKey(lane.id, col.status)
+                      return (
+                        <section
+                          key={col.status}
+                          className={'tb-cell tone-' + col.tone + (compact ? ' tb-cell--compact' : '') + (items.length ? '' : ' is-empty') + (dropOver === key ? ' is-drop-target' : '') + (wouldExceed(col, key) ? ' is-drop-warn' : '')}
+                          aria-label={`${lane.label}, ${col.label}: ${items.length} ${items.length === 1 ? 'card' : 'cards'}`}
+                          {...dropProps(lane.id, col.status)}
+                        >
+                          {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
+                        </section>
+                      )
+                    })}
+                  </Lane>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <ColumnSettings

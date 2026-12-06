@@ -275,3 +275,110 @@
     min-height: 44px;
   }
 }
+
+/* Swimlanes: column heads once at the top, then per lane a heading row and one cell per column. */
+.tb-lanes-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tb-lanes-pick .label-mono {
+  color: var(--color-text-faint);
+}
+
+.tb-lanes {
+  padding-bottom: var(--space-2);
+}
+
+.tb-lanes__grid {
+  display: grid;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.tb-column--head {
+  gap: var(--space-2);
+}
+
+.tb-lane__head {
+  grid-column: 1 / -1;
+  margin-top: var(--space-2);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.tb-lane__title {
+  /* Stays in view while the board scrolls sideways. */
+  position: sticky;
+  left: 0;
+  display: inline-block;
+  margin: 0;
+  font: inherit;
+}
+
+.tb-lane__toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tb-lane__toggle:hover .tb-lane__name {
+  text-decoration: underline;
+}
+
+.tb-lane__toggle:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.tb-lane__name {
+  font-weight: var(--weight-semibold);
+}
+
+.tb-lane__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: inherit;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.tb-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-2);
+  border: var(--border-hairline) solid var(--color-border);
+  border-left: 3px solid var(--status-fg);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-glass);
+}
+
+.tb-cell--compact {
+  gap: var(--space-1);
+}
+
+/* An empty cell stays a drop target, drawn as an outline only. */
+.tb-cell.is-empty {
+  border-style: dashed;
+  border-left-style: solid;
+  background: transparent;
+}
+
+@media (pointer: coarse) {
+  .tb-lane__toggle {
+    min-height: 44px;
+  }
+}

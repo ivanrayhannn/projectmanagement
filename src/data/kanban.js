@@ -43,3 +43,42 @@ export function wipState(count, wip) {
   if (wip == null) return 'none'
   return count > wip ? 'over' : count === wip ? 'at' : 'under'
 }
+
+// Swimlanes: rows that split the board by assignee, module or priority (PRD Module 6).
+export const SWIMLANES = [
+  { value: 'none', label: 'None' },
+  { value: 'assignee', label: 'Assignee' },
+  { value: 'module', label: 'Module' },
+  { value: 'priority', label: 'Priority' },
+]
+const PRIORITY_ORDER = ['Urgent', 'High', 'Medium', 'Low']
+export const NO_MODULE = 'none'
+
+/** The lane a task sits in: its assignee, its priority, or the module of its function (NO_MODULE if none). */
+export function laneOf(by, task, db) {
+  if (by === 'assignee') return task.assignee
+  if (by === 'priority') return task.priority
+  const fn = task.functionId ? db.functions.find(f => f.id === task.functionId) : null
+  return fn?.moduleId ?? NO_MODULE
+}
+
+/**
+ * Lanes for the given tasks, in a stable order: team order for people, Urgent to Low for priority,
+ * project then module order for modules ("No module" last). Only lanes that hold a card are listed.
+ * Each lane: { id, label, detail }.
+ */
+export function lanesFor(by, tasks, db, team) {
+  const used = new Set(tasks.map(t => laneOf(by, t, db)))
+  if (by === 'assignee') {
+    return team.filter(m => used.has(m.id)).map(m => ({ id: m.id, label: m.name, detail: m.role }))
+  }
+  if (by === 'priority') {
+    return PRIORITY_ORDER.filter(p => used.has(p)).map(p => ({ id: p, label: p, detail: null }))
+  }
+  const modules = db.modules
+    .filter(m => used.has(m.id))
+    .map(m => ({ module: m, project: db.projects.find(p => p.id === m.projectId) }))
+    .sort((a, b) => (a.project?.code ?? '').localeCompare(b.project?.code ?? '') || a.module.order - b.module.order)
+    .map(({ module, project }) => ({ id: module.id, label: module.name, detail: project ? `${project.code} · ${project.name}` : null }))
+  return used.has(NO_MODULE) ? [...modules, { id: NO_MODULE, label: 'No module', detail: 'Maintenance work and tasks not linked to a function' }] : modules
+}
