@@ -216,6 +216,22 @@ export function unlinkIssues(fromId, toId) {
   toast(`Link between ${fromId} and ${toId} removed`)
 }
 
+// ---------- Kanban board ----------
+// Board columns belong to the board owner: Admin and Project Manager may change them.
+export const canManageBoard = (role = getRole()) => role === 'admin' || role === 'pm'
+
+/** Save the column setup ([{ status, label, wip, hidden }], in board order). Returns false when refused. */
+export function saveBoardColumns(columns) {
+  if (!canManageBoard()) {
+    toast(`As ${roleById[getRole()].label} you cannot change the board columns`, 'warning')
+    return false
+  }
+  const clean = columns.map(c => ({ status: c.status, label: c.label.trim(), wip: c.wip === '' || c.wip == null ? null : Number(c.wip), hidden: Boolean(c.hidden) }))
+  updateDb(db => ({ ...db, boardColumns: clean }))
+  toast('Board columns saved')
+  return true
+}
+
 // ---------- Tickets ----------
 export function updateTicket(id, patch, message = 'Ticket updated') {
   updateDb(db => ({ ...db, tickets: patchById(db.tickets, id, patch) }))

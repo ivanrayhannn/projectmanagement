@@ -6,11 +6,13 @@ import CompactTaskCard from '../../components/ui/CompactTaskCard.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import { FormModal, Field } from '../../components/ui/Modal.jsx'
 import NewTaskModal from '../../components/records/NewTaskModal.jsx'
-import { TASK_STATUSES } from '../../data/tasks.js'
 import { TEAM } from '../../data/team.js'
 import { describeTarget, parseTargetKey, targetKey } from '../../data/lookup.js'
 import { useDb } from '../../store/db.js'
-import { updateTask } from '../../store/actions.js'
+import { canManageBoard, updateTask } from '../../store/actions.js'
+import { boardColumns } from '../../data/kanban.js'
+import { useRole } from '../../lib/permissions.js'
+import ColumnSettings from './ColumnSettings.jsx'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { TODAY } from '../../lib/dates.js'
 import { setPanelSequence } from '../../lib/panelSequence.js'
@@ -32,6 +34,11 @@ export default function TaskBoard() {
   const [creating, setCreating] = useState(false)
   const [dropOver, setDropOver] = useState(null)
   const [pendingMove, setPendingMove] = useState(null)
+  const [managing, setManaging] = useState(false)
+  const role = useRole()
+  const columns = boardColumns(db.boardColumns)
+  const shownColumns = columns.filter(c => !c.hidden)
+  const hiddenColumns = columns.filter(c => c.hidden)
 
   const targets = [...new Map(db.tasks.map(t => [targetKey(t.target), describeTarget(t.target)])).entries()].filter(([, info]) => info)
   const tasks = db.tasks.filter(t => (assignee === 'all' || t.assignee === assignee) && (target === 'all' || targetKey(t.target) === target))
@@ -41,7 +48,7 @@ export default function TaskBoard() {
   const openId = params.get('task')
 
   // The panel steps through the cards in the order the board shows them: column by column, top down.
-  const order = TASK_STATUSES.flatMap(col => tasks.filter(t => t.status === col.id).map(t => t.id))
+  const order = shownColumns.flatMap(col => tasks.filter(t => t.status === col.status).map(t => t.id))
   const orderKey = order.join(',')
   useEffect(() => setPanelSequence(orderKey ? orderKey.split(',') : []), [orderKey])
   useEffect(() => () => setPanelSequence([]), [])
@@ -59,7 +66,9 @@ export default function TaskBoard() {
       button?.closest('.task-card')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     })
   }, [openId])
-  const status = id => TASK_STATUSES.find(s => s.id === id)
+  const columnOf = id => columns.find(c => c.status === id)
+  // WIP is about the whole column, whatever the filters show.
+  const countOf = id => db.tasks.filter(t => t.status === id).length
 
   function drop(event, statusId) {
     event.preventDefault()
@@ -68,7 +77,7 @@ export default function TaskBoard() {
     const task = db.tasks.find(t => t.id === id)
     if (!task || task.status === statusId) return
     if (statusId === 'pending') setPendingMove(task)
-    else updateTask(id, { status: statusId }, `${id} → ${status(statusId).label}`)
+    else updateTask(id, { status: statusId }, `${id} → ${columnOf(statusId).label}`)
   }
 
   return (
@@ -109,6 +118,12 @@ export default function TaskBoard() {
             </button>
           ) : null}
           <div className="tb-filters__end">
+            {canManageBoard(role.id) ? (
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setManaging(true)}>
+                <Icon name="columns-3" />
+                Columns & WIP
+              </button>
+            ) : null}
             <Segmented
               label="Card size"
               options={[{ value: 'detailed', label: 'Detailed' }, { value: 'compact', label: 'Compact' }]}
@@ -118,28 +133,47 @@ export default function TaskBoard() {
           </div>
         </div>
 
-        <div className="tb-board table-scroll">
-          {TASK_STATUSES.map(col => {
-            const items = tasks.filter(t => t.status === col.id)
+        {hiddenColumns.length ? (
+          <p className="hint tb-hidden-note">
+            Hidden: {hiddenColumns.map(c => `${c.label} (${countOf(c.status)} ${countOf(c.status) === 1 ? 'card' : 'cards'})`).join(', ')}.
+            {canManageBoard(role.id) ? ` Show ${hiddenColumns.length === 1 ? 'it' : 'them'} again under Columns & WIP.` : ''}
+          </p>
+        ) : null}
+
+        <div className="tb-board table-scroll" style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}>
+          {shownColumns.map(col => {
+            const items = tasks.filter(t => t.status === col.status)
             const hours = items.reduce((sum, t) => sum + t.estimate, 0)
+            const total = countOf(col.status)
+            const over = col.wip != null && total > col.wip
             return (
               <section
-                key={col.id}
-                className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + (dropOver === col.id ? ' is-drop-target' : '')}
-                aria-label={col.label}
+                key={col.status}
+                className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + (over ? ' is-over-wip' : '') + (dropOver === col.status ? ' is-drop-target' : '')}
+                aria-label={col.wip != null ? `${col.label}, ${total} cards, WIP limit ${col.wip}` : col.label}
                 onDragOver={event => {
                   event.preventDefault()
-                  setDropOver(col.id)
+                  setDropOver(col.status)
                 }}
                 onDragLeave={event => {
                   if (!event.currentTarget.contains(event.relatedTarget)) setDropOver(null)
                 }}
-                onDrop={event => drop(event, col.id)}
+                onDrop={event => drop(event, col.status)}
               >
                 <h2 className="tb-column__title label-mono">
                   <span>{col.label}</span>
-                  <span className="tb-column__meta">{items.length} · {hours} h</span>
+                  <span className="tb-column__meta">
+                    {col.wip != null ? <span className="tb-wip" title={`WIP limit ${col.wip}`}>{total} / {col.wip} WIP</span> : items.length}
+                    {col.wip != null && filtered ? ` · ${items.length} shown` : ''}
+                    {' · '}{hours} h
+                  </span>
                 </h2>
+                {over ? (
+                  <p className="tb-wip-over">
+                    <Icon name="triangle-alert" />
+                    Over the WIP limit by {total - col.wip}. Finish work here before starting more.
+                  </p>
+                ) : null}
                 {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
                 {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
               </section>
@@ -147,6 +181,13 @@ export default function TaskBoard() {
           })}
         </div>
       </div>
+
+      <ColumnSettings
+        open={managing}
+        onClose={() => setManaging(false)}
+        saved={db.boardColumns}
+        counts={Object.fromEntries(columns.map(c => [c.status, countOf(c.status)]))}
+      />
 
       <NewTaskModal
         open={creating}
@@ -157,10 +198,10 @@ export default function TaskBoard() {
       <FormModal
         open={Boolean(pendingMove)}
         onClose={() => setPendingMove(null)}
-        eyebrow={pendingMove ? `${pendingMove.id} → Pending` : ''}
+        eyebrow={pendingMove ? `${pendingMove.id} → ${columnOf('pending').label}` : ''}
         title="What is blocking this task?"
-        submitLabel="Move to Pending"
-        onSubmit={values => updateTask(pendingMove.id, { status: 'pending', blocker: values.blocker }, `${pendingMove.id} → Pending`)}
+        submitLabel={`Move to ${columnOf('pending').label}`}
+        onSubmit={values => updateTask(pendingMove.id, { status: 'pending', blocker: values.blocker }, `${pendingMove.id} → ${columnOf('pending').label}`)}
       >
         <Field label="Blocker" wide hint="Shown on the card until the task moves on">
           <input className="input" name="blocker" required placeholder="e.g. Waiting for client test data" />
