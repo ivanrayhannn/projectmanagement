@@ -467,10 +467,26 @@ message names it, `A → B → … → A`, read as "follows"); `409 item_finishe
 
 ### Issue detail: description and acceptance criteria
 
-Until sign-in exists, each change names the person making it (`changedBy`, a user id). They may
-change the issue unless they are a viewer, or a vendor and the issue is not assigned to them
-(`422` on `changedBy`). Every change is written to `activity_logs` with the words the activity
-timeline shows.
+Who may see and change an issue follows the PRD's roles, per project
+(`server/domain/access/policy.ts`):
+
+| Role | Sees | Changes |
+| --- | --- | --- |
+| Admin | every issue | every issue |
+| PM, Member | the issues of the projects they are on (as PIC or member) | the same issues |
+| Vendor (global role, or vendor on the project) | only the issues assigned to them | only those |
+| Viewer (global role: Management) | every issue | nothing |
+| Viewer on a project | the issues of that project | nothing |
+
+Until sign-in exists, the caller names the person: each change in its body (`changedBy`, a user
+id; `authorId` or `uploadedBy` where the endpoint says so), each read with `?viewedBy={userId}`. A
+session will supply the same id and the rules stay as they are. A change the person may not make is
+`422` on that field ("Only people on the project change TSK-212."). A read answers `400` without
+`viewedBy`, and `403 forbidden` for an unknown person or one the rules keep from the issue. In what
+an issue shows of other issues (its links, the blockers of the Done check), one the person may not
+see keeps only its id and code, with `shared: false`; the others carry `shared: true`. A person
+@mentioned must be able to see the issue. Every change is written to `activity_logs` with the
+words the activity timeline shows.
 
 - `PUT /api/tasks/{taskId}/description` with `{ changedBy, description }`: the Markdown subset
   of the editor, up to 5000 characters; an empty one removes it. Logged as "Description added",
@@ -557,7 +573,8 @@ A mention in a comment notifies each person mentioned except the author, in the 
 as the comment: one in-app notice for the topbar bell and one email in the outbox. Title "Rangga
 Aditama mentioned you on TSK-212", the comment as the body, and the link `#/board?task=TSK-212`.
 The same comment never notifies a person twice on a channel. Until sign-in exists, the person is
-named in the path.
+named in the path, and nothing can yet tell who is calling: with a session, a person reads and
+marks only their own notifications.
 
 - `GET ...?unread=true&limit=50`: `{ unread, items }`, newest first, each `{ id, type, title,
   body, linkUrl, isRead, createdAt }` (in-app only; `limit` up to 100).

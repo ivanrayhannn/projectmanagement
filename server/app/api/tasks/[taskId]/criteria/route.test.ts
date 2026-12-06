@@ -7,9 +7,10 @@ import { addPerson } from '../../../../../test/people'
 
 const base = (taskId: string) => `http://localhost/api/tasks/${taskId}/criteria`
 const json = async (response: Response) => ({ status: response.status, body: await response.json() })
+let reader = crypto.randomUUID()
 const list = async (taskId: string) => {
   const { GET } = await import('./route')
-  return json(await GET(new NextRequest(base(taskId)), { params: Promise.resolve({ taskId }) }))
+  return json(await GET(new NextRequest(`${base(taskId)}?viewedBy=${reader}`), { params: Promise.resolve({ taskId }) }))
 }
 const add = async (taskId: string, body: unknown) => {
   const { POST } = await import('./route')
@@ -43,6 +44,7 @@ describe.skipIf(!testDatabaseUrl)('acceptance criteria of an issue', () => {
     const [crm] = await handle.db.select({ id: projects.id }).from(projects).where(eq(projects.code, 'CRM-P2'))
     ;[{ id: rangga }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Rangga Aditama'))
     viewer = await addPerson(handle.db, 'Vina Viewer', 'viewer')
+    reader = rangga
     ;[{ id: task }, { id: other }] = await handle.db
       .insert(tasks)
       .values([

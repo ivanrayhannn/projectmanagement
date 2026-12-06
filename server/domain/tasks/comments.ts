@@ -5,6 +5,7 @@ import { comments, projectMembers, tasks, users } from '../../db/schema'
 import { logActivity } from '../activity/log'
 import { notifyMention } from '../notifications/notify'
 import { taskForEdit } from './access'
+import { NO_PERSON, standings, unseenBecause } from '../access/policy'
 
 // Discussion on an issue with @mentions (src/components/records/Comments.jsx). The body is the
 // description's Markdown subset, up to 2000 characters. `mentions` are the people the author picked
@@ -69,21 +70,13 @@ export async function addComment(db: Db, taskId: string, body: CommentBody): Pro
     const { task } = access
 
     const mentionIds = [...new Set(body.mentions)]
-    const found = mentionIds.length
-      ? await tx
-          .select({ id: users.id, name: users.name, globalRole: users.globalRole, projectRole: projectMembers.projectRole })
-          .from(users)
-          .leftJoin(projectMembers, and(eq(projectMembers.userId, users.id), eq(projectMembers.projectId, task.projectId)))
-          .where(and(inArray(users.id, mentionIds), eq(users.isActive, true)))
-      : []
-    const byId = new Map(found.map(p => [p.id, p]))
+    const byId = await standings(tx, task.projectId, mentionIds)
     const errors: Record<string, string> = {}
     body.mentions.forEach((id, index) => {
       const person = byId.get(id)
-      if (!person) errors[`mentions.${index}`] = 'No active person with this id.'
-      else if ((person.globalRole === 'vendor' || person.projectRole === 'vendor') && task.assigneeId !== id) {
-        errors[`mentions.${index}`] = `${person.name} cannot see ${task.code}: a vendor sees only the issues assigned to them.`
-      }
+      const why = person && unseenBecause(person, task)
+      if (!person) errors[`mentions.${index}`] = NO_PERSON
+      else if (why) errors[`mentions.${index}`] = `${person.name} cannot see ${task.code}: ${why}.`
     })
     if (Object.keys(errors).length) return { kind: 'invalid', errors }
 

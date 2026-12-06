@@ -20,13 +20,14 @@ const upload = async (taskId: string, file: File | null, uploadedBy?: string) =>
   if (uploadedBy) form.set('uploadedBy', uploadedBy)
   return json(await POST(new NextRequest(url(taskId), { method: 'POST', body: form }), { params: Promise.resolve({ taskId }) }))
 }
+let reader = crypto.randomUUID()
 const list = async (taskId: string) => {
   const { GET } = await import('./route')
-  return json(await GET(new NextRequest(url(taskId)), { params: Promise.resolve({ taskId }) }))
+  return json(await GET(new NextRequest(`${url(taskId)}?viewedBy=${reader}`), { params: Promise.resolve({ taskId }) }))
 }
-const download = async (taskId: string, attachmentId: string) => {
+const download = async (taskId: string, attachmentId: string, as = reader) => {
   const { GET } = await import('./[attachmentId]/route')
-  return GET(new NextRequest(`${url(taskId)}/${attachmentId}`), { params: Promise.resolve({ taskId, attachmentId }) })
+  return GET(new NextRequest(`${url(taskId)}/${attachmentId}?viewedBy=${as}`), { params: Promise.resolve({ taskId, attachmentId }) })
 }
 const remove = async (taskId: string, attachmentId: string, changedBy: string) => {
   const { DELETE } = await import('./[attachmentId]/route')
@@ -54,6 +55,7 @@ describe.skipIf(!testDatabaseUrl)('attachments of an issue', () => {
     const [crm] = await handle.db.select({ id: projects.id }).from(projects).where(eq(projects.code, 'CRM-P2'))
     ;[{ id: rangga }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Rangga Aditama'))
     viewer = await addPerson(handle.db, 'Vina Viewer', 'viewer')
+    reader = rangga
     ;[{ id: task }] = await handle.db.insert(tasks).values({ code: 'TSK-212', projectId: crm.id, title: 'Lead capture form' }).returning({ id: tasks.id })
   })
   afterAll(async () => {
@@ -81,6 +83,13 @@ describe.skipIf(!testDatabaseUrl)('attachments of an issue', () => {
     expect(response.headers.get('content-type')).toBe('application/pdf')
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(response.headers.get('content-disposition')).toBe(`attachment; filename="Scope ringkas.pdf"; filename*=UTF-8''Scope%20ringkas.pdf`)
+    // A viewer reads every project; a vendor only their own issues, and nobody without a name.
+    expect((await download(task, scope, viewer)).status).toBe(200)
+    const vendor = await addPerson(handle.db, 'Vero Vendor', 'vendor')
+    const refused = await download(task, scope, vendor)
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toEqual({ error: { code: 'forbidden', message: 'A vendor sees only the issues assigned to them; TSK-212 is not shared with Vero Vendor.' } })
+    expect((await download(task, scope, 'someone')).status).toBe(400)
   })
 
   it('refuses a file the rules do not allow, saving nothing', async () => {

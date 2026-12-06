@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getDb } from '../../../../../db/client'
 import { FILE_RULES } from '../../../../../domain/files/fileRules'
 import { fileStore } from '../../../../../domain/files/fileStore'
+import { issueReader } from '../../../../../http/reader'
 import { recordId } from '../../../../../domain/ids'
 import { addAttachment, listAttachments } from '../../../../../domain/tasks/attachments'
 import { created, internalError, invalidFields, notFound, ok } from '../../../../../http/responses'
@@ -16,14 +17,17 @@ const MAX_REQUEST_BYTES = FILE_RULES.maxFileBytes + 64 * 1024
 const badForm = (status: 400 | 413, message: string) => NextResponse.json({ error: { code: 'invalid_file', message } }, { status })
 
 /**
- * GET /api/tasks/{taskId}/attachments
+ * GET /api/tasks/{taskId}/attachments?viewedBy={userId}
  * The issue's files, oldest first: name, type, size, who uploaded it and when.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ taskId: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ taskId: string }> }) {
   const id = recordId.safeParse((await params).taskId)
   if (!id.success) return notFound(NOT_FOUND)
   try {
-    const result = await listAttachments(getDb(), id.data)
+    const db = getDb()
+    const reader = await issueReader(db, request, id.data)
+    if ('response' in reader) return reader.response
+    const result = await listAttachments(db, id.data)
     return result ? ok(result) : notFound(NOT_FOUND)
   } catch (error) {
     return internalError('GET /api/tasks/{taskId}/attachments', 'The files could not be loaded. Try again.', error)

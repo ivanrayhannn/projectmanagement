@@ -1,4 +1,6 @@
+import { NextRequest } from 'next/server'
 import { getDb } from '../../../../../db/client'
+import { issueReader } from '../../../../../http/reader'
 import { recordId } from '../../../../../domain/ids'
 import { addComment, commentBody, listComments } from '../../../../../domain/tasks/comments'
 import { created, internalError, invalidBody, invalidFields, notFound, ok } from '../../../../../http/responses'
@@ -9,14 +11,17 @@ export const runtime = 'nodejs'
 const NOT_FOUND = 'No task with this id.'
 
 /**
- * GET /api/tasks/{taskId}/comments
+ * GET /api/tasks/{taskId}/comments?viewedBy={userId}
  * The issue's comments, oldest first: body, author, the people mentioned and when it was posted.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ taskId: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ taskId: string }> }) {
   const id = recordId.safeParse((await params).taskId)
   if (!id.success) return notFound(NOT_FOUND)
   try {
-    const result = await listComments(getDb(), id.data)
+    const db = getDb()
+    const reader = await issueReader(db, request, id.data)
+    if ('response' in reader) return reader.response
+    const result = await listComments(db, id.data)
     return result ? ok(result) : notFound(NOT_FOUND)
   } catch (error) {
     return internalError('GET /api/tasks/{taskId}/comments', 'The comments could not be loaded. Try again.', error)

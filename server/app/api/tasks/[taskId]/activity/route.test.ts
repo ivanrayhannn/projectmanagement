@@ -4,9 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { activityLogs, projects, tasks, users } from '../../../../../db/schema'
 import { demoDatabase, testDatabaseUrl } from '../../../../../test/database'
 
-const history = async (taskId: string, query = '') => {
+let reader = ''
+const history = async (taskId: string, query = '', as = reader) => {
   const { GET } = await import('./route')
-  const response = await GET(new NextRequest(`http://localhost/api/tasks/${taskId}/activity${query}`), { params: Promise.resolve({ taskId }) })
+  const url = new URL(`http://localhost/api/tasks/${taskId}/activity${query}`)
+  if (as) url.searchParams.set('viewedBy', as)
+  const response = await GET(new NextRequest(url), { params: Promise.resolve({ taskId }) })
   return { status: response.status, body: await response.json() }
 }
 
@@ -28,6 +31,7 @@ describe.skipIf(!testDatabaseUrl)('GET /api/tasks/{taskId}/activity', () => {
     ;[{ id: crm }] = await handle.db.select({ id: projects.id }).from(projects).where(eq(projects.code, 'CRM-P2'))
     ;[{ id: rangga }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Rangga Aditama'))
     ;[{ id: bayu }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Bayu Prakoso'))
+    reader = rangga
     ;[{ id: issue }] = await handle.db.insert(tasks).values({ code: 'TSK-900', projectId: crm, title: 'Lead form' }).returning({ id: tasks.id })
     // Times in UTC: 23:30 UTC on 1 Dec is 06:30 WIB on 2 Dec.
     const entry = (action: string, summary: string, actorId: string | null, at: string) => ({ projectId: crm, entityType: 'task' as const, entityId: issue, action, summary, actorId, createdAt: new Date(at) })
@@ -50,6 +54,13 @@ describe.skipIf(!testDatabaseUrl)('GET /api/tasks/{taskId}/activity', () => {
     const { status, body } = await history(issue, '?kind=work-log&limit=0')
     expect(status).toBe(400)
     expect(body.error.issues.map((i: { param: string }) => i.param).sort()).toEqual(['kind', 'limit'])
+  })
+
+  it('answers 403 to a person who may not see the issue', async () => {
+    const { status, body } = await history(issue, '', bayu)
+    expect(status).toBe(403)
+    expect(body.error).toEqual({ code: 'forbidden', message: 'Only people on the project see its issues; TSK-900 is not shared with Bayu Prakoso.' })
+    expect((await history(issue, '', '')).status).toBe(400)
   })
 
   it('lists the changes newest first, grouped by day in WIB, with who and when', async () => {

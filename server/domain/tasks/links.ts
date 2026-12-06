@@ -1,16 +1,17 @@
-import { and, asc, eq, inArray, or } from 'drizzle-orm'
+import { asc, eq, inArray, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type { Db, Tx } from '../../db/client'
-import { projectMembers, taskLinks, tasks, users } from '../../db/schema'
+import { taskLinks, tasks } from '../../db/schema'
+import { seeRefusal, standing } from '../access/policy'
 import { logActivity, type ActivityEntry } from '../activity/log'
-import { taskForEdit } from './access'
+import { seenBy, taskForEdit } from './access'
 
 // Links between issues (src/store/actions.js linkIssues / unlinkIssues). A link is one row per pair
 // in the direction it reads (source blocks / relates to / duplicates target); each issue shows it
 // from its own side, the target with the inverse kind. A pair is linked once, never an issue to
 // itself; issues of other projects may be linked. Both issues' activity logs record it, in the
-// timeline's words.
+// timeline's words. A linked issue the person may not see shows only its code (shared: false).
 
 export const LINK_KINDS = {
   blocks: 'Blocks',
@@ -43,16 +44,20 @@ export const linkBody = z
   .strict()
 export type LinkBody = z.infer<typeof linkBody>
 
-type Issue = { id: string; code: string; title: string; type: string; status: string; priority: string; projectId: string }
-export type IssueLink = { id: string; kind: LinkKind; label: string; issue: Omit<Issue, 'projectId'> }
+type Issue = { id: string; code: string; title: string; type: string; status: string; priority: string; projectId: string; assigneeId: string | null }
+type Shown = Omit<Issue, 'projectId' | 'assigneeId'> & { shared: true }
+type Hidden = { id: string; code: string; shared: false }
+export type IssueLink = { id: string; kind: LinkKind; label: string; issue: Shown | Hidden }
 
 const source = alias(tasks, 'source')
 const target = alias(tasks, 'target')
-const issueOf = (t: typeof tasks | typeof source | typeof target) => ({ id: t.id, code: t.code, title: t.title, type: t.type, status: t.status, priority: t.priority, projectId: t.projectId })
-const show = ({ projectId: _p, ...issue }: Issue) => issue
+const issueOf = (t: typeof tasks | typeof source | typeof target) => ({
+  id: t.id, code: t.code, title: t.title, type: t.type, status: t.status, priority: t.priority, projectId: t.projectId, assigneeId: t.assigneeId,
+})
+const show = ({ projectId: _p, assigneeId: _a, ...issue }: Issue): Shown => ({ ...issue, shared: true })
 
-/** The issue's links, each read from its side, with the other issue. */
-async function linksOf(db: Db | Tx, taskId: string): Promise<IssueLink[]> {
+/** The issue's links, each read from its side, with the other issue as `viewerId` may see it. */
+async function linksOf(db: Db | Tx, taskId: string, viewerId: string): Promise<IssueLink[]> {
   const rows = await db
     .select({ id: taskLinks.id, type: taskLinks.linkType, source: issueOf(source), target: issueOf(target) })
     .from(taskLinks)
@@ -60,16 +65,20 @@ async function linksOf(db: Db | Tx, taskId: string): Promise<IssueLink[]> {
     .innerJoin(target, eq(target.id, taskLinks.targetTaskId))
     .where(or(eq(taskLinks.sourceTaskId, taskId), eq(taskLinks.targetTaskId, taskId)))
     .orderBy(asc(taskLinks.createdAt), asc(taskLinks.id))
-  return rows.map(r => {
+  const others = rows.map(r => (r.source.id === taskId ? r.target : r.source))
+  const seen = await seenBy(db, viewerId, others)
+  return rows.map((r, i) => {
     const mine = r.source.id === taskId
     const kind: LinkKind = mine ? r.type : INVERSE[r.type]
-    return { id: r.id, kind, label: LINK_KINDS[kind], issue: show(mine ? r.target : r.source) }
+    const other = others[i]
+    return { id: r.id, kind, label: LINK_KINDS[kind], issue: seen.has(other.id) ? show(other) : { id: other.id, code: other.code, shared: false } }
   })
 }
 
-export async function listLinks(db: Db, taskId: string) {
+/** The issue's links for a person who may see it; null for an unknown task. */
+export async function listLinks(db: Db, taskId: string, viewerId: string) {
   const [task] = await db.select({ id: tasks.id, code: tasks.code }).from(tasks).where(eq(tasks.id, taskId))
-  return task ? { data: { task, items: await linksOf(db, taskId) } } : null
+  return task ? { data: { task, items: await linksOf(db, taskId, viewerId) } } : null
 }
 
 export type LinkResult =
@@ -101,18 +110,10 @@ export async function addLink(db: Db, taskId: string, body: LinkBody): Promise<L
       if (other.id === task.id) return { kind: 'invalid', errors: { target: 'An issue cannot be linked to itself.' } }
 
       // Linking shows the other issue's title on this one, so the person must be able to see it.
-      const [person] = await tx
-        .select({ globalRole: users.globalRole, projectRole: projectMembers.projectRole })
-        .from(users)
-        .leftJoin(projectMembers, and(eq(projectMembers.userId, users.id), eq(projectMembers.projectId, other.projectId)))
-        .where(eq(users.id, body.changedBy))
-      const vendor = person.globalRole === 'vendor' || person.projectRole === 'vendor'
-      if (vendor) {
-        const [assigned] = await tx.select({ assigneeId: tasks.assigneeId }).from(tasks).where(eq(tasks.id, other.id))
-        if (assigned.assigneeId !== body.changedBy) return { kind: 'invalid', errors: { target: `${other.code} is not shared with you.` } }
-      }
+      const person = await standing(tx, other.projectId, body.changedBy)
+      if (!person || seeRefusal(person, other)) return { kind: 'invalid', errors: { target: `${other.code} is not shared with you.` } }
 
-      const existing = await linksOf(tx, task.id)
+      const existing = await linksOf(tx, task.id, body.changedBy)
       if (existing.some(l => l.issue.id === other.id)) return { kind: 'conflict', code: 'already_linked', message: `${task.code} and ${other.code} are already linked.` }
 
       const stored = STORED[body.kind]
@@ -125,7 +126,7 @@ export async function addLink(db: Db, taskId: string, body: LinkBody): Promise<L
         projectId: on.projectId, entityType: 'task', entityId: on.id, action: 'link', summary: `Linked: ${LINK_KINDS[kind].toLowerCase()} ${code}`, actorId: body.changedBy, after: { linkId: row.id, kind, code },
       })
       await logActivity(tx, [entry(task, body.kind, other.code), entry(other, back, task.code)])
-      const items = await linksOf(tx, task.id)
+      const items = await linksOf(tx, task.id, body.changedBy)
       return { kind: 'ok', data: { link: items.find(l => l.id === row.id)!, items } }
     })
   } catch (error) {
@@ -143,7 +144,7 @@ export async function removeLink(db: Db, taskId: string, linkId: string, changed
     if (access.kind === 'not_found') return access
     if (access.kind === 'refused') return { kind: 'invalid', errors: { [access.field]: access.message } }
     const { task } = access
-    const link = (await linksOf(tx, task.id)).find(l => l.id === linkId)
+    const link = (await linksOf(tx, task.id, changedBy)).find(l => l.id === linkId)
     if (!link) return { kind: 'not_found' }
     await tx.delete(taskLinks).where(eq(taskLinks.id, linkId))
     const [other] = await tx.select({ id: tasks.id, projectId: tasks.projectId }).from(tasks).where(eq(tasks.id, link.issue.id))
@@ -151,6 +152,6 @@ export async function removeLink(db: Db, taskId: string, linkId: string, changed
       projectId: on.projectId, entityType: 'task', entityId: on.id, action: 'link', summary: `Link to ${code} removed`, actorId: changedBy, before: { linkId, kind: link.kind },
     })
     await logActivity(tx, [entry(task, link.issue.code), entry(other, task.code)])
-    return { kind: 'ok', data: { items: await linksOf(tx, task.id) } }
+    return { kind: 'ok', data: { items: await linksOf(tx, task.id, changedBy) } }
   })
 }

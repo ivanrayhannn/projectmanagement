@@ -50,3 +50,6 @@ export const created = (body: unknown) => NextResponse.json(body, { status: 201,
 
 /** 409 when the record's current state does not allow the change, e.g. a request already waiting. */
 export const conflict = (code: string, message: string) => NextResponse.json({ error: { code, message } }, { status: 409 })
+
+/** 403: the person may not do this (a vendor's issue that is not theirs, a project they are not on). */
+export const forbidden = (message: string) => NextResponse.json({ error: { code: 'forbidden', message } }, { status: 403 })

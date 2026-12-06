@@ -1,15 +1,25 @@
 import { and, eq, ne, or } from 'drizzle-orm'
 import type { Db, Tx } from '../../db/client'
 import { taskLinks, tasks } from '../../db/schema'
+import { seenBy } from './access'
 
 // When an issue may be set to Done (PRD rule 2, flow 2 step 5), the server side of
 // src/lib/doneRules.js: no sub-task still open, and no open bug of Urgent priority (the critical
 // level) linked to it either way. Otherwise the reasons are given, in the screen's words.
 
-type Blocking = { id: string; code: string; title: string; status: string }
+type Blocking = { id: string; code: string; title: string; status: string; projectId: string; assigneeId: string | null }
 export type DoneBlocker = { kind: 'subtask' | 'bug'; task: Blocking }
 
-const blocking = { id: tasks.id, code: tasks.code, title: tasks.title, status: tasks.status }
+const blocking = { id: tasks.id, code: tasks.code, title: tasks.title, status: tasks.status, projectId: tasks.projectId, assigneeId: tasks.assigneeId }
+
+/** Blockers as `viewerId` may see them: an issue they may not see shows only its code (shared: false). */
+export async function blockersShownTo(db: Db | Tx, viewerId: string, blockers: DoneBlocker[]) {
+  const seen = await seenBy(db, viewerId, blockers.map(b => b.task))
+  return blockers.map(({ kind, task: { projectId: _p, assigneeId: _a, ...task } }) => ({
+    kind,
+    task: seen.has(task.id) ? { ...task, shared: true as const } : { id: task.id, code: task.code, shared: false as const },
+  }))
+}
 
 /** What keeps the issue from Done, sub-tasks first; empty when it may be Done. */
 export async function doneBlockers(db: Db | Tx, taskId: string): Promise<DoneBlocker[]> {

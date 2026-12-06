@@ -10,9 +10,10 @@ const move = async (taskId: string, body: unknown) => {
   const { PATCH } = await import('./route')
   return json(await PATCH(new NextRequest(`http://localhost/api/tasks/${taskId}/status`, { method: 'PATCH', body: JSON.stringify(body) }), { params: Promise.resolve({ taskId }) }))
 }
-const check = async (taskId: string) => {
+let reader = crypto.randomUUID()
+const check = async (taskId: string, as = reader) => {
   const { GET } = await import('../done-check/route')
-  return json(await GET(new NextRequest(`http://localhost/api/tasks/${taskId}/done-check`), { params: Promise.resolve({ taskId }) }))
+  return json(await GET(new NextRequest(`http://localhost/api/tasks/${taskId}/done-check?viewedBy=${as}`), { params: Promise.resolve({ taskId }) }))
 }
 
 describe('status routes: ids', () => {
@@ -34,6 +35,7 @@ describe.skipIf(!testDatabaseUrl)('the Done rule (PRD rule 2) and status changes
     const [crm] = await handle.db.select({ id: projects.id }).from(projects).where(eq(projects.code, 'CRM-P2'))
     ;[{ id: rangga }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Rangga Aditama'))
     viewer = await addPerson(handle.db, 'Vina Viewer', 'viewer')
+    reader = rangga
     ;[{ id: leadCapture }] = await handle.db.select({ id: functions.id }).from(functions).where(and(eq(functions.projectId, crm.id), eq(functions.functionCode, 'CRM-LD-01.3')))
     const add = async (code: string, extra: Partial<typeof tasks.$inferInsert> = {}) => {
       ;[{ id: issue[code] }] = await handle.db.insert(tasks).values({ code, projectId: crm.id, title: code, ...extra }).returning({ id: tasks.id })
@@ -62,8 +64,15 @@ describe.skipIf(!testDatabaseUrl)('the Done rule (PRD rule 2) and status changes
     expect(body.data).toMatchObject({
       canBeDone: false,
       reason: '1 sub-task is still open (TSK-2) and 1 Urgent bug is not fixed (TSK-3)',
-      blockers: [{ kind: 'subtask', task: { code: 'TSK-2', status: 'open' } }, { kind: 'bug', task: { code: 'TSK-3' } }],
+      blockers: [{ kind: 'subtask', task: { code: 'TSK-2', status: 'open', shared: true } }, { kind: 'bug', task: { code: 'TSK-3', shared: true } }],
     })
+  })
+
+  it('answers the Done check only to people who may see the issue', async () => {
+    expect((await check(issue['TSK-1'], viewer)).status).toBe(200)
+    const [{ id: ardy }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Ardy Saputra'))
+    expect((await check(issue['TSK-1'], ardy)).body.error).toEqual({ code: 'forbidden', message: 'Only people on the project see its issues; TSK-1 is not shared with Ardy Saputra.' })
+    expect((await move(issue['TSK-1'], { changedBy: ardy, status: 'progress' })).body.error.fields).toEqual({ changedBy: 'Only people on the project change TSK-1.' })
   })
 
   it('refuses Done with the reasons, keeps the status and logs the refusal', async () => {

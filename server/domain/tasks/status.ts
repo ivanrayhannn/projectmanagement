@@ -5,7 +5,7 @@ import { tasks } from '../../db/schema'
 import { logActivity } from '../activity/log'
 import { rollUpProject } from '../progress/rollup'
 import { taskForEdit } from './access'
-import { doneBlockedText, doneBlockers, type DoneBlocker } from './doneRules'
+import { blockersShownTo, doneBlockedText, doneBlockers } from './doneRules'
 
 // Moving an issue to another status (src/store/actions.js updateTask), with the Done rule. A pending
 // issue says what it waits for; leaving pending clears it. Done sets closed_at, leaving Done clears
@@ -30,7 +30,7 @@ export type StatusBody = z.infer<typeof statusBody>
 export type StatusResult =
   | { kind: 'not_found' }
   | { kind: 'invalid'; errors: Record<string, string> }
-  | { kind: 'done_blocked'; message: string; blockers: DoneBlocker[] }
+  | { kind: 'done_blocked'; message: string; blockers: Awaited<ReturnType<typeof blockersShownTo>> }
   | { kind: 'ok'; data: { result: 'saved' | 'unchanged'; task: { id: string; code: string; status: Status; blocker: string | null; closedAt: string | null } } }
 
 export async function changeStatus(db: Db, taskId: string, body: StatusBody): Promise<StatusResult> {
@@ -56,7 +56,7 @@ export async function changeStatus(db: Db, taskId: string, body: StatusBody): Pr
         await logActivity(tx, [
           { projectId: task.projectId, entityType: 'task', entityId: task.id, action: 'refused', summary: `Done refused: ${reason}`, actorId: body.changedBy, before: { status: task.status }, after: { status: 'done', blockers: blockers.map(b => b.task.code) } },
         ])
-        return { kind: 'done_blocked', message: `${task.code} cannot be Done yet: ${reason}.`, blockers }
+        return { kind: 'done_blocked', message: `${task.code} cannot be Done yet: ${reason}.`, blockers: await blockersShownTo(tx, body.changedBy, blockers) }
       }
     }
 

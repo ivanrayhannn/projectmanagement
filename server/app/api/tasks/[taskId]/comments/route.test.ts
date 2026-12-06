@@ -3,13 +3,14 @@ import { NextRequest } from 'next/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { activityLogs, projects, tasks, users } from '../../../../../db/schema'
 import { demoDatabase, testDatabaseUrl } from '../../../../../test/database'
-import { addPerson } from '../../../../../test/people'
+import { addMember, addPerson } from '../../../../../test/people'
 
 const url = (taskId: string) => `http://localhost/api/tasks/${taskId}/comments`
 const json = async (response: Response) => ({ status: response.status, body: await response.json() })
+let reader = crypto.randomUUID()
 const list = async (taskId: string) => {
   const { GET } = await import('./route')
-  return json(await GET(new NextRequest(url(taskId)), { params: Promise.resolve({ taskId }) }))
+  return json(await GET(new NextRequest(`${url(taskId)}?viewedBy=${reader}`), { params: Promise.resolve({ taskId }) }))
 }
 const post = async (taskId: string, body: unknown) => {
   const { POST } = await import('./route')
@@ -38,6 +39,8 @@ describe.skipIf(!testDatabaseUrl)('comments with @mentions', () => {
     bayu = await person('Bayu Prakoso')
     vendor = await addPerson(handle.db, 'Vero Vendor', 'vendor')
     viewer = await addPerson(handle.db, 'Vina Viewer', 'viewer')
+    await addMember(handle.db, crm.id, bayu)
+    reader = rangga
     ;[{ id: task }] = await handle.db.insert(tasks).values({ code: 'TSK-212', projectId: crm.id, title: 'Lead capture form', assigneeId: bayu }).returning({ id: tasks.id })
   })
   afterAll(async () => {
@@ -73,15 +76,22 @@ describe.skipIf(!testDatabaseUrl)('comments with @mentions', () => {
     expect(body.data.items[0].mentions).toHaveLength(2)
   })
 
-  it('refuses mentions of unknown people and of a vendor the issue is not assigned to', async () => {
+  it('refuses mentions of unknown people, a vendor the issue is not assigned to and people off the project', async () => {
     const unknown = crypto.randomUUID()
-    const { status, body } = await post(task, { authorId: rangga, body: 'Who can help?', mentions: [unknown, vendor] })
+    const [{ id: ardy }] = await handle.db.select({ id: users.id }).from(users).where(eq(users.name, 'Ardy Saputra'))
+    const { status, body } = await post(task, { authorId: rangga, body: 'Who can help?', mentions: [unknown, vendor, ardy, viewer] })
     expect(status).toBe(422)
-    expect(body.error.fields).toEqual({ 'mentions.0': 'No active person with this id.', 'mentions.1': 'Vero Vendor cannot see TSK-212: a vendor sees only the issues assigned to them.' })
+    expect(body.error.fields).toEqual({
+      'mentions.0': 'No active person with this id.',
+      'mentions.1': 'Vero Vendor cannot see TSK-212: a vendor sees only the issues assigned to them.',
+      'mentions.2': 'Ardy Saputra cannot see TSK-212: only people on the project see its issues.',
+    })
     expect((await list(task)).body.data.total).toBe(2)
   })
 
   it('lets a viewer read but not comment, and checks the body', async () => {
+    reader = viewer
+    expect((await list(task)).status).toBe(200)
     expect((await post(task, { authorId: viewer, body: 'Looks good' })).body.error.fields).toEqual({ authorId: 'A viewer cannot change TSK-212.' })
     expect((await post(task, { authorId: rangga, body: '   ' })).body.error.issues).toEqual([{ path: 'body', message: 'Write the comment first.' }])
     expect((await post(task, { authorId: rangga, body: 'x'.repeat(2001) })).status).toBe(400)

@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { notifications, projects, tasks, users } from '../../../../../db/schema'
 import { demoDatabase, testDatabaseUrl } from '../../../../../test/database'
+import { addMember } from '../../../../../test/people'
 
 const json = async (response: Response) => ({ status: response.status, body: await response.json() })
 const inbox = async (userId: string, query = '') => {
@@ -41,6 +42,7 @@ describe.skipIf(!testDatabaseUrl)('mention notifications, in-app and by email', 
     const [crm] = await handle.db.select({ id: projects.id }).from(projects).where(eq(projects.code, 'CRM-P2'))
     const person = async (name: string) => (await handle.db.select({ id: users.id }).from(users).where(eq(users.name, name)))[0].id
     ;[rangga, bayu, ilham] = [await person('Rangga Aditama'), await person('Bayu Prakoso'), await person('Ilham Ramadhan')]
+    for (const id of [bayu, ilham]) await addMember(handle.db, crm.id, id)
     ;[{ id: task }] = await handle.db.insert(tasks).values({ code: 'TSK-212', projectId: crm.id, title: 'Lead capture form' }).returning({ id: tasks.id })
   })
   afterAll(async () => {

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { getDb } from '../../../../../../db/client'
 import { fileStore } from '../../../../../../domain/files/fileStore'
+import { issueReader } from '../../../../../../http/reader'
 import { recordId } from '../../../../../../domain/ids'
 import { searchParamsObject } from '../../../../../../domain/portfolio/projectQuery'
 import { readAttachment, removeAttachment } from '../../../../../../domain/tasks/attachments'
@@ -23,14 +24,17 @@ async function ids(params: Promise<{ taskId: string; attachmentId: string }>) {
 const disposition = (name: string) => `attachment; filename="${name.replace(/[^\w. -]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`
 
 /**
- * GET /api/tasks/{taskId}/attachments/{attachmentId}
+ * GET /api/tasks/{taskId}/attachments/{attachmentId}?viewedBy={userId}
  * Downloads the file, with its stored type and name.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ taskId: string; attachmentId: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ taskId: string; attachmentId: string }> }) {
   const found = await ids(params)
   if (!found) return notFound(NOT_FOUND)
   try {
-    const file = await readAttachment(getDb(), fileStore(), found.taskId, found.attachmentId)
+    const db = getDb()
+    const reader = await issueReader(db, request, found.taskId, NOT_FOUND)
+    if ('response' in reader) return reader.response
+    const file = await readAttachment(db, fileStore(), found.taskId, found.attachmentId)
     if (!file) return notFound(NOT_FOUND)
     return new Response(file.bytes as BodyInit, {
       headers: {
