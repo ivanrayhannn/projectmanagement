@@ -495,6 +495,24 @@ its own call, so two people ticking different criteria never undo each other.
   active person who can see the issue (a vendor sees only the issues assigned to them), else `422`
   on `mentions.N`. The answer is `{ comment, notify }`, where `notify` lists everyone mentioned
   except the author, for the notification job. Logged as "Commented".
+- `GET /api/tasks/{taskId}/attachments`: `{ task, total, items }`, oldest first, each `{ id,
+  fileName, kind, size, mimeType, uploadedBy, createdAt }`.
+- `POST /api/tasks/{taskId}/attachments` as multipart/form-data with `file` and `uploadedBy`
+  (`201`). The browser's rules again, on the server (`server/domain/files/fileRules.ts`): PDF, Word
+  (.docx), Excel (.xlsx), PNG or JPG; not empty; up to 25 MB; a name of up to 120 characters
+  without folders or control characters, unique on the issue ignoring case; and first bytes that
+  match the extension, so a program renamed to .pdf is refused. A refusal is `422` with the reason
+  on `file`; a request over the limit is `413`. The stored type comes from the extension, never
+  from the client. Logged as "Attached …".
+- `GET /api/tasks/{taskId}/attachments/{attachmentId}`: downloads the file with its name and type
+  (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`).
+- `DELETE /api/tasks/{taskId}/attachments/{attachmentId}?changedBy={userId}`: removes the file
+  from the issue and from storage. Logged as "Removed …".
+
+Files are kept by a `FileStore` (`server/domain/files/fileStore.ts`): for now the server's disk
+under `UPLOAD_DIR` (default `storage/uploads`, ignored by git), with an object storage bucket to
+take its place behind the same calls. A file is stored under `<projectId>/<attachmentId>`, never
+under its own name, and the bytes are removed again when the row cannot be saved.
 
 ### Notifications: `/api/users/{userId}/notifications`
 

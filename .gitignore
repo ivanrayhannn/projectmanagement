@@ -17,3 +17,6 @@ dist/
 server/.next/
 server/next-env.d.ts
 server/tsconfig.tsbuildinfo
+
+# Uploaded attachment files (local file store)
+storage/
