@@ -38,6 +38,17 @@ function sortProjects(list, { key, dir }) {
   return [...list].sort((a, b) => SORT_KEYS[key](a, b) * sign || SORT_KEYS.target(a, b) || SORT_KEYS.name(a, b))
 }
 
+// Category, free-text search (name, code or PIC), status and owner, all combined with AND.
+function filterProjects(list, { category, q, status, pic }) {
+  const needle = q.trim().toLowerCase()
+  return list.filter(p =>
+    (category === 'all' || p.category === category) &&
+    (!status || p.status === status) &&
+    (!pic || p.pic === pic) &&
+    (!needle || [p.name, p.code, p.pic].some(text => text.toLowerCase().includes(needle))),
+  )
+}
+
 // "progress-desc" in the URL → { key: 'progress', dir: 'desc' }; anything unknown → default.
 function readSort(value) {
   const [key, dir] = String(value ?? '').split('-')
@@ -70,10 +81,17 @@ export default function PortfolioDashboard() {
 
   const selected = PROJECTS.find(p => p.id === params.get('id')) ?? PROJECTS.find(p => p.id === 'crm') ?? PROJECTS[0]
   const { planPct, actualPct } = useMemo(() => weightedProgress(PROJECTS), [PROJECTS])
+  // Search and filters live in the URL too: ?q=core&status=at-risk&pic=Rangga%20Aditama
+  const filters = {
+    q: params.get('q') ?? '',
+    status: STATUS[params.get('status')] ? params.get('status') : '',
+    pic: params.get('pic') ?? '',
+  }
   const rows = useMemo(
-    () => sortProjects(category === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === category), sort),
-    [PROJECTS, sort.key, sort.dir, category],
+    () => sortProjects(filterProjects(PROJECTS, { category, ...filters }), sort),
+    [PROJECTS, sort.key, sort.dir, category, filters.q, filters.status, filters.pic],
   )
+  const owners = useMemo(() => [...new Set(PROJECTS.map(p => p.pic))].sort((a, b) => a.localeCompare(b)), [PROJECTS])
   const categoryOptions = [
     { value: 'all', label: 'All', count: PROJECTS.length },
     ...Object.entries(PROJECT_CATEGORIES).map(([value, meta]) => ({
@@ -139,6 +157,11 @@ export default function PortfolioDashboard() {
             category={category}
             onCategory={setCategory}
             categoryOptions={categoryOptions}
+            filters={filters}
+            onFilter={patch => setHashParams(patch)}
+            onClearFilters={() => setHashParams({ q: null, status: null, pic: null, category: null })}
+            owners={owners}
+            total={PROJECTS.length}
           />
           <section className="pf-detail" data-node-id="dashboard.detail">
             <ProjectSpotlight project={selected} onEdit={() => setEditing(true)} onAddTask={() => setAddingTask(true)} />

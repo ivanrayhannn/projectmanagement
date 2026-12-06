@@ -36,7 +36,8 @@ function overdueTone(overdue) {
  * Sortable portfolio table. Clicking a row (or the project name) selects it and drives
  * the detail column. PIC and Overdue hide between 1180px and 1359px.
  */
-export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort, category, onCategory, categoryOptions }) {
+export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort, category, onCategory, categoryOptions, filters, onFilter, onClearFilters, owners, total }) {
+  const filtered = Boolean(filters.q || filters.status || filters.pic || category !== 'all')
   return (
     <section className="card pf-projects" data-node-id="dashboard.projects">
       <div className="panel-head">
@@ -45,6 +46,36 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort,
           <span className="hint">Select a row to load its S-curve and actions</span>
         </div>
         <Segmented label="Project category" options={categoryOptions} value={category} onChange={onCategory} />
+      </div>
+
+      <div className="pf-filters" role="search" aria-label="Filter projects">
+        <label className="search-field pf-filters__search">
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder="Search project, code or PIC"
+            aria-label="Search projects"
+            value={filters.q}
+            onChange={e => onFilter({ q: e.target.value })}
+          />
+        </label>
+        <select className="select-field" aria-label="Filter by status" value={filters.status} onChange={e => onFilter({ status: e.target.value })}>
+          <option value="">All statuses</option>
+          {Object.entries(STATUS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
+        </select>
+        <select className="select-field" aria-label="Filter by owner" value={filters.pic} onChange={e => onFilter({ pic: e.target.value })}>
+          <option value="">All owners</option>
+          {owners.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+        <span className="pf-filters__count hint" aria-live="polite">
+          {filtered ? `${rows.length} of ${total} projects` : `${total} projects`}
+        </span>
+        {filtered ? (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onClearFilters}>
+            <Icon name="x" />
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
       <div className="table-scroll pf-table-scroll">
@@ -62,7 +93,12 @@ export default function ProjectTable({ rows, selectedId, onSelect, sort, onSort,
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={6} className="empty">No projects in this category.</td></tr>
+              <tr>
+                <td colSpan={6} className="empty">
+                  No projects match these filters.{' '}
+                  <button type="button" className="link-btn" onClick={onClearFilters}>Clear filters</button>
+                </td>
+              </tr>
             ) : null}
             {rows.map(p => {
               const active = p.id === selectedId
