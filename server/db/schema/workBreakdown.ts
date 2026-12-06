@@ -90,7 +90,8 @@ export const functions = pgTable(
 /**
  * Tasks, bugs and change requests of a project, optionally under a function and a parent task.
  * code: the board's key, e.g. TSK-212. closed_at is set exactly when the task is done.
- * Sprint, kanban column and test case links come with those modules' migrations.
+ * Sprint, kanban column and test case links come with those modules' migrations; acceptance
+ * criteria, links, comments and attachments are in taskDetail.ts.
  */
 export const tasks = pgTable(
   'tasks',
@@ -103,7 +104,6 @@ export const tasks = pgTable(
     type: taskType('type').notNull().default('Task'),
     title: varchar('title', { length: 200 }).notNull(),
     description: text('description'),
-    acceptanceCriteria: text('acceptance_criteria'),
     status: taskStatus('status').notNull().default('open'),
     priority: taskPriority('priority').notNull().default('Medium'),
     assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),

@@ -38,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)('master schedule schema (gantt_items, schedule
     pm = (await db.select({ id: users.id }).from(users).limit(1))[0].id
   })
   beforeEach(async () => {
-    await db.execute(sql`truncate table gantt_items, schedule_revisions, holidays, tasks, functions, modules`)
+    await db.execute(sql`truncate table gantt_items, schedule_revisions, holidays, tasks, functions, modules cascade`)
   })
   afterAll(async () => {
     await handle?.pool.end()

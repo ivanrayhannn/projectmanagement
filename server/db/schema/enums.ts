@@ -42,3 +42,10 @@ export const dependencyType = pgEnum('dependency_type', ['FS', 'SS', 'FF'])
 
 // Baseline revisions wait for a PM's decision (PRD rule 3).
 export const revisionStatus = pgEnum('revision_status', ['Pending', 'Approved', 'Rejected'])
+
+// Issue links, stored once per pair in the direction they read (PRD task_links). The panel shows
+// the other side as its inverse: blocks ↔ is blocked by, duplicates ↔ is duplicated by.
+export const taskLinkType = pgEnum('task_link_type', ['blocks', 'relates', 'duplicates'])
+
+// What an activity log entry is about (PRD activity_logs).
+export const activityEntity = pgEnum('activity_entity', ['project', 'module', 'function', 'task', 'baseline', 'daily_progress'])

@@ -122,6 +122,11 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `gantt_items` | the Master Schedule: work items and milestones per phase (Requirement to Hypercare), baseline and actual dates, predecessor with FS/SS/FF, link to a function or task, baseline version |
 | `schedule_revisions` | baseline revisions v1, v2, … per project: reason, the dates each item moves from and to, who asked, and who approved or rejected it and when |
 | `holidays` | days off for the work-day calendar: national holidays and company leave days, or a project's own days off |
+| `task_acceptance_criteria` | an issue's acceptance criteria as an ordered checklist, with who met each one and when |
+| `task_links` | links between issues (blocks, relates to, duplicates), one row per pair, across projects too |
+| `comments` | discussion on an issue, with the people @mentioned |
+| `attachments` | files of a project, on one of its issues or on the project itself: name, storage URL, size, type, uploader |
+| `activity_logs` | the append-only audit trail: what changed on a task, function, baseline or daily progress, by whom, before and after |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
 or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
@@ -144,6 +149,13 @@ item that others depend on, or a function or task on the schedule, cannot be del
 they are relinked. National holidays apply to every project; a project can add its own days off
 (rule 5; Saturdays and Sundays are never work days). Deleting a project removes its schedule,
 revisions and own days off.
+
+Around an issue (PRD Modul 8), a met criterion names who met it and when, and an open one
+neither. Two issues are linked at most once, whatever the type or direction, and never to
+themselves; the other side reads the inverse (blocks / is blocked by). Comments have a body and a
+list of mentions. A file attached to an issue belongs to the issue's project. Deleting an issue
+removes its checklist, links, comments and files. Activity log entries are never changed (a
+trigger refuses it); they go only with their project.
 
 ### Progress roll-up (PRD rule 1)
 
