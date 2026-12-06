@@ -15,3 +15,12 @@ export function createDb(url = databaseUrl()) {
 }
 
 export type Db = ReturnType<typeof createDb>['db']
+
+// One pool per server process. Kept on globalThis so dev reloads reuse it instead of opening
+// a new pool on every code change.
+const shared = globalThis as unknown as { dxhubDb?: ReturnType<typeof createDb> }
+
+export function getDb(): Db {
+  shared.dxhubDb ??= createDb()
+  return shared.dxhubDb.db
+}

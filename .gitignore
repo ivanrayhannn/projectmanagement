@@ -12,3 +12,8 @@ dist/
 
 # Local env files stay out of git; the example is shared.
 !.env.example
+
+# Next.js API build output
+server/.next/
+server/next-env.d.ts
+server/tsconfig.tsbuildinfo

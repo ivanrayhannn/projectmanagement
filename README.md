@@ -135,6 +135,49 @@ The seed is demo data only: the projects, people and S-curves the prototype show
 `example.com` addresses. Its weekly snapshots use the same plan and actual curves the dashboard
 draws, so the API can be checked against the prototype screen by screen.
 
+## API
+
+The API is a Next.js app with route handlers only (`server/app/api/`), next to the Vite pages.
+In development Vite proxies `/api` to it, so both run on the same origin.
+
+```bash
+npm run api:dev      # http://localhost:3001, needs DATABASE_URL
+npm run dev          # pages; /api/... is forwarded to port 3001
+npm run api:build && npm run api:start   # production build of the API
+```
+
+### `GET /api/portfolio/projects`
+
+Portfolio projects with plan vs actual, task counts and recovery actions from each project's
+latest snapshot on or before `asOf`. Rows come back in the same order as the dashboard table.
+
+| Parameter | Values | Default |
+|---|---|---|
+| `category` | `all`, `after-order`, `before-order`, `cr` | `all` |
+| `status` | `on-track`, `at-risk`, `delayed`, `closed` | every status |
+| `pic` | PIC user id (UUID) | every PIC |
+| `q` | text in the project name, code or PIC name, up to 80 characters | none |
+| `sort` | `status`, `name`, `progress`, `target` or `overdue`, then `-asc` or `-desc` | `status-asc` |
+| `limit`, `offset` | 1 to 100, and 0 or more | `50`, `0` |
+| `asOf` | date, e.g. `2026-11-19` | today in Asia/Jakarta |
+
+`200` gives `{ data: [{ id, code, name, methodology, category, status, statusNote, pic: { id, name },
+startDate, targetGoLive, plan, actual, gap, tasks, overdue, snapshotDate, recovery: [{ order, action,
+isDone }] }], meta: { total, limit, offset, asOf, sort } }`. A project without a snapshot yet has
+`plan`, `gap` and `snapshotDate` as `null` and its own progress as `actual`. `400` lists each invalid
+parameter as `{ param, message }`; `500` says only that the list could not be loaded, and the
+cause goes to the server log. Sign-in and project permissions come with the auth tasks.
+
+### Tests
+
+```bash
+npm run test:server                                    # query rules; database tests are skipped
+TEST_DATABASE_URL=postgres://... npm run test:server   # also the API against a throwaway database
+```
+
+`TEST_DATABASE_URL` must point at a database you can lose: the tests migrate it and replace its
+data with the demo portfolio. They check every figure and every sort order against the prototype.
+
 ## Structure
 
 ```
@@ -163,7 +206,10 @@ server/
   db/schema/             Drizzle tables and enums (one file per domain)
   db/migrations/         generated SQL migrations, applied in order by db:migrate
   db/client.ts           PostgreSQL pool + Drizzle instance from DATABASE_URL
-  db/seed.ts             demo portfolio from src/data
+  db/seed.ts             CLI for db/demoPortfolio.ts: the demo portfolio from src/data
+  domain/                business rules and queries, one folder per module (portfolio/...)
+  app/api/               Next.js route handlers: HTTP in, domain call, JSON out
+  test/                  test database helper
 ```
 
 - **Tokens:** all colours, type, spacing and radii come from `src/styles/tokens.css`.
