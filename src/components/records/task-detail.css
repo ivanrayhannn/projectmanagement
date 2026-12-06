@@ -1027,23 +1027,52 @@ a.att__name {
   gap: var(--space-1);
 }
 
-.td__denied {
+.td__state {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  max-width: 52ch;
+  max-width: 56ch;
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
 }
 
-.td__denied > iconify-icon {
+.td__state > iconify-icon {
   font-size: 24px;
   color: var(--color-text-faint);
 }
 
-.td__denied p {
+.td__state--error {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: var(--color-danger-surface);
+}
+
+.td__state--error > iconify-icon {
+  color: var(--color-danger);
+}
+
+.td__state p {
   margin: 0;
   font-size: var(--text-body-md);
   line-height: 1.6;
+}
+
+/* Loading placeholder: the same columns as the loaded panel. */
+.td__skel-aside {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.td__skel-aside > .skeleton {
+  grid-column: 1 / -1;
+}
+
+.td__skel-fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .ac__item--static {

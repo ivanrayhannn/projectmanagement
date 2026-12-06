@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from '../ui/Icon.jsx'
 import Tag from '../ui/Tag.jsx'
 import Segmented from '../ui/Segmented.jsx'
@@ -20,7 +20,8 @@ import { describeTarget, memberById, parseTargetKey } from '../../data/lookup.js
 import { TASK_STATUSES, acceptanceOf, issueType } from '../../data/tasks.js'
 import { WORKLOG_STATUS } from '../../data/worklogs.js'
 import { formatShort } from '../../lib/dates.js'
-import { setHashParams } from '../../lib/useHashRoute.js'
+import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
+import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { doneBlockers } from '../../lib/doneRules.js'
 import { canEdit, canSee, useRole } from '../../lib/permissions.js'
 import './task-detail.css'
@@ -380,43 +381,142 @@ function copyLink() {
   )
 }
 
-/** Issue detail side panel (Module 8), opened anywhere with ?task=<id> in the URL (board, assignments, MA, tickets…). */
+// Placeholder in the panel's own layout while the issue loads, so nothing jumps when it arrives.
+function PanelSkeleton({ id }) {
+  const bar = (w, h = 12) => <span className="skeleton" style={{ width: w, height: h }}></span>
+  return (
+    <div className="td td--loading" role="status" aria-live="polite">
+      <span className="sr-only">Loading {id}…</span>
+      <div className="wrap-row td__summary" aria-hidden="true">{bar(56, 22)}{bar(64, 22)}{bar(180, 22)}</div>
+      <div className="td__grid" aria-hidden="true">
+        <div className="td__main">
+          {[['92%', '84%', '60%'], ['78%', '70%', '74%'], ['55%', '48%']].map((lines, i) => (
+            <div key={i} className="td__section">
+              {bar(i ? 120 : 96, 10)}
+              {lines.map((w, j) => <span key={j}>{bar(w, 14)}</span>)}
+            </div>
+          ))}
+        </div>
+        <div className="td__aside td__skel-aside">
+          {[0, 1, 2, 3].map(i => <span key={i} className="td__skel-fact">{bar('50%', 10)}{bar('80%', 14)}</span>)}
+          {bar('100%', 36)}
+          {bar('100%', 36)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Error, not found and no access: one message, what to do next, and a way out.
+function PanelState({ icon, tone, title, children, actions }) {
+  return (
+    <div className={'td__state' + (tone ? ' td__state--' + tone : '')} role={tone === 'error' ? 'alert' : undefined}>
+      <Icon name={icon} />
+      <p><strong>{title}</strong> {children}</p>
+      <div className="action-row">{actions}</div>
+    </div>
+  )
+}
+
+const closePanel = () => setHashParams({ task: null })
+
+/**
+ * Issue detail side panel (Module 8), opened anywhere with ?task=<id> in the URL (board, assignments,
+ * MA, tickets…). The issue loads first (skeleton; ?mock=slow|error|empty shows the other states); then
+ * it is not found, not shared with the role, or shown.
+ */
 export default function TaskDetail({ taskId }) {
   const db = useDb()
   const role = useRole()
-  const task = taskId ? db.tasks.find(t => t.id === taskId) : null
+  const { params } = useHashRoute()
+  const mode = mockMode(params)
+  const load = useMockLoad('task:' + taskId, mode)
+  const [retried, setRetried] = useState(null)
+  const found = taskId ? db.tasks.find(t => t.id === taskId) : null
+  const task = mode === 'empty' ? null : found
   const [version, setVersion] = useState(0)
   const type = task ? issueType(task) : null
+
+  // Opening another issue from inside the panel (a linked issue, a sub-task) removes the control that
+  // had focus; keep focus in the panel instead of dropping it on the page behind.
+  useEffect(() => {
+    const inner = document.querySelector('dialog[open] .modal__inner')
+    if (inner && !inner.contains(document.activeElement)) inner.focus()
+  }, [taskId, load.status])
+
+  // Retry removes its own button: focus goes to the panel, and the result is announced.
+  const retry = () => {
+    setRetried(taskId)
+    load.retry()
+    document.querySelector('dialog[open] .modal__inner')?.focus()
+  }
+
+  const frame = (eyebrow, title, body) => (
+    <Modal side wide open onClose={closePanel} eyebrow={eyebrow} title={title}>{body}</Modal>
+  )
+  if (!taskId) return <Modal side wide open={false} onClose={closePanel} title="" />
+  if (load.status === 'loading') return frame('Issue', taskId, <PanelSkeleton id={taskId} />)
+  if (load.status === 'error') {
+    return frame('Issue', taskId, (
+      <PanelState
+        icon="triangle-alert"
+        tone="error"
+        title={`${taskId} could not be loaded.`}
+        actions={(
+          <>
+            <button type="button" className="btn btn--primary" onClick={retry}><Icon name="rotate-ccw" />Retry</button>
+            <button type="button" className="btn btn--secondary" onClick={closePanel}>Close</button>
+          </>
+        )}
+      >
+        {load.error} Nothing was changed.
+      </PanelState>
+    ))
+  }
+  if (!task) {
+    return frame(`Issue · ${taskId}`, 'Issue not found', (
+      <PanelState
+        icon="search"
+        title={`There is no issue ${taskId}.`}
+        actions={(
+          <>
+            <a className="btn btn--primary" href="#/board"><Icon name="columns-3" />Open the board</a>
+            <button type="button" className="btn btn--secondary" onClick={closePanel}>Close</button>
+          </>
+        )}
+      >
+        It may have been deleted, or the link has a typo. Find the issue on the board or search for it.
+      </PanelState>
+    ))
+  }
   // A role that may not see the issue gets its id and why, nothing of its content.
-  if (task && !canSee(task, role.id)) {
-    return (
-      <Modal side wide open onClose={() => setHashParams({ task: null })} eyebrow={`Issue · ${task.id}`} title="Not shared with you">
-        <div className="td__denied">
-          <Icon name="lock" />
-          <p>
-            {task.id} is assigned to someone else. As {role.label} you can open only the issues assigned to you.
-            Ask the project manager to share it if you need it.
-          </p>
-          <button type="button" className="btn btn--secondary" onClick={() => setHashParams({ task: null })}>Close</button>
-        </div>
-      </Modal>
-    )
+  if (!canSee(task, role.id)) {
+    return frame(`Issue · ${task.id}`, 'Not shared with you', (
+      <PanelState
+        icon="lock"
+        title={`${task.id} is assigned to someone else.`}
+        actions={<button type="button" className="btn btn--secondary" onClick={closePanel}>Close</button>}
+      >
+        As {role.label} you can open only the issues assigned to you. Ask the project manager to share it if you need it.
+      </PanelState>
+    ))
   }
   return (
     <Modal
       side
       wide
-      open={Boolean(task)}
-      onClose={() => setHashParams({ task: null })}
-      eyebrow={task ? `${type.label} · ${task.id} · ${memberById[task.assignee].name}` : ''}
-      title={task?.title ?? ''}
-      actions={task ? (
+      open
+      onClose={closePanel}
+      eyebrow={`${type.label} · ${task.id} · ${memberById[task.assignee].name}`}
+      title={task.title}
+      actions={(
         <button type="button" className="icon-btn" aria-label="Copy link to this issue" onClick={copyLink}>
           <Icon name="link" />
         </button>
-      ) : null}
+      )}
     >
-      {task ? <TaskEditor key={task.id + ':' + task.status + ':' + version + ':' + role.id} task={task} onLogged={() => setVersion(v => v + 1)} /> : null}
+      {retried === task.id ? <p className="sr-only" role="status">{task.id} loaded.</p> : null}
+      <TaskEditor key={task.id + ':' + task.status + ':' + version + ':' + role.id} task={task} onLogged={() => setVersion(v => v + 1)} />
     </Modal>
   )
 }
