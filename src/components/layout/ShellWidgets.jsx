@@ -36,10 +36,12 @@ function searchIndex(db) {
     ...db.agreements.map(ma => ({ key: 'ma:' + ma.id, icon: 'file-badge', kind: 'MA', code: ma.id, label: `${ma.name} · ${ma.client}`, href: `#/maintenance?id=${ma.id}` })),
     ...db.changeRequests.map(cr => ({ key: 'cr:' + cr.id, icon: 'file-diff', kind: 'CR', code: cr.id, label: cr.title, href: `#/change-requests?id=${cr.id}` })),
     ...db.presales.map(ps => ({ key: 'ps:' + ps.id, icon: 'briefcase-business', kind: 'Presales', code: ps.id, label: `${ps.title} · ${ps.client}`, href: `#/presales?id=${ps.id}` })),
+    ...db.meetings.map(m => ({ key: 'mtg:' + m.id, icon: 'calendar-clock', kind: 'Meeting', code: m.id, label: m.title, href: `#/meetings?id=${m.id}` })),
+    ...db.stakeholders.map(s => ({ key: 'sh:' + s.id, icon: 'contact-round', kind: 'Stakeholder', code: db.departments.find(d => d.id === s.departmentId)?.code ?? '—', label: `${s.name} · ${s.position}`, href: `#/stakeholders?view=list` })),
   ]
 }
 
-/** Topbar search across tasks, tickets, projects, MAs, CRs and presales. ⌘K / Ctrl+K focuses it. */
+/** Topbar search across tasks, tickets, projects, MAs, CRs, presales, meetings and stakeholders. ⌘K / Ctrl+K focuses it. */
 export function GlobalSearch() {
   const db = useDb()
   const [query, setQuery] = useState('')

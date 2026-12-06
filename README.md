@@ -40,6 +40,8 @@ npm run preview    # serve the build at http://localhost:4173
 | `#/work-history` | Work History & Man-hours | `src/pages/work-history/` |
 | `#/maintenance` | Maintenance Agreements | `src/pages/maintenance/` |
 | `#/reports` | Monthly Report (Export Excel as CSV) | `src/pages/monthly-report/` |
+| `#/meetings` | Meetings & Notes (minutes of meeting) | `src/pages/meetings/` |
+| `#/stakeholders` | Stakeholders & Departments (master data) | `src/pages/stakeholders/` |
 
 Unknown routes fall back to the DX Hub overview.
 
@@ -52,6 +54,7 @@ Unknown routes fall back to the DX Hub overview.
 | Ticket panel (`?ticket=`) | Route to project / MA / presales, change status, **Create task**, **Mark order confirmed** | Links ticket ↔ task; an order turns the project into DX After Order |
 | Presales | Move stage, **Start Before Order**, **Confirm order**, New opportunity | Creates a DX Before Order project, then converts it to After Order |
 | Change Requests | New CR, Submit, Approve / Reject (with note), Mark delivered, Add WBS task | Approval trail grows with each step |
+| Change Requests · Excel | **Download template**, **Upload Excel**, per CR: Download Excel, Upload revision, Open flows | Template has CR Info, Flow Before, Flow After (drawn flow) and Step Description; the upload shows the flows and steps before saving, then creates or updates the CR |
 | Project Management | New project, **Update** (status, plan/actual, note, recovery plan), Add task, Export brief, Open tasks | Board opens filtered on that project |
 | Ticket & Task Board | New task, drag cards between columns (Pending asks for the blocker), filters | Done resolves the source ticket |
 | Task panel (`?task=`) | Edit every field, quick status, **Log work** | Hours appear in Work History |
@@ -60,6 +63,23 @@ Unknown routes fall back to the DX Hub overview.
 | Maintenance Agreements | New agreement, Add task, open tasks | — |
 | Monthly Report | Month and view switch, Export Excel (CSV) | Includes newly reviewed entries |
 | Overall Timeline | Group filter, click a bar label | Opens the project or MA |
+| Meetings & Notes | New meeting (pick departments → their stakeholders are invited), Edit, Cancel, **Create meeting notes** (attendance, summary, discussion, decisions, action items), Download MoM (.doc) | An action item can become a task on the board |
+| Stakeholders & Departments | New / edit department, new / edit stakeholder (department = mapping), delete when unused | Meetings invite people by this mapping |
+
+### CR Excel template
+
+The template (`DXHub-CR-template.xlsx`) has four sheets:
+
+| Sheet | Content |
+| --- | --- |
+| CR Info | CR ID (empty = new CR), title, project code, requester, reason, objective, scope, systems, impact, billable, go-live, risks |
+| Flow Before | AS-IS flow drawn with Excel shapes and arrows (or a pasted picture); comes with a worked example |
+| Flow After | TO-BE flow, same rules |
+| Step Description | One row per step: Flow (Before/After), Step, Process, System, PIC, Description / business rule, Next step, Master reference, Change (Unchanged / Changed / New / Removed), Remark |
+
+The upload reads the shapes (boxes, decisions, data, lanes, arrows, text) and pictures from the flow
+sheets and draws them in the app. Files that follow a similar layout also work: a sheet named
+"Flow" is used as the After flow, and a step table is found by its "Step" and "Process" headers.
 
 Selections and filters live in the URL (for example `#/board?task=TSK-210` or
 `#/projects?category=before-order`), so a link opens the same view.
@@ -79,9 +99,14 @@ src/
   components/records/     task and ticket side panels, new-task and log-work forms
   store/                 db.js: shared mock data store (localStorage) + toasts;
                          actions.js: every create/update the prototype can do
-  data/                  seed mock data (tickets, presales, CRs, projects, tasks, work logs,
-                         maintenance agreements, report entries, team, notifications) + lookups
+  components/flow/       FlowDiagram (SVG renderer for drawn flows) and the CR process-change views
+  data/                  seed mock data (tickets, presales, CRs + CR-019 flows, projects, tasks, work logs,
+                         maintenance agreements, report entries, team, notifications, departments,
+                         stakeholders, meetings) + lookups
   lib/                   dates (mock "today" = 26 Nov 2026), hash routing with params, CSV import/export, icons
+  lib/xlsx/              small .xlsx writer and reader (cells, shapes, arrows, pictures) on fflate
+  lib/flow/              flow model shared by the Excel template, the reader and the renderer
+  lib/crWorkbook.js      CR template (download) and parser (upload)
   styles/                design tokens + base styles
 ```
 

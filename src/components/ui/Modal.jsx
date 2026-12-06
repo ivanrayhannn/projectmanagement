@@ -6,7 +6,7 @@ import Icon from './Icon.jsx'
  * side: slides in from the right as a detail panel. Content is only mounted while open,
  * so forms inside start fresh every time.
  */
-export default function Modal({ open, onClose, title, eyebrow, side = false, children }) {
+export default function Modal({ open, onClose, title, eyebrow, side = false, wide = false, actions, children }) {
   const ref = useRef(null)
   const titleId = useId()
 
@@ -25,7 +25,7 @@ export default function Modal({ open, onClose, title, eyebrow, side = false, chi
   return (
     <dialog
       ref={ref}
-      className={'modal' + (side ? ' modal--side' : '')}
+      className={'modal' + (side ? ' modal--side' : '') + (wide ? ' modal--wide' : '')}
       aria-labelledby={titleId}
       onClose={() => open && onClose()}
       onCancel={event => {
@@ -43,9 +43,12 @@ export default function Modal({ open, onClose, title, eyebrow, side = false, chi
               {eyebrow ? <span className="label-mono modal__eyebrow">{eyebrow}</span> : null}
               <h2 id={titleId} className="card-title">{title}</h2>
             </div>
-            <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
-              <Icon name="x" />
-            </button>
+            <div className="modal__head-actions">
+              {actions}
+              <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
+                <Icon name="x" />
+              </button>
+            </div>
           </header>
           <div className="modal__body">{children}</div>
         </div>
@@ -58,7 +61,7 @@ export default function Modal({ open, onClose, title, eyebrow, side = false, chi
  * Modal with a form. onSubmit receives the form values (by input name); return false to keep it open.
  * Uses native validation (required, min, max) so the prototype needs no form library.
  */
-export function FormModal({ open, onClose, title, eyebrow, submitLabel = 'Save', onSubmit, side, children }) {
+export function FormModal({ open, onClose, title, eyebrow, submitLabel = 'Save', onSubmit, side, wide, children }) {
   function handleSubmit(event) {
     event.preventDefault()
     const form = event.currentTarget
@@ -66,7 +69,7 @@ export function FormModal({ open, onClose, title, eyebrow, submitLabel = 'Save',
     if (onSubmit(values, form) !== false) onClose()
   }
   return (
-    <Modal open={open} onClose={onClose} title={title} eyebrow={eyebrow} side={side}>
+    <Modal open={open} onClose={onClose} title={title} eyebrow={eyebrow} side={side} wide={wide}>
       <form className="form" onSubmit={handleSubmit}>
         {children}
         <div className="form__actions">

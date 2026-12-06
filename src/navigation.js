@@ -1,5 +1,5 @@
 // Primary navigation of the pm-shell, grouped by the DX Hub flow:
-// intake → delivery → contract & reporting.
+// intake → delivery → contract & reporting, plus meetings and master data.
 export const NAV_GROUPS = [
   {
     label: 'Overview',
@@ -30,6 +30,18 @@ export const NAV_GROUPS = [
     items: [
       { route: '/maintenance', label: 'Maintenance Agreements', icon: 'file-badge' },
       { route: '/reports', label: 'Monthly Report', icon: 'file-spreadsheet' },
+    ],
+  },
+  {
+    label: 'Collaboration',
+    items: [
+      { route: '/meetings', label: 'Meetings & Notes', icon: 'calendar-clock' },
+    ],
+  },
+  {
+    label: 'Master data',
+    items: [
+      { route: '/stakeholders', label: 'Stakeholders & Departments', icon: 'building-2' },
     ],
   },
 ]

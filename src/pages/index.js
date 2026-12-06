@@ -9,6 +9,8 @@ import Assignments from './assignments/Assignments.jsx'
 import WorkHistory from './work-history/WorkHistory.jsx'
 import MaintenanceAgreements from './maintenance/MaintenanceAgreements.jsx'
 import MonthlyReport from './monthly-report/MonthlyReport.jsx'
+import Meetings from './meetings/Meetings.jsx'
+import Stakeholders from './stakeholders/Stakeholders.jsx'
 
 // Built pages. `route` is the hash route (#/…); each page renders inside the pm-shell.
 // Unknown routes fall back to the first page (DX Hub).
@@ -24,4 +26,6 @@ export const PAGES = [
   { id: 'work-history', title: 'Work History', route: '/work-history', component: WorkHistory },
   { id: 'maintenance', title: 'Maintenance Agreements', route: '/maintenance', component: MaintenanceAgreements },
   { id: 'monthly-report', title: 'Monthly Report', route: '/reports', component: MonthlyReport },
+  { id: 'meetings', title: 'Meetings & Notes', route: '/meetings', component: Meetings },
+  { id: 'stakeholders', title: 'Stakeholders & Departments', route: '/stakeholders', component: Stakeholders },
 ]

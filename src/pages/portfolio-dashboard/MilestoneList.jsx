@@ -8,7 +8,7 @@ export default function MilestoneList() {
       <h3 className="card-title">Next milestones</h3>
       <ul>
         {MILESTONES.map(m => (
-          <li key={m.name} className="pf-milestone">
+          <li key={`${m.date}-${m.project}-${m.name}`} className="pf-milestone">
             <span className="pf-milestone__date">{formatDate(m.date)}</span>
             <span className="pf-milestone__body">
               <span className="pf-milestone__name">{m.name}</span>

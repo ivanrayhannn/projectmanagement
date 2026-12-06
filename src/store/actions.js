@@ -305,3 +305,155 @@ export function markNotificationRead(id) {
 export function markAllNotificationsRead() {
   updateDb(db => ({ ...db, notifications: db.notifications.map(n => ({ ...n, read: true })) }))
 }
+
+// ---------- Change request workbook (Excel template upload) ----------
+/**
+ * Save an uploaded CR workbook. targetId: existing CR to update, or null to create a new CR.
+ * values: CR fields confirmed in the upload form; parsed: { flows, steps, fileName }.
+ */
+export function saveCrWorkbook(targetId, values, parsed) {
+  const db = getDb()
+  const details = {
+    objective: values.objective || '',
+    scope: values.scope || '',
+    outOfScope: values.outOfScope || '',
+    systems: values.systems || '',
+    goLive: values.goLive || '',
+    risks: values.risks || '',
+  }
+  const fields = {
+    title: values.title,
+    projectId: values.projectId,
+    requestedBy: values.requestedBy,
+    impact: Number(values.impact) || 0,
+    billable: values.billable === 'yes',
+    reason: values.reason,
+    details,
+    // Keep a flow the file does not carry (e.g. a revision with only the After sheet filled).
+    flows: { before: parsed.flows.before ?? null, after: parsed.flows.after ?? null },
+    steps: parsed.steps,
+    workbook: { file: parsed.fileName, at: TODAY, by: CURRENT_MEMBER_ID },
+  }
+  const step = `Process change uploaded by ${me()} (${parsed.fileName})`
+  if (targetId) {
+    updateDb(db => ({
+      ...db,
+      changeRequests: patchById(db.changeRequests, targetId, cr => ({
+        ...fields,
+        flows: { before: fields.flows.before ?? cr.flows?.before ?? null, after: fields.flows.after ?? cr.flows?.after ?? null },
+        steps: fields.steps.length ? fields.steps : cr.steps ?? [],
+        history: [...cr.history, { date: TODAY, step }],
+      })),
+    }))
+    toast(`${targetId} updated from ${parsed.fileName}`)
+    return getDb().changeRequests.find(cr => cr.id === targetId)
+  }
+  const cr = {
+    id: nextId(db.changeRequests, 'CR-'),
+    status: 'draft',
+    date: values.date || TODAY,
+    ...fields,
+    history: [{ date: TODAY, step: `Drafted by ${me()} from ${parsed.fileName}` }],
+  }
+  updateDb(db => ({ ...db, changeRequests: [cr, ...db.changeRequests] }))
+  toast(`${cr.id} created from ${parsed.fileName}`)
+  return cr
+}
+
+// ---------- Master data: departments and stakeholders ----------
+export function saveDepartment(id, data) {
+  const db = getDb()
+  if (id) {
+    updateDb(db => ({ ...db, departments: patchById(db.departments, id, data) }))
+    toast(`${data.name} updated`)
+    return id
+  }
+  const department = { id: 'dep-' + Date.now().toString(36), head: '', ...data }
+  updateDb(db => ({ ...db, departments: [...db.departments, department] }))
+  toast(`Department ${department.name} added`)
+  return department.id
+}
+
+export function deleteDepartment(id) {
+  const db = getDb()
+  const members = db.stakeholders.filter(s => s.departmentId === id).length
+  const meetings = db.meetings.filter(m => m.departmentIds.includes(id)).length
+  if (members || meetings) {
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+    toast(`Cannot delete: ${plural(members, 'stakeholder')} and ${plural(meetings, 'meeting')} use this department. Move them first.`, 'warning')
+    return false
+  }
+  updateDb(db => ({ ...db, departments: db.departments.filter(d => d.id !== id) }))
+  toast('Department deleted', 'info')
+  return true
+}
+
+export function saveStakeholder(id, data) {
+  if (id) {
+    const before = getDb().stakeholders.find(s => s.id === id)
+    updateDb(db => ({
+      ...db,
+      stakeholders: patchById(db.stakeholders, id, data),
+      // A head who moves to another department is no longer head of the old one.
+      departments: before.departmentId !== data.departmentId ? db.departments.map(d => (d.head === id ? { ...d, head: '' } : d)) : db.departments,
+    }))
+    toast(`${data.name} updated`)
+    return id
+  }
+  const stakeholder = { id: 'sh-' + Date.now().toString(36), ...data }
+  updateDb(db => ({ ...db, stakeholders: [...db.stakeholders, stakeholder] }))
+  toast(`${stakeholder.name} added to ${getDb().departments.find(d => d.id === data.departmentId)?.name ?? 'department'}`)
+  return stakeholder.id
+}
+
+export function deleteStakeholder(id) {
+  const db = getDb()
+  const used = db.meetings.filter(m => m.stakeholderIds.includes(id)).length
+  if (used) {
+    toast(`Cannot delete: invited to ${used} meeting${used > 1 ? 's' : ''}`, 'warning')
+    return false
+  }
+  updateDb(db => ({
+    ...db,
+    stakeholders: db.stakeholders.filter(s => s.id !== id),
+    departments: db.departments.map(d => (d.head === id ? { ...d, head: '' } : d)),
+  }))
+  toast('Stakeholder deleted', 'info')
+  return true
+}
+
+// ---------- Meetings and meeting notes ----------
+export function saveMeeting(id, data) {
+  const db = getDb()
+  if (id) {
+    updateDb(db => ({ ...db, meetings: patchById(db.meetings, id, data) }))
+    toast(`${id} updated`)
+    return id
+  }
+  const meeting = { id: nextId(db.meetings, 'MTG-'), status: 'scheduled', notes: null, organizer: CURRENT_MEMBER_ID, ...data }
+  updateDb(db => ({ ...db, meetings: [meeting, ...db.meetings] }))
+  toast(`${meeting.id} scheduled · ${data.stakeholderIds.length + data.teamIds.length} invited`)
+  return meeting.id
+}
+
+export function cancelMeeting(id, cancelled = true) {
+  updateDb(db => ({ ...db, meetings: patchById(db.meetings, id, { status: cancelled ? 'cancelled' : 'scheduled' }) }))
+  toast(cancelled ? `${id} cancelled` : `${id} restored`, 'info')
+}
+
+export function saveMeetingNotes(id, notes, final) {
+  updateDb(db => ({
+    ...db,
+    meetings: patchById(db.meetings, id, { notes: { ...notes, status: final ? 'final' : 'draft', updated: TODAY, by: CURRENT_MEMBER_ID } }),
+  }))
+  toast(final ? `Meeting notes for ${id} finalised` : `Meeting notes for ${id} saved as draft`)
+}
+
+export function updateActionItem(meetingId, actionId, patch) {
+  updateDb(db => ({
+    ...db,
+    meetings: patchById(db.meetings, meetingId, m => ({
+      notes: { ...m.notes, actions: m.notes.actions.map(a => (a.id === actionId ? { ...a, ...patch } : a)) },
+    })),
+  }))
+}

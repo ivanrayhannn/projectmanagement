@@ -1,0 +1,297 @@
+/* Meetings & meeting notes. Prefix: mt- */
+.mt-list {
+  overflow: hidden;
+}
+
+.mt-filters {
+  padding: 0 var(--space-4) var(--space-3);
+  overflow-x: auto;
+}
+
+.mt-when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.mt-title {
+  all: unset;
+  display: block;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.mt-title:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--radius-compact);
+}
+
+.mt-depts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 90px;
+}
+
+.mt-where {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mt-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mt-agenda {
+  margin: 0;
+  padding-left: var(--space-5, 20px);
+  font-size: var(--text-body-md);
+}
+
+.mt-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.mt-group__title {
+  font-size: var(--text-body-md);
+}
+
+.mt-group__people,
+.mt-decisions,
+.mt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mt-group__people li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mt-group__text,
+.mt-actions__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-body-md);
+}
+
+.mt-summary {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-glass);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+}
+
+.mt-discussion dd {
+  white-space: pre-line;
+}
+
+.mt-decisions li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-body-md);
+}
+
+.mt-decisions iconify-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-positive);
+}
+
+.mt-actions li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.mt-actions input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  accent-color: var(--color-accent);
+}
+
+.mt-actions li.is-done .mt-actions__text > span:first-child {
+  color: var(--color-text-faint);
+  text-decoration: line-through;
+}
+
+.mt-due,
+.mt-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mt-error {
+  color: var(--color-warning);
+}
+
+/* ---- Forms: department chips, people checklists, repeatable rows ---- */
+.mt-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.mt-pick > legend {
+  padding: 0 var(--space-1);
+}
+
+.mt-pick__org {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.mt-chip:hover {
+  border-color: var(--color-accent);
+}
+
+.mt-chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-text-strong);
+}
+
+.mt-people,
+.mt-attend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+}
+
+.mt-attend {
+  gap: var(--space-1) var(--space-3);
+}
+
+.mt-people__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mt-people__dept {
+  font-size: var(--text-body-sm);
+}
+
+.mt-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--text-body-md);
+  cursor: pointer;
+}
+
+.mt-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--color-accent);
+}
+
+.mt-check--inline {
+  padding-right: var(--space-3);
+}
+
+.mt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.mt-row--discussion {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.mt-row--discussion textarea {
+  grid-column: 1;
+  min-height: 60px;
+}
+
+.mt-row--discussion .icon-btn {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.mt-row--action {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (min-width: 760px) {
+  .mt-row--discussion {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  }
+
+  .mt-row--discussion textarea,
+  .mt-row--discussion .icon-btn {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .mt-row--action {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 160px auto;
+  }
+}
+
+@media (max-width: 759px) {
+  .mt-row--action > .input {
+    grid-column: 1;
+  }
+
+  .mt-row--action .icon-btn {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

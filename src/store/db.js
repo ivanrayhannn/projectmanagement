@@ -11,8 +11,11 @@ import { PRESALES } from '../data/presales.js'
 import { MAINTENANCE_AGREEMENTS } from '../data/maintenance.js'
 import { REPORT_ENTRIES } from '../data/reportEntries.js'
 import { NOTIFICATIONS } from '../data/notifications.js'
+import { DEPARTMENTS, STAKEHOLDERS } from '../data/stakeholders.js'
+import { MEETINGS } from '../data/meetings.js'
 
-const STORAGE_KEY = 'dxhub-prototype-v1'
+// Bump the version when the seed shape changes, so old saves do not hide new demo data.
+const STORAGE_KEY = 'dxhub-prototype-v2'
 
 function seed() {
   return structuredClone({
@@ -26,6 +29,9 @@ function seed() {
     agreements: MAINTENANCE_AGREEMENTS,
     reportEntries: REPORT_ENTRIES,
     notifications: NOTIFICATIONS,
+    departments: DEPARTMENTS,
+    stakeholders: STAKEHOLDERS,
+    meetings: MEETINGS,
   })
 }
 
@@ -63,11 +69,16 @@ export function updateDb(updater) {
   state = updater(state)
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    storageFull = false
   } catch {
-    /* storage full or blocked: keep working in memory */
+    // Storage full (large flow pictures) or blocked: keep working in memory.
+    if (!storageFull) toast('Browser storage is full: this change works now but is not kept after a reload', 'warning')
+    storageFull = true
   }
   emit()
 }
+
+let storageFull = false
 
 export function resetDb() {
   state = seed()

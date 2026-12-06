@@ -6,6 +6,8 @@ import Tag from '../../components/ui/Tag.jsx'
 import TargetLink from '../../components/ui/TargetLink.jsx'
 import { FormModal, Field } from '../../components/ui/Modal.jsx'
 import NewTaskModal from '../../components/records/NewTaskModal.jsx'
+import { ProcessChangeModal, ProcessChangeSummary } from '../../components/flow/ProcessChange.jsx'
+import { CrUploadModal, UploadButton, downloadCrTemplate, useCrUpload } from './CrUpload.jsx'
 import { CR_STATUS } from '../../data/changeRequests.js'
 import { useDb } from '../../store/db.js'
 import { advanceChangeRequest, createChangeRequest } from '../../store/actions.js'
@@ -33,6 +35,8 @@ export default function ChangeRequests() {
   const [creating, setCreating] = useState(false)
   const [decision, setDecision] = useState(null)
   const [taskFor, setTaskFor] = useState(null)
+  const [viewing, setViewing] = useState(null)
+  const upload = useCrUpload()
   const list = db.changeRequests
   const rows = list.filter(cr => status === 'all' || cr.status === status)
   const selected = list.find(cr => cr.id === params.get('id')) ?? list.find(cr => cr.status === 'review') ?? list[0]
@@ -57,10 +61,17 @@ export default function ChangeRequests() {
           title="Change Requests"
           summary={`${pendingImpact} man-days awaiting decision · approved CRs extend the project WBS or run as a CR project`}
           actions={
-            <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
-              <Icon name="plus" />
-              New CR
-            </button>
+            <>
+              <button type="button" className="btn btn--secondary" onClick={() => downloadCrTemplate()}>
+                <Icon name="download" />
+                Download template
+              </button>
+              <UploadButton onFile={file => upload.read(file)}>Upload Excel</UploadButton>
+              <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
+                <Icon name="plus" />
+                New CR
+              </button>
+            </>
           }
         />
 
@@ -121,6 +132,40 @@ export default function ChangeRequests() {
                 <dd>{selected.impact} man-days · {selected.billable ? 'billable' : 'non-billable'}</dd>
               </dl>
               <p className="cr-reason">{selected.reason}</p>
+              {selected.details && Object.values(selected.details).some(Boolean) ? (
+                <dl className="detail-list cr-details">
+                  {selected.details.objective ? <><dt>Objective</dt><dd>{selected.details.objective}</dd></> : null}
+                  {selected.details.scope ? <><dt>Scope</dt><dd>{selected.details.scope}</dd></> : null}
+                  {selected.details.outOfScope ? <><dt>Out of scope</dt><dd>{selected.details.outOfScope}</dd></> : null}
+                  {selected.details.systems ? <><dt>Systems</dt><dd>{selected.details.systems}</dd></> : null}
+                  {selected.details.goLive ? <><dt>Go-live</dt><dd>{formatLong(selected.details.goLive)}</dd></> : null}
+                  {selected.details.risks ? <><dt>Risks</dt><dd>{selected.details.risks}</dd></> : null}
+                </dl>
+              ) : null}
+
+              <section className="cr-process" aria-labelledby="cr-process-title">
+                <div className="cr-process__head">
+                  <h3 id="cr-process-title" className="label-mono section-label">Process change · before / after</h3>
+                  {selected.flows?.before || selected.flows?.after || selected.steps?.length ? (
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={() => setViewing({ cr: selected.id, view: 'after' })}>
+                      <Icon name="maximize-2" />
+                      Open flows
+                    </button>
+                  ) : null}
+                </div>
+                <ProcessChangeSummary cr={selected} onOpen={view => setViewing({ cr: selected.id, view })} />
+                {!(selected.flows?.before || selected.flows?.after || selected.steps?.length) ? (
+                  <p className="hint">No flow yet. Download the Excel for this CR, draw the Before and After flows, describe the steps, then upload it here.</p>
+                ) : null}
+                <div className="action-row">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => downloadCrTemplate(selected)}>
+                    <Icon name="download" />
+                    Download Excel
+                  </button>
+                  <UploadButton className="btn btn--ghost btn--sm" onFile={file => upload.read(file, selected.id)}>Upload revision</UploadButton>
+                </div>
+                {selected.workbook ? <p className="mono-faint">Last upload: {selected.workbook.file} · {formatShort(selected.workbook.at)}</p> : null}
+              </section>
 
               {NEXT[selected.status].length || selected.status === 'approved' ? (
                 <div className="action-row">
@@ -204,6 +249,22 @@ export default function ChangeRequests() {
         </Field>
         <p className="form__note">The decision is added to the approval trail with today's date.</p>
       </FormModal>
+
+      <ProcessChangeModal
+        key={viewing ? viewing.cr + viewing.view : 'viewer-closed'}
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        cr={list.find(cr => cr.id === viewing?.cr)}
+        initialView={viewing?.view}
+      />
+
+      <CrUploadModal
+        key={upload.parsed?.uploadId ?? 'upload-closed'}
+        parsed={upload.parsed}
+        db={db}
+        onClose={upload.clear}
+        onSaved={cr => setHashParams({ id: cr.id, status: null })}
+      />
 
       <NewTaskModal
         open={Boolean(taskFor)}

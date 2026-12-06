@@ -61,3 +61,23 @@
   border-radius: var(--radius-pill);
   background: var(--color-accent);
 }
+
+.cr-details dd {
+  white-space: pre-line;
+}
+
+.cr-process {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+
+.cr-process__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
