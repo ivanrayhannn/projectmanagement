@@ -418,6 +418,24 @@ nothing); an item from another project; an end before its start; a milestone lon
 dates equal to the current baseline; a rejection without a note. Keys follow the body, e.g.
 `changes.0.to`.
 
+### `PATCH /api/projects/{id}/schedule/items/{itemId}`
+
+New dates for one Gantt bar, as a drag or resize gives them: `{ changedBy, start, end, reason? }`.
+The baseline guards them (PRD rule 3, flow 4):
+
+- No approved baseline yet (a draft): a PM of the project sets the dates at once, and the
+  critical path is refreshed. `200 { result: "applied", item, critical }`.
+- An approved baseline, no `reason`: nothing is saved. `409 revision_required` with `baseline`
+  and the `change` a request would send (`{ itemId, name, from, to }`), for the "Baseline change
+  request" dialog.
+- An approved baseline and a `reason`: the change goes for approval as a baseline revision, with
+  the same checks as `POST .../schedule/revisions`. `202 { result: "requested", revision }`.
+- The item's own baseline dates: `200 { result: "unchanged" }`.
+
+What can move follows the screen: `409 item_finished` for a finished item, `409
+revision_pending` while a request waits; `422` when a started item's start is not its actual
+start (only the finish changes), a milestone is longer than a day, or the end is before the start.
+
 ### Tests
 
 ```bash

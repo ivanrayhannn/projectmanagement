@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, gte, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
-import type { Db } from '../../db/client'
+import type { Db, Tx } from '../../db/client'
 import { functions, ganttItems, holidays, projects, scheduleRevisions, tasks, users } from '../../db/schema'
 import { jakartaToday } from '../portfolio/scope'
 import { buildSchedule, type ItemState, type ScheduleItem, type ScheduleLink } from './scheduleMath'
@@ -73,8 +73,6 @@ export type GanttTimeline = {
   }[]
   links: ScheduleLink[]
 }
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const decider = alias(users, 'decider')
 
@@ -202,4 +200,16 @@ export async function loadGanttTimeline(db: Db | Tx, projectId: string, query: S
       links: schedule.links,
     },
   }
+}
+
+/**
+ * Stores the critical path worked out on `today` in gantt_items.is_critical_path, the cache list
+ * queries read. Call it inside the transaction that changed the schedule. Returns the critical count.
+ */
+export async function refreshCriticalPath(tx: Tx, projectId: string, today: string): Promise<number> {
+  const timeline = await loadGanttTimeline(tx, projectId, { asOf: today }, { today })
+  const critical = (timeline?.data.phases ?? []).flatMap(p => p.items).filter(r => r.critical).map(r => r.id)
+  await tx.update(ganttItems).set({ isCriticalPath: false }).where(eq(ganttItems.projectId, projectId))
+  if (critical.length) await tx.update(ganttItems).set({ isCriticalPath: true }).where(and(eq(ganttItems.projectId, projectId), inArray(ganttItems.id, critical)))
+  return critical.length
 }

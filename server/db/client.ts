@@ -15,6 +15,8 @@ export function createDb(url = databaseUrl()) {
 }
 
 export type Db = ReturnType<typeof createDb>['db']
+/** A transaction of Db, for helpers that run inside one. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 // One pool per server process. Kept on globalThis so dev reloads reuse it instead of opening
 // a new pool on every code change.

@@ -1,10 +1,10 @@
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
-import type { Db } from '../../db/client'
+import type { Db, Tx } from '../../db/client'
 import { ganttItems, holidays, projectMembers, projects, scheduleRevisions, users } from '../../db/schema'
 import { jakartaToday } from '../portfolio/scope'
-import { loadGanttTimeline } from './loadSchedule'
+import { refreshCriticalPath } from './loadSchedule'
 import { workCalendar } from './workCalendar'
 
 // Baseline revisions of the Master Schedule (PRD rule 3, flow 4), the server side of
@@ -13,12 +13,10 @@ import { workCalendar } from './workCalendar'
 // vN writes the new dates into the items, numbers every item's baseline N and refreshes the cached
 // critical path. Until sign-in exists, the caller names the person asking or deciding.
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-
 export const REASON_MIN = 15
 const MAX_CHANGES = 500
 
-const isoDate = z.iso.date({ message: 'Use a date like 2026-11-26.' })
+export const isoDate = z.iso.date({ message: 'Use a date like 2026-11-26.' })
 
 /** Body of POST /api/projects/{id}/schedule/revisions. */
 export const revisionRequestBody = z
@@ -61,7 +59,7 @@ export type Revision = {
 }
 
 export type FieldErrors = Record<string, string>
-type Conflict = { kind: 'conflict'; code: string; message: string }
+export type Conflict = { kind: 'conflict'; code: string; message: string }
 export type RequestResult = { kind: 'not_found' } | { kind: 'invalid'; errors: FieldErrors } | Conflict | { kind: 'ok'; data: Revision }
 export type DecideResult =
   | { kind: 'not_found' }
@@ -108,7 +106,7 @@ export async function listRevisions(db: Db, projectId: string): Promise<{ data: 
  * How a person stands on a project: null when there is no active person with this id. A PM of the
  * project is its PIC, a member in the pm role, or an admin; anyone on the project may ask.
  */
-async function standing(tx: Tx, project: { id: string; picId: string }, userId: string) {
+export async function standing(tx: Tx, project: { id: string; picId: string }, userId: string) {
   const [person] = await tx
     .select({ name: users.name, globalRole: users.globalRole, projectRole: projectMembers.projectRole })
     .from(users)
@@ -120,10 +118,10 @@ async function standing(tx: Tx, project: { id: string; picId: string }, userId: 
   return { pm, onProject: pm || (person.projectRole !== null && person.projectRole !== 'viewer') }
 }
 
-const lockProject = (tx: Tx, projectId: string) =>
+export const lockProject = (tx: Tx, projectId: string) =>
   tx.select({ id: projects.id, picId: projects.picId }).from(projects).where(eq(projects.id, projectId)).for('update')
 
-const pendingConflict = (version: number): Conflict => ({
+export const pendingConflict = (version: number): Conflict => ({
   kind: 'conflict',
   code: 'revision_pending',
   message: `Baseline v${version} is already waiting for approval. Decide on it first.`,
@@ -266,12 +264,10 @@ export async function decideRevision(
           .where(eq(ganttItems.id, item.id))
       }
 
-      // The critical path follows the new baseline; the cache serves list queries.
-      const timeline = await loadGanttTimeline(tx, projectId, { asOf: today }, { today })
-      const critical = timeline!.data.phases.flatMap(p => p.items).filter(r => r.critical).map(r => r.id)
-      await tx.update(ganttItems).set({ baselineVersion: revision.version, isCriticalPath: false, updatedAt: now }).where(eq(ganttItems.projectId, projectId))
-      if (critical.length) await tx.update(ganttItems).set({ isCriticalPath: true }).where(and(eq(ganttItems.projectId, projectId), inArray(ganttItems.id, critical)))
-      baseline = { version: revision.version, moved: changes.length, critical: critical.length }
+      await tx.update(ganttItems).set({ baselineVersion: revision.version, updatedAt: now }).where(eq(ganttItems.projectId, projectId))
+      // The critical path follows the new baseline.
+      const critical = await refreshCriticalPath(tx, projectId, today)
+      baseline = { version: revision.version, moved: changes.length, critical }
     }
 
     const [decided] = await selectRevisions(tx, projectId, revisionId)
