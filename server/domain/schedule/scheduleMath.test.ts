@@ -60,6 +60,16 @@ describe('buildSchedule on a calendar with holidays', () => {
     expect(rows.links.find(l => l.to === 'b')).toMatchObject({ from: 'a', type: 'FS', conflict: true })
   })
 
+  it('works out the critical path on data with a loop instead of recursing forever', () => {
+    const rows = buildSchedule(
+      [item({ dependsOn: 'b', dependencyType: 'FS' }), item({ id: 'b', name: 'UAT', baselineStart: '2026-12-28', baselineEnd: '2026-12-31', dependsOn: 'a', dependencyType: 'FS' })],
+      () => 0,
+      '2026-12-01',
+      workCalendar(),
+    ).rows
+    expect(rows.map(r => typeof r.float)).toEqual(['number', 'number'])
+  })
+
   it('returns no phases for an empty schedule', () => {
     expect(buildSchedule([], () => 0, '2026-11-26', workCalendar())).toEqual({ phases: [], rows: [], links: [] })
   })

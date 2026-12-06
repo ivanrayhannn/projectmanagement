@@ -436,6 +436,22 @@ What can move follows the screen: `409 item_finished` for a finished item, `409
 revision_pending` while a request waits; `422` when a started item's start is not its actual
 start (only the finish changes), a milestone is longer than a day, or the end is before the start.
 
+### `PUT /api/projects/{id}/schedule/items/{itemId}/dependency`
+
+Sets the item a schedule item follows, `{ changedBy, dependsOn, type? }` (`type` FS, SS or FF,
+FS when left out), or clears it with `dependsOn: null`. Only a PM of the project. Links hold no
+dates, so no baseline revision is needed; the cached critical path is worked out again.
+
+The answer: `{ result: "applied" | "unchanged", item: { id, name, dependsOn: { id, name, type } },
+conflict, proposal, baseline, critical }`. When the link is broken on the current dates,
+`proposal` gives dates that keep it, with the item's length in work days: FS starts the next work
+day after the predecessor finishes, SS starts with it, FF finishes with it. A started item only
+moves its finish, so FS and SS give no proposal there. Send a proposal through `PATCH
+.../items/{itemId}`, which applies it to a draft or turns it into a baseline change request.
+
+`422` for the item itself, an item of another schedule or a link that would close a loop (the
+message names it, `A → B → … → A`, read as "follows"); `409 item_finished` for a finished item.
+
 ### Tests
 
 ```bash

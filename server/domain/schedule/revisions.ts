@@ -1,11 +1,10 @@
-import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type { Db, Tx } from '../../db/client'
-import { ganttItems, holidays, projectMembers, projects, scheduleRevisions, users } from '../../db/schema'
+import { ganttItems, projectMembers, projects, scheduleRevisions, users } from '../../db/schema'
 import { jakartaToday } from '../portfolio/scope'
-import { refreshCriticalPath } from './loadSchedule'
-import { workCalendar } from './workCalendar'
+import { projectCalendar, refreshCriticalPath } from './loadSchedule'
 
 // Baseline revisions of the Master Schedule (PRD rule 3, flow 4), the server side of
 // requestRebaseline and decideRebaseline (src/store/actions.js). A request names the items whose
@@ -249,11 +248,7 @@ export async function decideRevision(
 
     let baseline: { version: number; moved: number; critical: number } | null = null
     if (body.status === 'Approved') {
-      const daysOff = await tx
-        .select({ date: holidays.holidayDate })
-        .from(holidays)
-        .where(or(isNull(holidays.projectId), eq(holidays.projectId, projectId)))
-      const cal = workCalendar(daysOff.map(h => h.date))
+      const cal = await projectCalendar(tx, projectId)
       for (const change of changes) {
         const item = byId.get(change.itemId)!
         // The work itself does not grow with the new dates: keep its duration for forecasts.

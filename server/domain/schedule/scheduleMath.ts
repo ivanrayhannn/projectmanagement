@@ -143,12 +143,17 @@ function criticalPath<T extends ScheduleItem>(rows: Row<T>[], links: Link<T>[], 
   const successors = new Map<string, Link<T>[]>()
   for (const l of links) successors.set(l.from.id, [...(successors.get(l.from.id) ?? []), l])
   const late = new Map<string, { lf: string; ls: string }>()
+  // Items whose latest dates are being worked out: a link back into one (a loop in bad data)
+  // adds no bound instead of recursing forever.
+  const open = new Set<string>()
   const latest = (row: Row<T>): { lf: string; ls: string } => {
     const known = late.get(row.id)
     if (known) return known
+    open.add(row.id)
     const length = row.isMilestone ? 0 : cal.workDaysDiff(row.current.start, row.current.end)
     let lf = finish
     for (const link of successors.get(row.id) ?? []) {
+      if (open.has(link.to.id)) continue
       const next = latest(link.to)
       const bound = link.type === 'SS' ? cal.shiftWorkDays(next.ls, length)
         : link.type === 'FF' ? next.lf
@@ -156,6 +161,7 @@ function criticalPath<T extends ScheduleItem>(rows: Row<T>[], links: Link<T>[], 
       if (bound < lf) lf = bound
     }
     const value = { lf, ls: cal.shiftWorkDays(lf, -length) }
+    open.delete(row.id)
     late.set(row.id, value)
     return value
   }

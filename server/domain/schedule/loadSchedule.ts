@@ -213,3 +213,12 @@ export async function refreshCriticalPath(tx: Tx, projectId: string, today: stri
   if (critical.length) await tx.update(ganttItems).set({ isCriticalPath: true }).where(and(eq(ganttItems.projectId, projectId), inArray(ganttItems.id, critical)))
   return critical.length
 }
+
+/** The work-day calendar of a project: weekends, the company's holidays and the project's own. */
+export async function projectCalendar(db: Db | Tx, projectId: string) {
+  const daysOff = await db
+    .select({ date: holidays.holidayDate })
+    .from(holidays)
+    .where(or(isNull(holidays.projectId), eq(holidays.projectId, projectId)))
+  return workCalendar(daysOff.map(h => h.date))
+}
