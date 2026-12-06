@@ -1,32 +1,31 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import Tag from '../../components/ui/Tag.jsx'
-import { SCHEDULE_PHASES } from '../../data/schedule.js'
+import Segmented from '../../components/ui/Segmented.jsx'
 import { useDb } from '../../store/db.js'
 import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { TODAY, addDays, daysBetween, formatDate, monthLabel, monthRange, toDate, weekStart, workDays } from '../../lib/dates.js'
+import { buildSchedule } from '../../lib/schedule.js'
+import { TODAY, addDays, daysBetween, formatDate, monthLabel, monthRange, toDate, weekStart } from '../../lib/dates.js'
 import './master-schedule.css'
 
 // Week zoom: one day is DAY_PX wide, one week WEEK_PX. Zoom levels come with a later task.
 const DAY_PX = 5
 const WEEK_PX = DAY_PX * 7
 
+const BAR_OPTIONS = [
+  { value: 'both', label: 'Actual & baseline' },
+  { value: 'actual', label: 'Actual only' },
+]
+
 const STATE = {
   done: { label: 'Done', tone: 'positive', color: 'var(--color-positive)' },
   late: { label: 'Late', tone: 'danger', color: 'var(--color-danger)' },
   active: { label: 'In progress', tone: 'info', color: 'var(--color-accent)' },
   planned: { label: 'Not started', tone: 'neutral', color: 'var(--color-text-faint)' },
-}
-
-function itemState(item) {
-  if (item.progress >= 100) return 'done'
-  if (item.baselineEnd < TODAY) return 'late'
-  if (item.progress > 0 || item.actualStart) return 'active'
-  return 'planned'
 }
 
 // Every Function List node by id, so a linked item shows its function's rolled-up progress.
@@ -40,35 +39,12 @@ function nodesById(modules) {
   return out
 }
 
-/** Items of one project grouped by phase (PRD order), with each phase's span and progress. */
-function buildSchedule(items, functionNodes) {
-  const rows = items.map(item => {
-    const fn = item.functionId ? functionNodes.get(item.functionId) : null
-    const progress = item.isMilestone ? (item.actualEnd ? 100 : 0) : fn ? fn.progress : item.progress
-    const days = item.isMilestone ? 0 : workDays(item.baselineStart, item.baselineEnd)
-    const row = { ...item, fn, progress, days }
-    return { ...row, state: itemState(row) }
-  })
-  const phases = SCHEDULE_PHASES.map(name => {
-    const children = rows
-      .filter(r => r.phase === name)
-      .sort((a, b) => a.baselineStart.localeCompare(b.baselineStart) || a.baselineEnd.localeCompare(b.baselineEnd))
-    if (!children.length) return null
-    const start = children.reduce((min, r) => (r.baselineStart < min ? r.baselineStart : min), children[0].baselineStart)
-    const end = children.reduce((max, r) => (r.baselineEnd > max ? r.baselineEnd : max), children[0].baselineEnd)
-    // Phase progress: work-day weighted, so a 30-day item counts more than a 5-day one. Milestones weigh nothing.
-    const work = children.filter(r => !r.isMilestone)
-    const weight = work.reduce((sum, r) => sum + r.days, 0)
-    const progress = weight ? Math.round(work.reduce((sum, r) => sum + r.progress * r.days, 0) / weight) : 0
-    return { name, children, start, end, days: workDays(start, end), progress }
-  }).filter(Boolean)
-  return { phases, rows }
-}
-
-/** Visible window: whole weeks, one spare week before the first item and two after the last. */
+/** Visible window: whole weeks, one spare week before the first date (baseline or current) and two after the last. */
 function buildRange(rows) {
-  const first = rows.reduce((min, r) => (r.baselineStart < min ? r.baselineStart : min), TODAY)
-  const last = rows.reduce((max, r) => (r.baselineEnd > max ? r.baselineEnd : max), TODAY)
+  const starts = rows.flatMap(r => [r.baselineStart, r.current.start])
+  const ends = rows.flatMap(r => [r.baselineEnd, r.current.end])
+  const first = starts.reduce((min, d) => (d < min ? d : min), TODAY)
+  const last = ends.reduce((max, d) => (d > max ? d : max), TODAY)
   const start = addDays(weekStart(first), -7)
   const end = addDays(weekStart(last), 20)
   const weeks = []
@@ -94,36 +70,87 @@ function Progress({ value }) {
   )
 }
 
-function Bar({ row, range }) {
-  const state = STATE[row.state]
-  const left = range.x(row.baselineStart)
-  const title = row.isMilestone
-    ? `${row.name} · ${formatDate(row.baselineStart)} · ${row.progress === 100 ? 'reached' : 'pending'}`
-    : `${row.name} · ${formatDate(row.baselineStart)} to ${formatDate(row.baselineEnd)} · ${row.progress}% · ${state.label}`
-  if (row.isMilestone) {
-    return <span className={'ms-milestone ms-milestone--' + row.state} style={{ left: left + DAY_PX / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
-  }
-  const width = range.x(row.baselineEnd) + DAY_PX - left
+// Finish variance in work days: "+5d" later than baseline, "−2d" earlier, "0d" on baseline.
+function Variance({ days, forecast }) {
+  const text = days > 0 ? `+${days}d` : days < 0 ? `\u2212${-days}d` : '0d'
+  const tone = days > 0 ? 'late' : days < 0 ? 'early' : 'even'
+  const spoken = days === 0 ? 'on baseline' : `${Math.abs(days)} work ${Math.abs(days) === 1 ? 'day' : 'days'} ${days > 0 ? 'later' : 'earlier'} than baseline`
   return (
-    <span className={'ms-bar ms-bar--' + row.state} style={{ left, width, '--bar': state.color }} title={title} aria-hidden="true">
-      <span className="ms-bar__fill" style={{ width: row.progress + '%' }}></span>
+    <span className={'ms-var ms-var--' + tone}>
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{forecast ? 'Forecast finish ' : 'Finish '}{spoken}</span>
     </span>
   )
 }
 
-// One timeline cell: week grid, the bar and the Today line.
+// A date cell: baseline on top, the actual or forecast date under it when it differs.
+function DateCell({ baseline, current, forecast, kind }) {
+  const differs = current && current !== baseline
+  return (
+    <span className="ms-date">
+      <span>{formatDate(baseline)}</span>
+      {differs ? (
+        <span className={'ms-date__current' + (forecast ? ' is-forecast' : '')}>
+          <span className="sr-only">{forecast ? `Forecast ${kind}` : `Actual ${kind}`} </span>
+          <span aria-hidden="true">{forecast ? '\u2248 ' : ''}</span>
+          {formatDate(current)}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+function span(range, start, end) {
+  const left = range.x(start)
+  return { left, width: range.x(end) + DAY_PX - left }
+}
+
+// Actual (or forecast) bar on top, the baseline as a thin grey bar under it.
+function Bars({ row, range, showBaseline }) {
+  const state = STATE[row.state]
+  const baselineText = `baseline ${formatDate(row.baselineStart)}${row.isMilestone ? '' : ` to ${formatDate(row.baselineEnd)}`}`
+  const currentText = `${row.current.forecast ? 'forecast' : 'actual'} ${formatDate(row.current.start)}${row.isMilestone ? '' : ` to ${formatDate(row.current.end)}`}`
+  const title = `${row.name} · ${currentText} · ${baselineText} · ${row.isMilestone ? (row.progress === 100 ? 'reached' : 'pending') : `${row.progress}%`}`
+  if (row.isMilestone) {
+    return (
+      <>
+        {showBaseline && row.current.end !== row.baselineEnd ? (
+          <span className="ms-milestone ms-milestone--baseline" style={{ left: range.x(row.baselineEnd) + DAY_PX / 2 }} aria-hidden="true"></span>
+        ) : null}
+        <span className={'ms-milestone ms-milestone--' + row.state} style={{ left: range.x(row.current.end) + DAY_PX / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
+      </>
+    )
+  }
+  return (
+    <>
+      <span
+        className={'ms-bar ms-bar--' + row.state}
+        style={{ ...span(range, row.current.start, row.current.end), '--bar': state.color }}
+        title={title}
+        aria-hidden="true"
+      >
+        <span className="ms-bar__fill" style={{ width: row.progress + '%' }}></span>
+      </span>
+      {showBaseline ? <span className="ms-baseline" style={span(range, row.baselineStart, row.baselineEnd)} aria-hidden="true"></span> : null}
+    </>
+  )
+}
+
+// One timeline cell: week grid, elapsed shading up to today, the bars and the Today line.
 function Track({ range, children }) {
+  const today = range.x(TODAY) + DAY_PX / 2
   return (
     <td className="ms-track">
       <div className="ms-track__inner" style={{ width: range.width }}>
+        <span className="ms-past" style={{ width: today }} aria-hidden="true"></span>
         {children}
-        <span className="ms-today" style={{ left: range.x(TODAY) + DAY_PX / 2 }} aria-hidden="true"></span>
+        <span className="ms-today" style={{ left: today }} aria-hidden="true"></span>
       </div>
     </td>
   )
 }
 
-function ItemRow({ row, range }) {
+function ItemRow({ row, range, showBaseline }) {
   const state = STATE[row.state]
   return (
     <tr className={'ms-row' + (row.isMilestone ? ' ms-row--milestone' : '')}>
@@ -139,24 +166,30 @@ function ItemRow({ row, range }) {
           </span>
         </span>
       </th>
-      <td className="ms-col ms-col--start mono">{formatDate(row.baselineStart)}</td>
-      <td className="ms-col ms-col--end mono">{row.isMilestone ? <span className="hint">Same day</span> : formatDate(row.baselineEnd)}</td>
+      <td className="ms-col ms-col--start mono">
+        <DateCell baseline={row.baselineStart} current={row.actualStart} kind="start" />
+      </td>
+      <td className="ms-col ms-col--end mono">
+        {row.isMilestone
+          ? <DateCell baseline={row.baselineEnd} current={row.current.end} forecast={row.current.forecast} kind="date" />
+          : <DateCell baseline={row.baselineEnd} current={row.current.end} forecast={row.current.forecast} kind="finish" />}
+      </td>
       <td className="ms-col ms-col--days num">{row.days}</td>
+      <td className="ms-col ms-col--var num"><Variance days={row.variance} forecast={row.current.forecast} /></td>
       <td className="ms-col ms-col--progress">
         {row.isMilestone ? (
           row.progress === 100 ? <Tag tone="positive">Reached</Tag> : <span className="hint">Pending</span>
         ) : <Progress value={row.progress} />}
         {row.state !== 'late' && !row.isMilestone ? <span className="sr-only">, {state.label}</span> : null}
       </td>
-      <Track range={range}><Bar row={row} range={range} /></Track>
+      <Track range={range}><Bars row={row} range={range} showBaseline={showBaseline} /></Track>
     </tr>
   )
 }
 
-function PhaseRows({ phase, range }) {
-  const left = range.x(phase.start)
-  const width = range.x(phase.end) + DAY_PX - left
+function PhaseRows({ phase, range, showBaseline }) {
   const id = 'ms-phase-' + phase.name.toLowerCase().replace(/[^a-z]+/g, '-')
+  const forecast = phase.children.some(r => r.current.forecast && r.current.end === phase.current.end)
   return (
     <tbody aria-labelledby={id}>
       <tr className="ms-row ms-row--phase">
@@ -166,15 +199,22 @@ function PhaseRows({ phase, range }) {
             <span className="mono-faint">{phase.children.length} {phase.children.length === 1 ? 'item' : 'items'}</span>
           </span>
         </th>
-        <td className="ms-col ms-col--start mono">{formatDate(phase.start)}</td>
-        <td className="ms-col ms-col--end mono">{formatDate(phase.end)}</td>
+        <td className="ms-col ms-col--start mono"><DateCell baseline={phase.start} current={phase.current.start} forecast={phase.current.start >= TODAY} kind="start" /></td>
+        <td className="ms-col ms-col--end mono"><DateCell baseline={phase.end} current={phase.current.end} forecast={forecast} kind="finish" /></td>
         <td className="ms-col ms-col--days num">{phase.days}</td>
+        <td className="ms-col ms-col--var num"><Variance days={phase.variance} forecast={forecast} /></td>
         <td className="ms-col ms-col--progress"><Progress value={phase.progress} /></td>
         <Track range={range}>
-          <span className="ms-summary" style={{ left, width }} title={`${phase.name} · ${formatDate(phase.start)} to ${formatDate(phase.end)} · ${phase.progress}%`} aria-hidden="true"></span>
+          <span
+            className="ms-summary"
+            style={span(range, phase.current.start, phase.current.end)}
+            title={`${phase.name} · ${formatDate(phase.current.start)} to ${formatDate(phase.current.end)} · baseline ${formatDate(phase.start)} to ${formatDate(phase.end)} · ${phase.progress}%`}
+            aria-hidden="true"
+          ></span>
+          {showBaseline ? <span className="ms-baseline" style={span(range, phase.start, phase.end)} aria-hidden="true"></span> : null}
         </Track>
       </tr>
-      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} />)}
+      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} />)}
     </tbody>
   )
 }
@@ -198,13 +238,15 @@ function TimelineHead({ range }) {
   )
 }
 
-function Legend() {
+function Legend({ showBaseline, version }) {
   return (
     <ul className="ms-legend" aria-label="Legend">
       {Object.entries(STATE).map(([key, s]) => (
         <li key={key}><span className={'ms-legend__bar ms-bar--' + key} style={{ '--bar': s.color }}></span>{s.label}</li>
       ))}
+      {showBaseline ? <li><span className="ms-legend__baseline"></span>Baseline{version ? ` v${version}` : ''}</li> : null}
       <li><span className="ms-legend__milestone"></span>Milestone</li>
+      <li><span aria-hidden="true">{'\u2248'}</span>Forecast date</li>
       <li><span className="ms-legend__today"></span>Today ({formatDate(TODAY)})</li>
     </ul>
   )
@@ -243,12 +285,19 @@ export default function MasterSchedule() {
     [db.scheduleItems, project?.id, mock],
   )
   const tree = useMemo(() => buildFunctionTree(db.modules, db.functions, project?.id), [db.modules, db.functions, project?.id])
-  const schedule = useMemo(() => buildSchedule(items, nodesById(tree.modules)), [items, tree.modules])
+  const schedule = useMemo(() => {
+    const nodes = nodesById(tree.modules)
+    // A linked item carries its Function List node: its code shows, its rolled-up progress counts.
+    const linked = items.map(item => ({ ...item, fn: (item.functionId && nodes.get(item.functionId)) || null }))
+    return buildSchedule(linked, item => (item.fn ? item.fn.progress : item.progress))
+  }, [items, tree.modules])
   const range = useMemo(() => buildRange(schedule.rows), [schedule.rows])
   const baseline = db.scheduleRevisions
     .filter(r => r.projectId === project?.id && r.status === 'Approved')
     .sort((a, b) => b.version - a.version)[0]
   const withSchedule = new Set(db.scheduleItems.map(i => i.projectId))
+  const [bars, setBars] = useState('both')
+  const showBaseline = bars === 'both'
 
   const scroller = useRef(null)
   const ready = load.status === 'ready' && schedule.rows.length > 0
@@ -297,7 +346,7 @@ export default function MasterSchedule() {
               <h2 id="ms-title" className="card-title">Phases & items</h2>
               <span className="hint">
                 {baseline ? `Baseline v${baseline.version}, approved by ${baseline.approvedBy} on ${formatDate(baseline.approvedAt)}. ` : ''}
-                Dates are baseline dates. Work days exclude Saturdays and Sundays.
+                Each date shows the baseline, with the actual or forecast date under it. Var. is the finish variance in work days; Saturdays and Sundays do not count.
               </span>
             </div>
             <div className="wrap-row">
@@ -309,6 +358,9 @@ export default function MasterSchedule() {
                   ))}
                 </select>
               </label>
+              {ready ? (
+                <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
+              ) : null}
               {ready ? (
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => jumpToToday()}>
                   <Icon name="calendar-days" />
@@ -341,21 +393,22 @@ export default function MasterSchedule() {
             </div>
           ) : (
             <>
-              <Legend />
+              <Legend showBaseline={showBaseline} version={baseline?.version} />
               <div className="table-scroll ms-scroll" ref={scroller} tabIndex={0} aria-label={`Master Schedule of ${project.name}, scrolls sideways`}>
-                <table className="data-table ms-table" style={{ '--ms-timeline': range.width + 'px' }}>
-                  <caption className="sr-only">Master Schedule of {project.name}: items by phase with baseline start, end, work days and progress</caption>
+                <table className="data-table ms-table" data-bars={bars} style={{ '--ms-timeline': range.width + 'px' }}>
+                  <caption className="sr-only">Master Schedule of {project.name}: items by phase with baseline and actual or forecast dates, work days, finish variance and progress</caption>
                   <thead>
                     <tr>
                       <th scope="col" className="ms-col ms-col--name label-mono">Phase / item</th>
                       <th scope="col" className="ms-col ms-col--start label-mono">Start</th>
                       <th scope="col" className="ms-col ms-col--end label-mono">End</th>
                       <th scope="col" className="ms-col ms-col--days label-mono num">Days</th>
+                      <th scope="col" className="ms-col ms-col--var label-mono num"><abbr title="Finish variance in work days">Var.</abbr></th>
                       <th scope="col" className="ms-col ms-col--progress label-mono">Progress</th>
                       <TimelineHead range={range} />
                     </tr>
                   </thead>
-                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} />)}
+                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} />)}
                 </table>
               </div>
             </>

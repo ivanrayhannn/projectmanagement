@@ -25,11 +25,12 @@
 
 /* Frozen column widths; each column's `left` is the sum of the ones before it. */
 .ms-table {
-  --ms-name: 264px;
+  --ms-name: 248px;
   --ms-start: 112px;
   --ms-end: 112px;
-  --ms-days: 64px;
-  --ms-progress: 128px;
+  --ms-days: 56px;
+  --ms-var: 64px;
+  --ms-progress: 120px;
   width: max-content;
   border-collapse: separate;
   border-spacing: 0;
@@ -89,8 +90,14 @@
   min-width: var(--ms-days);
 }
 
-.ms-col--progress {
+.ms-col--var {
   left: calc(var(--ms-name) + var(--ms-start) + var(--ms-end) + var(--ms-days));
+  width: var(--ms-var);
+  min-width: var(--ms-var);
+}
+
+.ms-col--progress {
+  left: calc(var(--ms-name) + var(--ms-start) + var(--ms-end) + var(--ms-days) + var(--ms-var));
   width: var(--ms-progress);
   min-width: var(--ms-progress);
   /* Edge between the frozen columns and the scrolling timeline. */
@@ -159,6 +166,40 @@
 
 .ms-name__meta .tag {
   font-size: 10px;
+}
+
+.ms-date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.ms-date__current {
+  color: var(--color-text-muted);
+}
+
+.ms-var {
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-var--late {
+  color: var(--color-danger);
+}
+
+.ms-var--early {
+  color: var(--color-positive);
+}
+
+.ms-var--even {
+  color: var(--color-text-faint);
+}
+
+.ms-table abbr {
+  text-decoration: none;
+  cursor: help;
 }
 
 .ms-progress {
@@ -242,6 +283,30 @@
   background: color-mix(in srgb, var(--bar) 30%, transparent);
 }
 
+/* With the baseline shown, the actual bar moves up and the baseline sits under it. */
+.ms-table[data-bars='both'] .ms-bar,
+.ms-table[data-bars='both'] .ms-summary {
+  top: calc(50% - 4px);
+}
+
+.ms-baseline {
+  position: absolute;
+  top: calc(50% + 8px);
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-faint);
+  opacity: 0.75;
+}
+
+.ms-past {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+  pointer-events: none;
+}
+
 .ms-bar__fill {
   display: block;
   height: 100%;
@@ -294,6 +359,14 @@
 .ms-milestone--done,
 .ms-milestone--late {
   background: var(--bar);
+}
+
+/* Where the milestone was due in the baseline. */
+.ms-milestone--baseline {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-text-faint);
+  background: transparent;
 }
 
 .ms-today {
@@ -354,6 +427,14 @@
 
 .ms-legend__bar.ms-bar--planned {
   background: transparent;
+}
+
+.ms-legend__baseline {
+  display: inline-block;
+  width: 24px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-faint);
 }
 
 .ms-legend__milestone {
@@ -424,6 +505,7 @@
   .ms-col--start,
   .ms-col--end,
   .ms-col--days,
+  .ms-col--var,
   .ms-col--progress {
     position: static;
   }
@@ -431,6 +513,7 @@
   .ms-table thead .ms-col--start,
   .ms-table thead .ms-col--end,
   .ms-table thead .ms-col--days,
+  .ms-table thead .ms-col--var,
   .ms-table thead .ms-col--progress {
     position: sticky;
     left: auto;

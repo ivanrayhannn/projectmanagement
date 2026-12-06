@@ -75,8 +75,30 @@ export function weekStart(iso) {
 export function workDays(startIso, endIso) {
   let count = 0
   for (let day = startIso; day <= endIso; day = addDays(day, 1)) {
-    const weekday = toDate(day).getUTCDay()
-    if (weekday !== 0 && weekday !== 6) count += 1
+    if (isWorkDay(day)) count += 1
   }
   return count
+}
+
+function isWorkDay(iso) {
+  const weekday = toDate(iso).getUTCDay()
+  return weekday !== 0 && weekday !== 6
+}
+
+/** The work day `count` work days after `iso` (count 0: `iso` itself, or the next work day if it is a weekend). */
+export function addWorkDays(iso, count) {
+  let day = iso
+  while (!isWorkDay(day)) day = addDays(day, 1)
+  for (let left = count; left > 0;) {
+    day = addDays(day, 1)
+    if (isWorkDay(day)) left -= 1
+  }
+  return day
+}
+
+/** Signed work days from `fromIso` to `toIso`: positive when `toIso` is later, 0 on the same day. */
+export function workDaysDiff(fromIso, toIso) {
+  if (toIso > fromIso) return workDays(addDays(fromIso, 1), toIso)
+  if (toIso < fromIso) return -workDays(addDays(toIso, 1), fromIso)
+  return 0
 }
