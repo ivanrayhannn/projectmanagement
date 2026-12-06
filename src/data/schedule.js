@@ -50,7 +50,8 @@ export const SCHEDULE_ITEMS = [
   item('g-crm-11', 'Development', 'Quotation builder', '2026-10-19', '2026-12-18', { functionId: 'f-crm-05', actualStart: '2026-10-21', ...after('g-crm-10') }),
   item('g-crm-12', 'Development', 'Case intake & routing', '2026-10-26', '2026-12-11', { functionId: 'f-crm-07', actualStart: '2026-10-28', ...after('g-crm-06') }),
   item('g-crm-13', 'Development', 'SLA timer & escalation', '2026-11-09', '2026-12-18', { functionId: 'f-crm-08', actualStart: '2026-11-16', ...after('g-crm-12', 'SS') }),
-  item('g-crm-14', 'Development', 'Customer 360 view', '2026-11-23', '2026-12-31', { functionId: 'f-crm-09', ...after('g-crm-12') }),
+  item('g-crm-14', 'Development', 'Customer 360 view', '2026-11-23', '2026-12-31', { functionId: 'f-crm-09', ...after('g-crm-12', 'SS') }),
+  milestone('g-crm-23', 'Development', 'Development complete', '2026-12-31', after('g-crm-14')),
 
   item('g-crm-15', 'SIT', 'SIT cycle 1', '2026-11-09', '2026-11-27', { actualStart: '2026-11-16', progress: 55, ...after('g-crm-10') }),
   item('g-crm-16', 'SIT', 'SIT cycle 2 (regression)', '2026-12-07', '2026-12-24', after('g-crm-15')),
@@ -63,6 +64,7 @@ export const SCHEDULE_ITEMS = [
   milestone('g-crm-21', 'Go-Live', 'Go-live', '2027-01-29', after('g-crm-20')),
 
   item('g-crm-22', 'Hypercare', 'Hypercare support', '2027-02-01', '2027-02-26', after('g-crm-21')),
+  milestone('g-crm-24', 'Hypercare', 'Hypercare exit & handover', '2027-02-26', after('g-crm-22', 'FF')),
 ]
 
 export const SCHEDULE_REVISIONS = [

@@ -792,3 +792,72 @@
     min-height: 44px;
   }
 }
+
+/* Dependency lines (DependencyLines.jsx): above the bars, under the frozen columns and the header. */
+
+.ms-links {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ms-links__line {
+  fill: none;
+  stroke: var(--color-text-faint);
+  stroke-width: 1.25;
+  opacity: 0.85;
+}
+
+.ms-links__line--conflict {
+  stroke: var(--color-warning);
+  stroke-dasharray: 4 3;
+  opacity: 1;
+}
+
+.ms-links__head {
+  fill: var(--color-text-faint);
+}
+
+.ms-links__head--conflict {
+  fill: var(--color-warning);
+}
+
+.ms-legend__link {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 0;
+  border-top: 1.5px solid var(--color-text-faint);
+}
+
+.ms-legend__link::after {
+  content: '';
+  position: absolute;
+  top: -4.5px;
+  right: -1px;
+  border: 3.5px solid transparent;
+  border-left: 5px solid var(--color-text-faint);
+}
+
+.ms-legend__link--conflict {
+  border-top-style: dashed;
+  border-top-color: var(--color-warning);
+}
+
+.ms-legend__link--conflict::after {
+  border-left-color: var(--color-warning);
+}
+
+.ms-toggle[aria-pressed='true'] {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.ms-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}

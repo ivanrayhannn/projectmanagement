@@ -35,13 +35,39 @@ export function itemState({ progress, variance, actualStart }) {
   return 'planned'
 }
 
+export const DEPENDENCY_TYPES = {
+  FS: 'finish to start',
+  SS: 'start to start',
+  FF: 'finish to finish',
+}
+
+/**
+ * Dependency links between rows (current dates): { from, to, type, conflict }. A link conflicts
+ * when the successor is not done and its dates break the rule: FS starts before the predecessor
+ * finishes, SS starts before it starts, FF finishes before it finishes. Same day is fine.
+ */
+export function dependencyLinks(rows) {
+  const byId = new Map(rows.map(r => [r.id, r]))
+  return rows
+    .filter(r => r.dependsOn && byId.has(r.dependsOn))
+    .map(to => {
+      const from = byId.get(to.dependsOn)
+      const type = to.dependencyType ?? 'FS'
+      const broken = type === 'SS' ? to.current.start < from.current.start
+        : type === 'FF' ? to.current.end < from.current.end
+          : to.current.start < from.current.end
+      return { from, to, type, conflict: to.state !== 'done' && broken }
+    })
+}
+
 const earliest = (list, key) => list.reduce((min, r) => (r[key] < min ? r[key] : min), list[0][key])
 const latest = (list, key) => list.reduce((max, r) => (r[key] > max ? r[key] : max), list[0][key])
 
 /**
  * Items of one project grouped by phase (PRD order). `progressOf(item)` gives an item's progress
  * (a linked function's roll-up, or the item's own). Each row gets days, progress, current
- * { start, end, forecast }, variance and state; each phase the same over its items.
+ * { start, end, forecast }, variance, state and `conflict` (its broken dependency link or null);
+ * each phase the same over its items. `links` are the dependency links (see dependencyLinks).
  */
 export function buildSchedule(items, progressOf, today = TODAY) {
   const rows = items.map(item => {
@@ -52,6 +78,9 @@ export function buildSchedule(items, progressOf, today = TODAY) {
     const row = { ...item, progress, days, current, variance }
     return { ...row, state: itemState(row) }
   })
+  const links = dependencyLinks(rows)
+  const conflictOf = new Map(links.filter(l => l.conflict).map(l => [l.to.id, l]))
+  rows.forEach(r => { r.conflict = conflictOf.get(r.id) ?? null })
   const phases = SCHEDULE_PHASES.map(name => {
     const children = rows
       .filter(r => r.phase === name)
@@ -69,5 +98,5 @@ export function buildSchedule(items, progressOf, today = TODAY) {
     const progress = weight ? Math.round(work.reduce((sum, r) => sum + r.progress * r.days, 0) / weight) : 0
     return { name, children, start, end, days: workDays(start, end), progress, current, variance: workDaysDiff(end, current.end) }
   }).filter(Boolean)
-  return { phases, rows }
+  return { phases, rows, links }
 }

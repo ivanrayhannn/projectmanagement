@@ -8,9 +8,10 @@ import { useDb } from '../../store/db.js'
 import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { buildSchedule } from '../../lib/schedule.js'
+import { DEPENDENCY_TYPES, buildSchedule } from '../../lib/schedule.js'
 import { TODAY, addDays, daysBetween, formatDate, monthLabel, monthRange, toDate, weekStart } from '../../lib/dates.js'
 import BaselinePanel from './BaselinePanel.jsx'
+import DependencyLines from './DependencyLines.jsx'
 import './master-schedule.css'
 
 // Week zoom: one day is DAY_PX wide, one week WEEK_PX. Zoom levels come with a later task.
@@ -56,14 +57,20 @@ function buildRange(rows) {
   const weeks = []
   for (let day = start; day <= end; day = addDays(day, 7)) weeks.push(day)
   const x = iso => daysBetween(start, iso) * DAY_PX
-  const months = monthRange(start.slice(0, 7), end.slice(0, 7)).map((ym, i) => {
+  const MIN_LABEL_PX = 64
+  const spans = monthRange(start.slice(0, 7), end.slice(0, 7)).map((ym, i) => {
     const from = i === 0 ? start : ym + '-01'
     const [y, m] = ym.split('-').map(Number)
     const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10)
     const to = next > end ? addDays(end, 7) : next
-    const label = i === 0 || m === 1 ? `${monthLabel(ym)} ${y}` : monthLabel(ym)
-    return { ym, label, left: x(from), width: x(to) - x(from) }
+    return { ym, y, m, left: x(from), width: x(to) - x(from) }
   })
+  // A month too narrow for its name stays blank; the first named month and every January carry the year.
+  const firstNamed = spans.findIndex(s => s.width >= MIN_LABEL_PX)
+  const months = spans.map((s, i) => ({
+    ...s,
+    label: s.width < MIN_LABEL_PX ? '' : i === firstNamed || s.m === 1 ? `${monthLabel(s.ym)} ${s.y}` : monthLabel(s.ym),
+  }))
   return { start, weeks, months, width: weeks.length * WEEK_PX, x }
 }
 
@@ -168,10 +175,12 @@ function Track({ range, children }) {
   )
 }
 
-function ItemRow({ row, range, showBaseline }) {
+function ItemRow({ row, range, showBaseline, names }) {
   const state = STATE[row.state]
+  const after = row.dependsOn ? names.get(row.dependsOn) : null
+  const type = DEPENDENCY_TYPES[row.dependencyType ?? 'FS']
   return (
-    <tr className={'ms-row' + (row.isMilestone ? ' ms-row--milestone' : '')}>
+    <tr className={'ms-row' + (row.isMilestone ? ' ms-row--milestone' : '')} data-item={row.id}>
       <th scope="row" className="ms-col ms-col--name">
         <span className="ms-name">
           <span className="ms-name__title">
@@ -181,6 +190,10 @@ function ItemRow({ row, range, showBaseline }) {
           <span className="ms-name__meta">
             <span className="mono-faint">{row.fn ? row.fn.code : row.isMilestone ? 'Milestone' : row.phase}</span>
             {row.state === 'late' ? <Tag tone="danger">{row.isMilestone ? 'Missed' : 'Late'}</Tag> : null}
+            {row.conflict ? (
+              <Tag tone="warning" title={`${row.conflict.from.name} ends after this ${row.isMilestone ? 'milestone' : 'item'} is due (${type})`}>Conflict</Tag>
+            ) : null}
+            {after ? <span className="sr-only">Depends on {after}, {type}{row.conflict ? '; the dates break this dependency' : ''}.</span> : null}
           </span>
         </span>
       </th>
@@ -205,7 +218,7 @@ function ItemRow({ row, range, showBaseline }) {
   )
 }
 
-function PhaseRows({ phase, range, showBaseline }) {
+function PhaseRows({ phase, range, showBaseline, names }) {
   const id = 'ms-phase-' + phase.name.toLowerCase().replace(/[^a-z]+/g, '-')
   const forecast = phase.children.some(r => r.current.forecast && r.current.end === phase.current.end)
   return (
@@ -233,7 +246,7 @@ function PhaseRows({ phase, range, showBaseline }) {
           <SlipLabel range={range} end={phase.current.end} baselineEnd={phase.end} days={phase.variance} />
         </Track>
       </tr>
-      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} />)}
+      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} names={names} />)}
     </tbody>
   )
 }
@@ -257,7 +270,7 @@ function TimelineHead({ range }) {
   )
 }
 
-function Legend({ showBaseline, version }) {
+function Legend({ showBaseline, showLinks, version }) {
   return (
     <ul className="ms-legend" aria-label="Legend">
       {Object.entries(STATE).map(([key, s]) => (
@@ -265,6 +278,12 @@ function Legend({ showBaseline, version }) {
       ))}
       {showBaseline ? <li><span className="ms-legend__baseline"></span>Baseline{version ? ` v${version}` : ''}</li> : null}
       <li><span className="ms-legend__milestone"></span>Milestone</li>
+      {showLinks ? (
+        <>
+          <li><span className="ms-legend__link"></span>Dependency (FS, SS, FF)</li>
+          <li><span className="ms-legend__link ms-legend__link--conflict"></span>Conflict</li>
+        </>
+      ) : null}
       <li><span aria-hidden="true">{'\u2248'}</span>Forecast date</li>
       <li><span className="ms-legend__today"></span>Today ({formatDate(TODAY)})</li>
     </ul>
@@ -332,6 +351,8 @@ export default function MasterSchedule() {
   const showBaseline = bars === 'both'
   // Frozen left columns: all of them, or just the name for a wider timeline.
   const [columns, setColumns] = useState('all')
+  const [showLinks, setShowLinks] = useState(true)
+  const names = new Map(schedule.rows.map(r => [r.id, r.name]))
   // True once the timeline scrolls sideways: the frozen edge then casts a shadow.
   const [scrolled, setScrolled] = useState(false)
 
@@ -396,12 +417,6 @@ export default function MasterSchedule() {
                 </select>
               </label>
               {ready ? (
-                <>
-                  <Segmented label="Frozen columns" options={COLUMN_OPTIONS} value={columns} onChange={setColumns} />
-                  <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
-                </>
-              ) : null}
-              {ready ? (
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => setPanelOpen(true)}>
                   <Icon name="history" />
                   {baseline ? `Baseline v${baseline.version}` : 'Baseline'}
@@ -440,7 +455,15 @@ export default function MasterSchedule() {
             </div>
           ) : (
             <>
-              <Legend showBaseline={showBaseline} version={baseline?.version} />
+              <div className="ms-toolbar" role="group" aria-label="View">
+                <Segmented label="Frozen columns" options={COLUMN_OPTIONS} value={columns} onChange={setColumns} />
+                <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
+                <button type="button" className="btn btn--secondary btn--sm ms-toggle" aria-pressed={showLinks} onClick={() => setShowLinks(on => !on)}>
+                  <Icon name={showLinks ? 'check' : 'workflow'} />
+                  Dependencies
+                </button>
+              </div>
+              <Legend showBaseline={showBaseline} showLinks={showLinks} version={baseline?.version} />
               <div
                 className="table-scroll ms-scroll"
                 ref={scroller}
@@ -462,8 +485,18 @@ export default function MasterSchedule() {
                       <TimelineHead range={range} />
                     </tr>
                   </thead>
-                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} />)}
+                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} names={names} />)}
                 </table>
+                {showLinks ? (
+                  <DependencyLines
+                    scroller={scroller}
+                    links={schedule.links}
+                    range={range}
+                    dayPx={DAY_PX}
+                    raised={showBaseline}
+                    layoutKey={`${project.id}|${bars}|${columns}|${schedule.rows.length}`}
+                  />
+                ) : null}
               </div>
             </>
           )}
