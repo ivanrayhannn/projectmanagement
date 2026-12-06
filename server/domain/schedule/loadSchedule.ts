@@ -74,6 +74,8 @@ export type GanttTimeline = {
   links: ScheduleLink[]
 }
 
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
 const decider = alias(users, 'decider')
 
 /**
@@ -81,7 +83,7 @@ const decider = alias(users, 'decider')
  * does not exist. Items take their progress from a linked function (its rolled-up figure) or task,
  * else their own. Work days skip weekends and the company's and the project's holidays.
  */
-export async function loadGanttTimeline(db: Db, projectId: string, query: ScheduleQuery = {}, { today = jakartaToday() } = {}): Promise<{ data: GanttTimeline } | null> {
+export async function loadGanttTimeline(db: Db | Tx, projectId: string, query: ScheduleQuery = {}, { today = jakartaToday() } = {}): Promise<{ data: GanttTimeline } | null> {
   const asOf = query.asOf ?? today
   const [project] = await db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(eq(projects.id, projectId))
   if (!project) return null

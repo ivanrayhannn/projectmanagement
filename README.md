@@ -393,6 +393,31 @@ unfinished items with no float are critical. A linked item takes its function's 
 or its task's. Work days skip weekends and the company's and the project's holidays (PRD rule 5);
 with no holidays the answer matches the screen exactly.
 
+### Baseline revisions: `/api/projects/{id}/schedule/revisions`
+
+Baseline dates change only through a revision a PM approves (PRD rule 3, flow 4). Until sign-in
+exists, the body names the person asking (`requestedBy`) or deciding (`decidedBy`) by user id.
+
+- `GET`: the project's revisions, newest first, each `{ id, version, status, reason, changes,
+  requestedBy, requestedAt, decidedBy, decidedAt, decisionNote }`. A change is `{ itemId, name,
+  from: { start, end }, to: { start, end } }`.
+- `POST` with `{ requestedBy, reason, changes: [{ itemId, to: { start, end } }] }`: sends a
+  request as `Pending`, version = highest so far + 1 (`201`). The server fills each item's name
+  and the dates it moves from. `409 revision_pending` while another request waits.
+- `PATCH /{revisionId}` with `{ status: "Approved" | "Rejected", decidedBy, note }`: approving
+  moves each item to its new dates, keeps its work-day duration in `durationDays` for forecasts,
+  puts every item on the new `baseline_version` and refreshes the cached critical path; the
+  answer is `{ revision, baseline: { version, moved, critical } }` (`baseline` is `null` for a
+  rejection). `409 revision_decided` for a revision already decided; `409 revision_stale` when an
+  item changed or left the schedule since the request (nothing is saved; reject it and ask again).
+
+`422 invalid_fields` names the field that breaks a rule: the person is not on the project
+(asking) or not its PM (deciding: the PIC, a member in the `pm` role, or an admin); a reason
+under 15 characters; no item picked once a baseline exists (the first baseline may move
+nothing); an item from another project; an end before its start; a milestone longer than a day;
+dates equal to the current baseline; a rejection without a note. Keys follow the body, e.g.
+`changes.0.to`.
+
 ### Tests
 
 ```bash

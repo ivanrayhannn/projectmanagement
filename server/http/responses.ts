@@ -44,3 +44,9 @@ export function internalError(route: string, message: string, cause: unknown) {
   console.error(`${route} failed`, cause)
   return NextResponse.json({ error: { code: 'internal', message } }, { status: 500 })
 }
+
+/** 201 with the record that was just created. */
+export const created = (body: unknown) => NextResponse.json(body, { status: 201, headers: { 'Cache-Control': 'no-store' } })
+
+/** 409 when the record's current state does not allow the change, e.g. a request already waiting. */
+export const conflict = (code: string, message: string) => NextResponse.json({ error: { code, message } }, { status: 409 })
