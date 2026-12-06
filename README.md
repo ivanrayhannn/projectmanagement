@@ -175,9 +175,12 @@ npm run db:check                   # migrations and schema agree
 npm run typecheck:server
 ```
 
-The seed is demo data only: the projects, people, S-curves and Function Lists the prototype shows, with
-`example.com` addresses. Its weekly snapshots use the same plan and actual curves the dashboard
-draws, so the API can be checked against the prototype screen by screen.
+The seed is demo data only: the projects, people, S-curves, Function Lists and Master Schedule the
+prototype shows, with `example.com` addresses. Its weekly snapshots use the same plan and actual
+curves the dashboard draws, so the API can be checked against the prototype screen by screen. The
+CRM schedule comes in on baseline v1 with its predecessors, function links and the critical path
+the Master Schedule screen marks. The holiday calendar starts empty: the prototype has none yet,
+and its dates are set in Settings.
 
 ## API
 
