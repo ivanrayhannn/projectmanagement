@@ -1,7 +1,8 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
 import { getDb } from '../../../../db/client'
 import { listPortfolioProjects } from '../../../../domain/portfolio/listProjects'
 import { parseProjectListQuery } from '../../../../domain/portfolio/projectQuery'
+import { internalError, invalidQuery, ok } from '../../../../http/responses'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -14,23 +15,10 @@ export const runtime = 'nodejs'
  */
 export async function GET(request: NextRequest) {
   const parsed = parseProjectListQuery(request.nextUrl.searchParams)
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: {
-          code: 'invalid_query',
-          message: 'Some query parameters are not valid.',
-          issues: parsed.error.issues.map(issue => ({ param: String(issue.path[0] ?? ''), message: issue.message })),
-        },
-      },
-      { status: 400 },
-    )
-  }
+  if (!parsed.success) return invalidQuery(parsed.error)
   try {
-    const list = await listPortfolioProjects(getDb(), parsed.data)
-    return NextResponse.json(list, { headers: { 'Cache-Control': 'no-store' } })
+    return ok(await listPortfolioProjects(getDb(), parsed.data))
   } catch (error) {
-    console.error('GET /api/portfolio/projects failed', error)
-    return NextResponse.json({ error: { code: 'internal', message: 'The project list could not be loaded. Try again.' } }, { status: 500 })
+    return internalError('GET /api/portfolio/projects', 'The project list could not be loaded. Try again.', error)
   }
 }

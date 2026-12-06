@@ -114,7 +114,7 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `users` | people who sign in and the manpower pool (role, job title, capacity in hours per day) |
 | `projects` | the portfolio: code, methodology, category, status and its note, PIC, dates, actual progress |
 | `project_members` | who works on a project, in which project role, at what allocation |
-| `project_progress_snapshots` | plan vs actual and task counts per project per day: the read model behind the S-curve and KPIs |
+| `project_progress_snapshots` | plan vs actual and task counts per project per day: the read model behind the S-curve and KPIs (task counts are `null` when not recorded) |
 | `project_recovery_actions` | the ordered recovery plan of an off-track project |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
@@ -168,6 +168,23 @@ isDone }] }], meta: { total, limit, offset, asOf, sort } }`. A project without a
 parameter as `{ param, message }`; `500` says only that the list could not be loaded, and the
 cause goes to the server log. Sign-in and project permissions come with the auth tasks.
 
+### `GET /api/portfolio/kpis`
+
+The four KPI cards for the projects the filters cover. It takes the same `category`, `status`,
+`pic`, `q` and `asOf` as the project list, so both always describe the same projects.
+
+| Field | Meaning |
+|---|---|
+| `projects` | `total` and `byStatus` (`on-track`, `at-risk`, `delayed`, `closed`) |
+| `tasks` | `total`, `done` (tasks x actual %), `donePct`, `delta` since the week before |
+| `overdue` | `total`, `pctOfOpen`, `delta`, and `hotspots`: the two projects with the most overdue tasks |
+| `planVsActual` | `plan` and `actual` weighted by task count, `gap` in points, `projectsWithoutSnapshot` |
+| `manpower` | `null` until task assignments exist (Resources module) |
+
+`meta` gives `asOf`, `comparedWith` (seven days earlier) and `filtered`. A `delta` is `null`
+unless every project in view recorded its count in both weeks; reading the same snapshot twice
+is not a change. Snapshot task counts are `null` when they were not recorded, never `0`.
+
 ### Tests
 
 ```bash
@@ -209,6 +226,7 @@ server/
   db/seed.ts             CLI for db/demoPortfolio.ts: the demo portfolio from src/data
   domain/                business rules and queries, one folder per module (portfolio/...)
   app/api/               Next.js route handlers: HTTP in, domain call, JSON out
+  http/                  shared JSON responses (200 no-store, 400 per parameter, 500 logged)
   test/                  test database helper
 ```
 

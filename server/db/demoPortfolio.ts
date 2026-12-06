@@ -38,9 +38,9 @@ function snapshotsFor(project: DemoProject) {
     snapshotDate: week === TODAY_INDEX ? TODAY : addDays(TODAY, (week - TODAY_INDEX) * 7),
     planPercent: plan[week],
     actualPercent: value,
-    // Task counts exist only for the current week in the prototype.
-    tasksTotal: week === TODAY_INDEX ? project.tasks : 0,
-    tasksOverdue: week === TODAY_INDEX ? project.overdue : 0,
+    // The prototype has task counts for the current week only; earlier weeks are not recorded.
+    tasksTotal: week === TODAY_INDEX ? project.tasks : null,
+    tasksOverdue: week === TODAY_INDEX ? project.overdue : null,
   }))
 }
 

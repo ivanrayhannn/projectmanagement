@@ -67,8 +67,10 @@ export const projectProgressSnapshots = pgTable(
     snapshotDate: date('snapshot_date').notNull(),
     planPercent: percent('plan_percent').notNull(),
     actualPercent: percent('actual_percent').notNull(),
-    tasksTotal: integer('tasks_total').notNull().default(0),
-    tasksOverdue: integer('tasks_overdue').notNull().default(0),
+    // Null when the count was not recorded that day (e.g. history imported without task data),
+    // so week-over-week deltas are never computed from a missing count.
+    tasksTotal: integer('tasks_total'),
+    tasksOverdue: integer('tasks_overdue'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
@@ -76,6 +78,7 @@ export const projectProgressSnapshots = pgTable(
     check('project_progress_snapshots_plan_range', sql`${t.planPercent} between 0 and 100`),
     check('project_progress_snapshots_actual_range', sql`${t.actualPercent} between 0 and 100`),
     check('project_progress_snapshots_tasks', sql`${t.tasksTotal} >= 0 and ${t.tasksOverdue} between 0 and ${t.tasksTotal}`),
+    check('project_progress_snapshots_tasks_recorded', sql`(${t.tasksTotal} is null) = (${t.tasksOverdue} is null)`),
     index('project_progress_snapshots_date_idx').on(t.snapshotDate),
   ],
 )

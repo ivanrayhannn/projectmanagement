@@ -8,6 +8,13 @@
       "when": 1796520682593,
       "tag": "0000_portfolio",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796522929700,
+      "tag": "0001_snapshot_task_counts_nullable",
+      "breakpoints": true
     }
   ]
 }

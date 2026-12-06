@@ -1,7 +1,10 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '../../db/client'
-import { projectProgressSnapshots, projectRecoveryActions, projects, users } from '../../db/schema'
+import { projectRecoveryActions, projects, users } from '../../db/schema'
 import type { ProjectListQuery } from './projectQuery'
+import { jakartaToday, latestSnapshots, projectScope } from './scope'
+
+export { jakartaToday }
 
 export type PortfolioProject = {
   id: string
@@ -20,6 +23,7 @@ export type PortfolioProject = {
   actual: number
   /** actual - plan in points; negative is behind plan. */
   gap: number | null
+  /** Task counts of the snapshot; 0 when it has none recorded. */
   tasks: number
   overdue: number
   snapshotDate: string | null
@@ -31,14 +35,6 @@ export type ProjectList = {
   meta: { total: number; limit: number; offset: number; asOf: string; sort: string }
 }
 
-/** Today in Asia/Jakarta (WIB), the business calendar of the PRD. */
-export function jakartaToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now)
-}
-
-// LIKE wildcards in the search text match literally.
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, c => '\\' + c)
-
 /**
  * Projects of the portfolio with the figures of their latest snapshot on or before `asOf`,
  * filtered, sorted and paged as the dashboard table asks. Ties fall back to go-live, then name,
@@ -47,30 +43,8 @@ const escapeLike = (text: string) => text.replace(/[\\%_]/g, c => '\\' + c)
 export async function listPortfolioProjects(db: Db, query: ProjectListQuery, { today = jakartaToday() } = {}): Promise<ProjectList> {
   const asOf = query.asOf ?? today
 
-  // Latest snapshot per project on or before asOf.
-  const latest = db
-    .selectDistinctOn([projectProgressSnapshots.projectId], {
-      projectId: projectProgressSnapshots.projectId,
-      snapshotDate: projectProgressSnapshots.snapshotDate,
-      plan: projectProgressSnapshots.planPercent,
-      actual: projectProgressSnapshots.actualPercent,
-      tasks: projectProgressSnapshots.tasksTotal,
-      overdue: projectProgressSnapshots.tasksOverdue,
-    })
-    .from(projectProgressSnapshots)
-    .where(sql`${projectProgressSnapshots.snapshotDate} <= ${asOf}`)
-    .orderBy(projectProgressSnapshots.projectId, desc(projectProgressSnapshots.snapshotDate))
-    .as('latest')
-
-  const filters: SQL[] = []
-  if (query.category !== 'all') filters.push(eq(projects.category, query.category))
-  if (query.status) filters.push(eq(projects.status, query.status))
-  if (query.pic) filters.push(eq(projects.picId, query.pic))
-  if (query.q) {
-    const needle = `%${escapeLike(query.q)}%`
-    filters.push(or(ilike(projects.name, needle), ilike(projects.code, needle), ilike(users.name, needle))!)
-  }
-  const where = filters.length ? and(...filters) : undefined
+  const latest = latestSnapshots(db, asOf, 'latest')
+  const where = projectScope(query)
 
   const actual = sql<number>`coalesce(${latest.actual}, ${projects.progressPercent})`
   const gap = sql<number>`${actual} - ${latest.plan}`
