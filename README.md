@@ -363,6 +363,36 @@ The PIC dropdown lists the active users while the names fit in an Excel cell dro
 characters, no commas); otherwise the column takes free text and the Instructions sheet gives the
 rule (full name, e-mail, or a first name only one person has).
 
+### `GET /api/projects/{id}/schedule`
+
+The Master Schedule as the Gantt draws it, on a given day. `404` when the project does not exist.
+
+| Parameter | Values | Default |
+|---|---|---|
+| `asOf` | date, e.g. `2026-11-26` | today in Asia/Jakarta |
+
+- `baseline`: the approved revision the dates come from, `{ version, decidedAt, decidedBy }`, or
+  `null` for a draft. `pending`: a revision waiting for approval, `{ id, version, reason,
+  requestedAt, requestedBy }`, or `null`.
+- `summary`: `{ items, milestones, late, critical, worstFloat, start, end, current }`, where
+  `start`/`end` is the baseline span and `worstFloat` the work days the most critical item is
+  past its latest finish.
+- `phases`: Requirement to Hypercare, empty ones left out, each `{ name, start, end, days,
+  progress, current, variance, items }`; items by baseline start.
+- An item: `{ id, name, phase, isMilestone, function, task, baseline: { start, end, version },
+  actual, current: { start, end, forecast }, durationDays, days, variance, progress, state,
+  dependsOn: { id, type }, conflict, float, critical }`. `state` is `done`, `late`, `active` or
+  `planned`.
+- `links`: `{ from, to, type, conflict, critical }` for each predecessor link.
+- `holidays`: days off in the schedule's range, `{ date, name, projectOnly }`.
+
+The figures follow the screen's rules (`src/lib/schedule.js`, repeated in
+`server/domain/schedule/`): an unfinished item is forecast from its start slip and the work left,
+a milestone not reached yet follows its predecessor, variance and float are in work days, and
+unfinished items with no float are critical. A linked item takes its function's rolled-up progress
+or its task's. Work days skip weekends and the company's and the project's holidays (PRD rule 5);
+with no holidays the answer matches the screen exactly.
+
 ### Tests
 
 ```bash
@@ -409,7 +439,7 @@ server/
 ```
 
 - **Tokens:** all colours, type, spacing and radii come from `src/styles/tokens.css`.
-- **Fonts:** Inter, Geist and Geist Mono are self-hosted with Fontsource.
+- **Fonts:** Inter (all text and figures) and Geist Mono (code only), self-hosted with Fontsource.
 - **Icons:** Lucide icons through `<iconify-icon>`, from an offline subset. To add one, put
   its name in `scripts/build-icons.mjs` and run `npm run icons`.
 - **Breakpoints:** sidebar becomes a drawer below 1024px; the DX Hub lanes sit side by side
