@@ -8,9 +8,9 @@ import { FormModal, Field } from '../../components/ui/Modal.jsx'
 import NewTaskModal from '../../components/records/NewTaskModal.jsx'
 import { TEAM } from '../../data/team.js'
 import { describeTarget, parseTargetKey, targetKey } from '../../data/lookup.js'
-import { useDb } from '../../store/db.js'
+import { getDb, toast, useDb } from '../../store/db.js'
 import { canManageBoard, updateTask } from '../../store/actions.js'
-import { boardColumns } from '../../data/kanban.js'
+import { boardColumns, wipState } from '../../data/kanban.js'
 import { useRole } from '../../lib/permissions.js'
 import ColumnSettings from './ColumnSettings.jsx'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
@@ -33,6 +33,7 @@ export default function TaskBoard() {
   const Card = compact ? CompactTaskCard : TaskCard
   const [creating, setCreating] = useState(false)
   const [dropOver, setDropOver] = useState(null)
+  const [dragFrom, setDragFrom] = useState(null) // status of the card being dragged
   const [pendingMove, setPendingMove] = useState(null)
   const [managing, setManaging] = useState(false)
   const role = useRole()
@@ -77,7 +78,14 @@ export default function TaskBoard() {
     const task = db.tasks.find(t => t.id === id)
     if (!task || task.status === statusId) return
     if (statusId === 'pending') setPendingMove(task)
-    else updateTask(id, { status: statusId }, `${id} → ${columnOf(statusId).label}`)
+    else if (updateTask(id, { status: statusId }, `${id} → ${columnOf(statusId).label}`)) warnIfOver(statusId)
+  }
+
+  // The move is allowed (WIP is a team agreement, not a lock), but a column pushed past its limit says so.
+  function warnIfOver(statusId) {
+    const col = columnOf(statusId)
+    const count = getDb().tasks.filter(t => t.status === statusId).length
+    if (wipState(count, col.wip) === 'over') toast(`${col.label} is now over its WIP limit: ${count} of ${col.wip}`, 'warning')
   }
 
   return (
@@ -140,16 +148,30 @@ export default function TaskBoard() {
           </p>
         ) : null}
 
-        <div className="tb-board table-scroll" style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}>
+        <div
+          className="tb-board table-scroll"
+          style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}
+          onDragStart={event => {
+            const id = event.target.closest?.('[data-task-id]')?.dataset.taskId
+            setDragFrom(db.tasks.find(t => t.id === id)?.status ?? null)
+          }}
+          onDragEnd={() => {
+            setDragFrom(null)
+            setDropOver(null)
+          }}
+        >
           {shownColumns.map(col => {
             const items = tasks.filter(t => t.status === col.status)
             const hours = items.reduce((sum, t) => sum + t.estimate, 0)
             const total = countOf(col.status)
-            const over = col.wip != null && total > col.wip
+            const state = wipState(total, col.wip)
+            const over = state === 'over'
+            // Dragging a card from another column onto a full one: say what dropping it would do.
+            const wouldExceed = dropOver === col.status && dragFrom && dragFrom !== col.status && (state === 'at' || state === 'over')
             return (
               <section
                 key={col.status}
-                className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + (over ? ' is-over-wip' : '') + (dropOver === col.status ? ' is-drop-target' : '')}
+                className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '') + ' wip-' + state + (dropOver === col.status ? ' is-drop-target' : '') + (wouldExceed ? ' is-drop-warn' : '')}
                 aria-label={col.wip != null ? `${col.label}, ${total} cards, WIP limit ${col.wip}` : col.label}
                 onDragOver={event => {
                   event.preventDefault()
@@ -168,6 +190,21 @@ export default function TaskBoard() {
                     {' · '}{hours} h
                   </span>
                 </h2>
+                {col.wip != null ? (
+                  <div className="tb-wip-meter">
+                    <span className="tb-wip-meter__bar" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, (total / col.wip) * 100)}%` }} />
+                    </span>
+                    {state === 'at' ? <span className="tb-wip-badge">At limit</span> : null}
+                    {state === 'over' ? <span className="tb-wip-badge">Over by {total - col.wip}</span> : null}
+                  </div>
+                ) : null}
+                {wouldExceed ? (
+                  <p className="tb-wip-drop" role="status">
+                    <Icon name="triangle-alert" />
+                    At the WIP limit: this card would make it {total + 1} of {col.wip}.
+                  </p>
+                ) : null}
                 {over ? (
                   <p className="tb-wip-over">
                     <Icon name="triangle-alert" />
@@ -201,7 +238,9 @@ export default function TaskBoard() {
         eyebrow={pendingMove ? `${pendingMove.id} → ${columnOf('pending').label}` : ''}
         title="What is blocking this task?"
         submitLabel={`Move to ${columnOf('pending').label}`}
-        onSubmit={values => updateTask(pendingMove.id, { status: 'pending', blocker: values.blocker }, `${pendingMove.id} → ${columnOf('pending').label}`)}
+        onSubmit={values => {
+          if (updateTask(pendingMove.id, { status: 'pending', blocker: values.blocker }, `${pendingMove.id} → ${columnOf('pending').label}`)) warnIfOver('pending')
+        }}
       >
         <Field label="Blocker" wide hint="Shown on the card until the task moves on">
           <input className="input" name="blocker" required placeholder="e.g. Waiting for client test data" />

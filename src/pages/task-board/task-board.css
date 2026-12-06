@@ -55,7 +55,83 @@
   white-space: nowrap;
 }
 
-.tb-column.is-over-wip .tb-wip {
+.tb-column.wip-at .tb-wip {
+  color: var(--color-warning);
+}
+
+.tb-column.wip-over .tb-wip {
+  color: var(--color-danger);
+}
+
+/* WIP meter: how full the column is, with the state in words when it is at or over the limit. */
+.tb-wip-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-1) * -1);
+}
+
+.tb-wip-meter__bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.tb-wip-meter__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.wip-at .tb-wip-meter__bar span {
+  background: var(--color-warning);
+}
+
+.wip-over .tb-wip-meter__bar span {
+  background: var(--color-danger);
+}
+
+.tb-wip-badge {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid currentColor;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.wip-at .tb-wip-badge {
+  color: var(--color-warning);
+}
+
+.wip-over .tb-wip-badge {
+  color: var(--color-danger);
+}
+
+.tb-column.is-drop-warn {
+  outline-color: var(--color-warning);
+}
+
+.tb-wip-drop {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-hairline) dashed var(--color-warning);
+  border-radius: var(--radius-compact);
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+}
+
+.tb-wip-drop iconify-icon {
+  flex: none;
+  margin-top: 2px;
   color: var(--color-warning);
 }
 

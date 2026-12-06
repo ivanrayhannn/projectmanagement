@@ -37,3 +37,9 @@ export function columnErrors(columns) {
   if (columns.every(c => c.hidden)) errors.form = 'Keep at least one column on the board.'
   return errors
 }
+
+/** Where a column stands against its WIP limit: 'none' (no limit), 'under', 'at' or 'over'. */
+export function wipState(count, wip) {
+  if (wip == null) return 'none'
+  return count > wip ? 'over' : count === wip ? 'at' : 'under'
+}
