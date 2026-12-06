@@ -464,6 +464,28 @@ moves its finish, so FS and SS give no proposal there. Send a proposal through `
 `422` for the item itself, an item of another schedule or a link that would close a loop (the
 message names it, `A → B → … → A`, read as "follows"); `409 item_finished` for a finished item.
 
+### Issue detail: description and acceptance criteria
+
+Until sign-in exists, each change names the person making it (`changedBy`, a user id). They may
+change the issue unless they are a viewer, or a vendor and the issue is not assigned to them
+(`422` on `changedBy`). Every change is written to `activity_logs` with the words the activity
+timeline shows.
+
+- `PUT /api/tasks/{taskId}/description` with `{ changedBy, description }`: the Markdown subset
+  of the editor, up to 5000 characters; an empty one removes it. Logged as "Description added",
+  "edited" or "removed"; `result` is `unchanged` when nothing differs.
+- `GET /api/tasks/{taskId}/criteria`: `{ task, met, total, items }`, each item `{ id, text, met,
+  metBy, metAt }`, in order.
+- `POST /api/tasks/{taskId}/criteria` with `{ changedBy, text }` (`201`): adds a criterion at the
+  end. One line of up to 200 characters (spaces and line breaks collapse); unique on the issue,
+  ignoring case; at most 100 per issue.
+- `PATCH /api/tasks/{taskId}/criteria/{criterionId}` with `{ changedBy, met?, text? }`: ticks
+  (recording who met it and when) or unticks it, and/or rewords it.
+- `DELETE /api/tasks/{taskId}/criteria/{criterionId}?changedBy={userId}`: removes it.
+
+The checklist calls answer the whole list, so the panel redraws from one response. Each change is
+its own call, so two people ticking different criteria never undo each other.
+
 ### Tests
 
 ```bash
