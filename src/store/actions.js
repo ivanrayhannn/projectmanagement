@@ -3,7 +3,7 @@
 import { getDb, updateDb, toast } from './db.js'
 import { memberById, nextId } from '../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../data/team.js'
-import { TODAY } from '../lib/dates.js'
+import { TODAY, workDays } from '../lib/dates.js'
 
 const me = () => memberById[CURRENT_MEMBER_ID].name.split(' ')[0]
 const patchById = (list, id, patch) => list.map(item => (item.id === id ? { ...item, ...(typeof patch === 'function' ? patch(item) : patch) } : item))
@@ -506,4 +506,59 @@ export function importFunctions(projectId, summary) {
   const n = { new: rows.filter(r => r.action === 'new').length, update: rows.filter(r => r.action === 'update').length }
   toast(`Imported ${n.new} new and ${n.update} updated ${n.new + n.update === 1 ? 'function' : 'functions'}`)
   return n
+}
+
+// ---------- Master Schedule: baseline revisions (PRD business rule 3) ----------
+const fullName = () => memberById[CURRENT_MEMBER_ID].name
+
+/**
+ * Ask for a new baseline. changes: [{ itemId, name, from: { start, end }, to: { start, end } }].
+ * The revision waits as Pending; the current baseline stays until a PM approves it.
+ */
+export function requestRebaseline(projectId, reason, changes) {
+  const db = getDb()
+  const revisions = db.scheduleRevisions.filter(r => r.projectId === projectId)
+  if (revisions.some(r => r.status === 'Pending')) {
+    toast('A baseline change request is already waiting for approval', 'warning')
+    return null
+  }
+  const version = Math.max(0, ...revisions.map(r => r.version)) + 1
+  const revision = {
+    id: uid('rev'),
+    projectId,
+    version,
+    reason,
+    requestedBy: fullName(),
+    requestedAt: TODAY,
+    status: 'Pending',
+    approvedBy: null,
+    approvedAt: null,
+    decisionNote: '',
+    changes,
+  }
+  updateDb(db => ({ ...db, scheduleRevisions: [...db.scheduleRevisions, revision] }))
+  toast(`Baseline v${version} sent for PM approval`)
+  return revision
+}
+
+/** Approve (the changes become the baseline, numbered with the revision) or reject a pending revision. */
+export function decideRebaseline(revisionId, status, note = '') {
+  const revision = getDb().scheduleRevisions.find(r => r.id === revisionId)
+  if (!revision || revision.status !== 'Pending') return
+  const decided = { status, approvedBy: fullName(), approvedAt: TODAY, decisionNote: note }
+  updateDb(db => {
+    const scheduleRevisions = patchById(db.scheduleRevisions, revisionId, decided)
+    if (status !== 'Approved') return { ...db, scheduleRevisions }
+    const to = new Map(revision.changes.map(c => [c.itemId, c.to]))
+    const scheduleItems = db.scheduleItems.map(item => {
+      if (item.projectId !== revision.projectId) return item
+      const next = to.get(item.id)
+      if (!next) return { ...item, baselineVersion: revision.version }
+      // The work itself does not grow with the new dates: keep its duration for forecasts.
+      const durationDays = item.durationDays ?? (item.isMilestone ? 0 : workDays(item.baselineStart, item.baselineEnd))
+      return { ...item, baselineVersion: revision.version, baselineStart: next.start, baselineEnd: next.end, durationDays }
+    })
+    return { ...db, scheduleRevisions, scheduleItems }
+  })
+  toast(status === 'Approved' ? `Baseline v${revision.version} approved` : `Baseline v${revision.version} rejected`, status === 'Approved' ? 'positive' : 'warning')
 }

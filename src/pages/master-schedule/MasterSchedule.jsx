@@ -10,6 +10,7 @@ import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { buildSchedule } from '../../lib/schedule.js'
 import { TODAY, addDays, daysBetween, formatDate, monthLabel, monthRange, toDate, weekStart } from '../../lib/dates.js'
+import BaselinePanel from './BaselinePanel.jsx'
 import './master-schedule.css'
 
 // Week zoom: one day is DAY_PX wide, one week WEEK_PX. Zoom levels come with a later task.
@@ -310,9 +311,22 @@ export default function MasterSchedule() {
     return buildSchedule(linked, item => (item.fn ? item.fn.progress : item.progress))
   }, [items, tree.modules])
   const range = useMemo(() => buildRange(schedule.rows), [schedule.rows])
-  const baseline = db.scheduleRevisions
-    .filter(r => r.projectId === project?.id && r.status === 'Approved')
-    .sort((a, b) => b.version - a.version)[0]
+  const revisions = db.scheduleRevisions.filter(r => r.projectId === project?.id)
+  const baseline = revisions.filter(r => r.status === 'Approved').sort((a, b) => b.version - a.version)[0]
+  const pending = revisions.find(r => r.status === 'Pending')
+  const [panelOpen, setPanelOpen] = useState(false)
+  // Items whose actual or forecast dates differ from the baseline: what a re-baseline would move.
+  const candidates = schedule.rows
+    .filter(r => r.current.start !== r.baselineStart || r.current.end !== r.baselineEnd)
+    .map(r => ({
+      itemId: r.id,
+      name: r.name,
+      from: { start: r.baselineStart, end: r.baselineEnd },
+      to: { start: r.current.start, end: r.current.end },
+      done: r.state === 'done',
+    }))
+    // Items that would move by default (unfinished) first, finished history after them.
+    .sort((a, b) => Number(a.done) - Number(b.done))
   const withSchedule = new Set(db.scheduleItems.map(i => i.projectId))
   const [bars, setBars] = useState('both')
   const showBaseline = bars === 'both'
@@ -368,6 +382,7 @@ export default function MasterSchedule() {
               <h2 id="ms-title" className="card-title">Phases & items</h2>
               <span className="hint">
                 {baseline ? `Baseline v${baseline.version}, approved by ${baseline.approvedBy} on ${formatDate(baseline.approvedAt)}. ` : ''}
+                {pending ? `v${pending.version} waits for PM approval. ` : ''}
                 Each date shows the baseline, with the actual or forecast date under it. Var. is the finish variance in work days; Saturdays and Sundays do not count.
               </span>
             </div>
@@ -385,6 +400,13 @@ export default function MasterSchedule() {
                   <Segmented label="Frozen columns" options={COLUMN_OPTIONS} value={columns} onChange={setColumns} />
                   <Segmented label="Bars" options={BAR_OPTIONS} value={bars} onChange={setBars} />
                 </>
+              ) : null}
+              {ready ? (
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setPanelOpen(true)}>
+                  <Icon name="history" />
+                  {baseline ? `Baseline v${baseline.version}` : 'Baseline'}
+                  {pending ? <span className="ms-pending-dot" title={`v${pending.version} waiting for approval`}><span className="sr-only">, v{pending.version} waiting for approval</span></span> : null}
+                </button>
               ) : null}
               {ready ? (
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => jumpToToday()}>
@@ -447,6 +469,14 @@ export default function MasterSchedule() {
           )}
         </section>
       </div>
+
+      <BaselinePanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        project={project}
+        revisions={revisions}
+        candidates={candidates}
+      />
     </main>
   )
 }

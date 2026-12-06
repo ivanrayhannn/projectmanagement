@@ -5,8 +5,11 @@
 //         baselineStart, baselineEnd, actualStart | null, actualEnd | null,
 //         progress (%, only for items without a function: a linked item takes its function's
 //         rolled-up progress), isMilestone, dependsOn (item id) | null, dependencyType (FS | SS | FF) | null,
-//         baselineVersion }
-// revision: { projectId, version, reason, requestedBy, approvedBy, approvedAt, status }
+//         baselineVersion, durationDays (work days of effort; set when a re-baseline moves the dates,
+//         otherwise the baseline's work days count) }
+// revision: { id, projectId, version, reason, requestedBy, requestedAt, status (Pending | Approved | Rejected),
+//             approvedBy (who decided), approvedAt, decisionNote, changes: [{ itemId, name, from, to }] }
+//             (`changes` stands in for the PRD `snapshot`: the dates each item moves from and to)
 
 export const SCHEDULE_PHASES = ['Requirement', 'Design', 'Development', 'SIT', 'UAT', 'Go-Live', 'Hypercare']
 
@@ -63,5 +66,17 @@ export const SCHEDULE_ITEMS = [
 ]
 
 export const SCHEDULE_REVISIONS = [
-  { projectId: 'crm', version: 1, reason: 'Initial baseline', requestedBy: 'Rangga Aditama', approvedBy: 'Rangga Aditama', approvedAt: '2026-06-03', status: 'Approved' },
+  {
+    id: 'rev-crm-1',
+    projectId: 'crm',
+    version: 1,
+    reason: 'Initial baseline after the kick-off and contract schedule review.',
+    requestedBy: 'Rangga Aditama',
+    requestedAt: '2026-06-02',
+    status: 'Approved',
+    approvedBy: 'Rangga Aditama',
+    approvedAt: '2026-06-03',
+    decisionNote: '',
+    changes: [],
+  },
 ]

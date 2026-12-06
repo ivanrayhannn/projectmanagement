@@ -7,12 +7,13 @@ import { TODAY, addWorkDays, workDays, workDaysDiff } from './dates.js'
  * Where an item stands now, next to its baseline:
  * - start: the actual start; else today when the baseline start has passed; else the baseline start.
  * - end: the actual end; else for unfinished work the later of the baseline end moved by the start
- *   start slip (in work days; an early start does not move it) and today plus the work days still left (duration × (1 − progress)). Done without an
+ *   start slip (in work days; an early start does not move it) and today plus the work days still left
+ *   (duration × (1 − progress); the duration is `durationDays`, else the baseline's work days). Done without an
  *   actual end keeps the baseline end.
  * `forecast` is true when the end is an estimate. Variance is in work days, positive = later.
  */
 export function currentDates(item, progress, today = TODAY) {
-  const days = item.isMilestone ? 0 : workDays(item.baselineStart, item.baselineEnd)
+  const days = item.isMilestone ? 0 : item.durationDays ?? workDays(item.baselineStart, item.baselineEnd)
   if (item.isMilestone) {
     const date = item.actualEnd ?? (item.baselineEnd < today ? today : item.baselineEnd)
     return { start: date, end: date, forecast: !item.actualEnd }
