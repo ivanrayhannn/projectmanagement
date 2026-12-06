@@ -1001,3 +1001,39 @@ th[aria-sort='descending'] .sort-btn {
     animation: none;
   }
 }
+
+/* Kanban card details: type icon with the id, labels, sub-task line. */
+.task-card__id {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.task-card__id iconify-icon,
+.task-card__meta iconify-icon {
+  font-size: 13px;
+}
+
+.task-card__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-card__labels li {
+  padding: 1px var(--space-2);
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm);
+  line-height: 1.6;
+}
+
+.task-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

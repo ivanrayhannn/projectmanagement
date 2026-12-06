@@ -4,19 +4,26 @@ import Avatar from './Avatar.jsx'
 import Tag from './Tag.jsx'
 import TargetLink from './TargetLink.jsx'
 import { memberById } from '../../data/lookup.js'
+import { issueType } from '../../data/tasks.js'
+import { useDb } from '../../store/db.js'
 import { formatShort, TODAY } from '../../lib/dates.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
 
 export const PRIORITY_TONE = { Urgent: 'danger', High: 'warning', Medium: 'info', Low: 'neutral' }
 
 /**
- * Task card for boards and lists: id, priority, title, project/MA link, source ticket, assignee and due date.
- * Clicking the card opens the task panel (?task=<id>). draggable: the board passes it to allow drag and drop.
+ * Task card for boards and lists (PRD Kanban card): type and id, priority, title, labels, sub-tasks,
+ * project/MA link, source ticket, assignee and due date. Clicking the card opens the task panel
+ * (?task=<id>). draggable: the board passes it to allow drag and drop.
  */
 export default function TaskCard({ task, showAssignee = true, draggable = false }) {
   const [dragging, setDragging] = useState(false)
+  const db = useDb()
   const member = memberById[task.assignee]
   const overdue = task.status !== 'done' && task.due < TODAY
+  const type = issueType(task)
+  const subtasks = db.tasks.filter(t => t.parentId === task.id)
+  const subtasksDone = subtasks.filter(t => t.status === 'done').length
   return (
     <article
       className={'task-card' + (dragging ? ' is-dragging' : '')}
@@ -29,7 +36,11 @@ export default function TaskCard({ task, showAssignee = true, draggable = false 
       onDragEnd={draggable ? () => setDragging(false) : undefined}
     >
       <div className="task-card__top">
-        <span className="mono-faint">{task.id}</span>
+        <span className="task-card__id mono-faint" title={type.label}>
+          <Icon name={type.icon} />
+          <span className="sr-only">{type.label} </span>
+          {task.id}
+        </span>
         <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
       </div>
       <h3 className="task-card__title">
@@ -37,7 +48,21 @@ export default function TaskCard({ task, showAssignee = true, draggable = false 
           {task.title}
         </button>
       </h3>
+      {task.labels?.length ? (
+        <ul className="task-card__labels" aria-label="Labels">
+          {task.labels.map(label => <li key={label}>{label}</li>)}
+        </ul>
+      ) : null}
       <TargetLink target={task.target} />
+      {task.parentId ? (
+        <span className="task-card__meta mono-faint"><Icon name="list-tree" />Sub-task of {task.parentId}</span>
+      ) : null}
+      {subtasks.length ? (
+        <span className="task-card__meta mono-faint">
+          <Icon name="list-checks" />
+          {subtasksDone} of {subtasks.length} {subtasks.length === 1 ? 'sub-task' : 'sub-tasks'} done
+        </span>
+      ) : null}
       {task.ticketId ? (
         <button type="button" className="link-chip" title="Source Freshdesk ticket" onClick={() => setHashParams({ ticket: task.ticketId })}>
           <Icon name="ticket" />
@@ -59,7 +84,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false 
           </span>
         ) : <span></span>}
         <span className={'mono-faint' + (overdue ? ' is-overdue' : '')}>
-          {task.estimate} h · due {formatShort(task.due)}
+          {task.estimate} h · {overdue ? 'overdue' : 'due'} {formatShort(task.due)}
         </span>
       </div>
     </article>

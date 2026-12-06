@@ -10,12 +10,14 @@ import { describeTarget, parseTargetKey, targetKey } from '../../data/lookup.js'
 import { useDb } from '../../store/db.js'
 import { updateTask } from '../../store/actions.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
+import { TODAY } from '../../lib/dates.js'
 import './task-board.css'
 
 /**
- * Route "/board": shared ticket & task board (Open → On Progress → Pending → Done).
- * Filters live in the URL (?assignee=, ?target=). Cards drag between columns; dropping on
- * Pending asks for the blocker. Clicking a card opens the task panel.
+ * Route "/board": Kanban Board (Module 6) on the shared mock data: Open → On Progress → Pending → Done.
+ * Cards carry type and id, priority, title, labels, sub-tasks, assignee and due date. Filters live in
+ * the URL (?assignee=, ?target=). Cards drag between columns; dropping on Pending asks for the
+ * blocker. Clicking a card opens the task panel.
  */
 export default function TaskBoard() {
   const db = useDb()
@@ -28,7 +30,9 @@ export default function TaskBoard() {
 
   const targets = [...new Map(db.tasks.map(t => [targetKey(t.target), describeTarget(t.target)])).entries()].filter(([, info]) => info)
   const tasks = db.tasks.filter(t => (assignee === 'all' || t.assignee === assignee) && (target === 'all' || targetKey(t.target) === target))
-  const fromTickets = db.tasks.filter(t => t.ticketId).length
+  const fromTickets = tasks.filter(t => t.ticketId).length
+  const overdue = tasks.filter(t => t.status !== 'done' && t.due < TODAY).length
+  const filtered = assignee !== 'all' || target !== 'all'
   const status = id => TASK_STATUSES.find(s => s.id === id)
 
   function drop(event, statusId) {
@@ -45,10 +49,10 @@ export default function TaskBoard() {
     <main className="page">
       <div className="layout-stack">
         <PageHeader
-          eyebrow="Delivery · Ticket & Task Management"
+          eyebrow="Delivery · Kanban"
           eyebrowIcon="columns-3"
-          title="Ticket & Task Board"
-          summary={`${db.tasks.length} tasks across projects and maintenance agreements · ${fromTickets} created from Freshdesk tickets · drag cards to change status`}
+          title="Kanban Board"
+          summary={`${tasks.length} ${tasks.length === 1 ? 'card' : 'cards'}${filtered ? ` of ${db.tasks.length}` : ''} across projects and maintenance agreements · ${overdue} overdue · ${fromTickets} from Freshdesk tickets · drag a card to change its status`}
           actions={
             <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
               <Icon name="plus" />
@@ -72,7 +76,7 @@ export default function TaskBoard() {
               {targets.map(([key, info]) => <option key={key} value={key}>{info.code} · {info.label}</option>)}
             </select>
           </label>
-          {assignee !== 'all' || target !== 'all' ? (
+          {filtered ? (
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setHashParams({ assignee: null, target: null })}>
               <Icon name="x" />
               Clear filters

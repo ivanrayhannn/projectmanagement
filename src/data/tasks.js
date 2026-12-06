@@ -45,7 +45,7 @@ export const LINK_INVERSE = {
 // attachments ({ name, kind }), comments ({ id, by, at, text }), history ({ at, by, text }), sprint.
 export const TASKS = [
   {
-    id: 'TSK-212', title: 'Fix payroll slip job for contract staff', status: 'open', assignee: 'bayu', target: { type: 'ma', id: 'MA-2026-04' }, ticketId: 'FD-48231', estimate: 6, due: '2026-11-27', priority: 'Urgent',
+    id: 'TSK-212', title: 'Fix payroll slip job for contract staff', status: 'open', assignee: 'bayu', target: { type: 'ma', id: 'MA-2026-04' }, ticketId: 'FD-48231', estimate: 6, due: '2026-11-27', priority: 'Urgent', labels: ['Payroll', 'Hotfix'],
     type: 'bug',
     description: 'The monthly slip job skips staff on a contract that started mid-month, so they get no payslip by email.',
     acceptance: [
@@ -54,7 +54,7 @@ export const TASKS = [
     ],
   },
   {
-    id: 'TSK-211', title: 'SIT script: WhatsApp case intake (draft CR)', status: 'open', assignee: 'ardy', target: { type: 'project', id: 'crm' }, estimate: 8, due: '2026-12-02', priority: 'Medium',
+    id: 'TSK-211', title: 'SIT script: WhatsApp case intake (draft CR)', status: 'open', assignee: 'ardy', target: { type: 'project', id: 'crm' }, estimate: 8, due: '2026-12-02', priority: 'Medium', labels: ['SIT', 'WhatsApp'],
     type: 'task', reporter: 'jundi',
     description: 'Write the SIT script for cases that arrive through **WhatsApp**, following the draft change request. Cover:\n\n- intake of a new case from a known customer number\n- auto-assignment to an agent by queue\n- the reply back to the customer in the same chat',
     acceptance: [
@@ -66,17 +66,17 @@ export const TASKS = [
     attachments: [{ name: 'CR-WhatsApp-intake-draft.pdf', kind: 'PDF' }],
   },
   {
-    id: 'TSK-214', title: 'ASN rejected by vendor when a carton count is zero', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 3, due: '2026-11-27', priority: 'Urgent',
+    id: 'TSK-214', title: 'ASN rejected by vendor when a carton count is zero', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 3, due: '2026-11-27', priority: 'Urgent', labels: ['EDI', 'Vendor'],
     type: 'bug', reporter: 'ardy',
     description: 'The vendor gateway rejects an 856 whose pack level has a carton count of 0. Found while testing the segment map in TSK-210.',
     links: [{ type: 'relates', id: 'TSK-210' }],
   },
   {
-    id: 'TSK-213', title: 'Map HL loop levels (shipment, order, pack)', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 4, due: '2026-11-27', priority: 'High',
+    id: 'TSK-213', title: 'Map HL loop levels (shipment, order, pack)', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 4, due: '2026-11-27', priority: 'High', labels: ['EDI'],
     type: 'subtask', parentId: 'TSK-210',
   },
   {
-    id: 'TSK-210', title: 'Map EDI 856 ASN segments to vendor spec', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, ticketId: 'FD-48139', estimate: 12, due: '2026-11-28', priority: 'High',
+    id: 'TSK-210', title: 'Map EDI 856 ASN segments to vendor spec', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, ticketId: 'FD-48139', estimate: 12, due: '2026-11-28', priority: 'High', labels: ['EDI', 'Vendor'],
     type: 'task', reporter: 'jundi',
     links: [{ type: 'relates', id: 'TSK-214' }],
     acceptance: [
@@ -108,11 +108,11 @@ export const TASKS = [
       { at: '2026-11-26T09:05', by: 'jundi', kind: 'criteria', text: 'Criterion met: BSN, HL and LIN segments match the vendor spec v4' },
     ],
   },
-  { id: 'TSK-209', title: 'Depot filter on fleet dashboard', status: 'progress', assignee: 'ilham', target: { type: 'ma', id: 'MA-2026-07' }, ticketId: 'FD-48219', estimate: 5, due: '2026-11-29', priority: 'Medium' },
-  { id: 'TSK-208', title: 'BRD: data warehouse source extract rules', status: 'progress', assignee: 'jundi', target: { type: 'project', id: 'datawh' }, estimate: 16, due: '2026-12-01', priority: 'High' },
-  { id: 'TSK-207', title: 'Printer driver rollout — Bandung branches', status: 'pending', assignee: 'ardy', target: { type: 'ma', id: 'MA-2026-05' }, ticketId: 'FD-48188', estimate: 4, due: '2026-11-30', priority: 'Low', blocker: 'Waiting for branch visit schedule' },
+  { id: 'TSK-209', title: 'Depot filter on fleet dashboard', status: 'progress', assignee: 'ilham', target: { type: 'ma', id: 'MA-2026-07' }, ticketId: 'FD-48219', estimate: 5, due: '2026-11-29', priority: 'Medium', labels: ['Dashboard'] },
+  { id: 'TSK-208', title: 'BRD: data warehouse source extract rules', status: 'progress', assignee: 'jundi', target: { type: 'project', id: 'datawh' }, estimate: 16, due: '2026-12-01', priority: 'High', labels: ['BRD'] },
+  { id: 'TSK-207', title: 'Printer driver rollout — Bandung branches', status: 'pending', assignee: 'ardy', target: { type: 'ma', id: 'MA-2026-05' }, ticketId: 'FD-48188', estimate: 4, due: '2026-11-30', priority: 'Low', labels: ['On-site'], blocker: 'Waiting for branch visit schedule' },
   {
-    id: 'TSK-206', title: 'Vendor API sandbox access for CRM SIT', status: 'pending', assignee: 'rangga', target: { type: 'project', id: 'crm' }, estimate: 2, due: '2026-11-28', priority: 'High', blocker: 'Vendor procurement approval',
+    id: 'TSK-206', title: 'Vendor API sandbox access for CRM SIT', status: 'pending', assignee: 'rangga', target: { type: 'project', id: 'crm' }, estimate: 2, due: '2026-11-28', priority: 'High', labels: ['SIT', 'Vendor'], blocker: 'Vendor procurement approval',
     type: 'task', reporter: 'ardy',
     description: 'SIT needs the vendor sandbox for the WhatsApp channel. Access waits on the procurement approval of the vendor contract.',
     links: [{ type: 'blocks', id: 'TSK-211' }],
@@ -124,11 +124,11 @@ export const TASKS = [
       { at: '2026-11-25T10:05', by: 'ardy', kind: 'comment', text: 'Commented' },
     ],
   },
-  { id: 'TSK-205', title: 'Investigate teller cash position mismatch', status: 'progress', assignee: 'bayu', target: { type: 'ma', id: 'MA-2026-02' }, ticketId: 'FD-48204', estimate: 8, due: '2026-11-27', priority: 'High' },
-  { id: 'TSK-204', title: 'UAT scenario pack — payroll cycle 2', status: 'progress', assignee: 'ardy', target: { type: 'project', id: 'hrms' }, estimate: 10, due: '2026-12-04', priority: 'Medium' },
-  { id: 'TSK-203', title: 'Tune VPN login rule thresholds', status: 'done', assignee: 'ilham', target: { type: 'project', id: 'siem' }, ticketId: 'FD-48166', estimate: 4, due: '2026-11-21', priority: 'High' },
-  { id: 'TSK-202', title: 'Reconciliation report spec (CR-018)', status: 'done', assignee: 'jundi', target: { type: 'project', id: 'core' }, estimate: 6, due: '2026-11-20', priority: 'Medium' },
-  { id: 'TSK-201', title: 'Hypercare roster for ITSM go-live', status: 'done', assignee: 'rangga', target: { type: 'project', id: 'itsm' }, estimate: 3, due: '2026-11-19', priority: 'Low' },
-  { id: 'TSK-200', title: 'Service catalogue screens — ITSM portal', status: 'open', assignee: 'ilham', target: { type: 'project', id: 'itsm' }, estimate: 14, due: '2026-12-05', priority: 'Medium' },
-  { id: 'TSK-199', title: 'Parallel run day-12 batch review', status: 'open', assignee: 'jundi', target: { type: 'project', id: 'core' }, estimate: 4, due: '2026-11-27', priority: 'High' },
+  { id: 'TSK-205', title: 'Investigate teller cash position mismatch', status: 'progress', assignee: 'bayu', target: { type: 'ma', id: 'MA-2026-02' }, ticketId: 'FD-48204', estimate: 8, due: '2026-11-27', priority: 'High', labels: ['Investigation'] },
+  { id: 'TSK-204', title: 'UAT scenario pack — payroll cycle 2', status: 'progress', assignee: 'ardy', target: { type: 'project', id: 'hrms' }, estimate: 10, due: '2026-12-04', priority: 'Medium', labels: ['UAT', 'Payroll'] },
+  { id: 'TSK-203', title: 'Tune VPN login rule thresholds', status: 'done', assignee: 'ilham', target: { type: 'project', id: 'siem' }, ticketId: 'FD-48166', estimate: 4, due: '2026-11-21', priority: 'High', labels: ['Security'] },
+  { id: 'TSK-202', title: 'Reconciliation report spec (CR-018)', status: 'done', assignee: 'jundi', target: { type: 'project', id: 'core' }, estimate: 6, due: '2026-11-20', priority: 'Medium', labels: ['CR'] },
+  { id: 'TSK-201', title: 'Hypercare roster for ITSM go-live', status: 'done', assignee: 'rangga', target: { type: 'project', id: 'itsm' }, estimate: 3, due: '2026-11-19', priority: 'Low', labels: ['Hypercare'] },
+  { id: 'TSK-200', title: 'Service catalogue screens — ITSM portal', status: 'open', assignee: 'ilham', target: { type: 'project', id: 'itsm' }, estimate: 14, due: '2026-12-05', priority: 'Medium', labels: ['UI'] },
+  { id: 'TSK-199', title: 'Parallel run day-12 batch review', status: 'open', assignee: 'jundi', target: { type: 'project', id: 'core' }, estimate: 4, due: '2026-11-27', priority: 'High', labels: ['Parallel run'] },
 ]

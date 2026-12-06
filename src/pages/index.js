@@ -28,7 +28,7 @@ export const PAGES = [
   { id: 'portfolio-dashboard', title: 'Project Management', route: '/projects', component: PortfolioDashboard },
   { id: 'functions', title: 'Function List', route: '/functions', component: FunctionList },
   { id: 'master-schedule', title: 'Master Schedule', route: '/schedule', component: MasterSchedule },
-  { id: 'task-board', title: 'Ticket & Task Board', route: '/board', component: TaskBoard },
+  { id: 'task-board', title: 'Kanban Board', route: '/board', component: TaskBoard },
   { id: 'assignments', title: 'Assignment & My Tasks', route: '/assignments', component: Assignments },
   { id: 'work-history', title: 'Work History', route: '/work-history', component: WorkHistory },
   { id: 'maintenance', title: 'Maintenance Agreements', route: '/maintenance', component: MaintenanceAgreements },
