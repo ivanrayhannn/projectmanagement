@@ -16,6 +16,7 @@ import ColumnSettings from './ColumnSettings.jsx'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { TODAY } from '../../lib/dates.js'
 import { setPanelSequence } from '../../lib/panelSequence.js'
+import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import './task-board.css'
 
 /**
@@ -23,8 +24,35 @@ import './task-board.css'
  * Cards carry type and id, priority, title, labels, sub-tasks, assignee and due date. Filters live in
  * the URL (?assignee=, ?target=, ?cards=compact for the compact card, ?lanes=assignee|module|priority
  * for swimlanes). Cards drag between columns, inside their own lane; dropping on Pending asks for the
- * blocker. Clicking a card opens the task panel.
+ * blocker. Clicking a card opens the task panel. The cards load through the stub API: a skeleton
+ * board, then the cards, or an error with Retry; ?mock=empty shows the board with no task.
  */
+
+// Placeholder board while the cards load: the columns with a few card outlines each.
+function BoardSkeleton({ columns, compact }) {
+  const per = [3, 2, 2, 1]
+  return (
+    <div className="tb-board tb-skeleton" role="status" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(250px, 1fr))` }}>
+      <span className="sr-only">Loading the board…</span>
+      {columns.map((col, i) => (
+        <div key={col.status} className={'tb-column tone-' + col.tone + (compact ? ' tb-column--compact' : '')} aria-hidden="true">
+          <span className="tb-column__title label-mono">
+            <span>{col.label}</span>
+            <span className="skeleton" style={{ width: 56, height: 12 }}></span>
+          </span>
+          {Array.from({ length: per[i % per.length] }, (_, j) => (
+            <div key={j} className="task-card tb-skeleton__card">
+              <span className="skeleton" style={{ width: 72, height: 12 }}></span>
+              <span className="skeleton" style={{ width: '85%', height: 16 }}></span>
+              {compact ? null : <span className="skeleton" style={{ width: '55%', height: 16 }}></span>}
+              <span className="skeleton" style={{ width: '45%', height: 12 }}></span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 // Column head: name, cards against the WIP limit, the WIP meter, and the notes when it is full.
 function ColumnHead({ col, items, total, filtered, warn }) {
@@ -98,15 +126,31 @@ export default function TaskBoard() {
   const [pendingMove, setPendingMove] = useState(null)
   const [managing, setManaging] = useState(false)
   const role = useRole()
+  const mock = mockMode(params)
+  const load = useMockLoad('board', mock)
+  const ready = load.status === 'ready'
+  const allTasks = mock === 'empty' ? [] : db.tasks
+  // Retry and Clear filters remove their own button: focus goes to the board area, and a retry that
+  // works is announced.
+  const area = useRef(null)
+  const [retried, setRetried] = useState(false)
+  const retry = () => {
+    setRetried(true)
+    load.retry()
+    area.current?.focus()
+  }
   const columns = boardColumns(db.boardColumns)
   const shownColumns = columns.filter(c => !c.hidden)
   const hiddenColumns = columns.filter(c => c.hidden)
 
-  const targets = [...new Map(db.tasks.map(t => [targetKey(t.target), describeTarget(t.target)])).entries()].filter(([, info]) => info)
-  const tasks = db.tasks.filter(t => (assignee === 'all' || t.assignee === assignee) && (target === 'all' || targetKey(t.target) === target))
+  const targets = [...new Map(allTasks.map(t => [targetKey(t.target), describeTarget(t.target)])).entries()].filter(([, info]) => info)
+  const tasks = allTasks.filter(t => (assignee === 'all' || t.assignee === assignee) && (target === 'all' || targetKey(t.target) === target))
   const fromTickets = tasks.filter(t => t.ticketId).length
   const overdue = tasks.filter(t => t.status !== 'done' && t.due < TODAY).length
   const filtered = assignee !== 'all' || target !== 'all'
+  const who = TEAM.find(m => m.id === assignee)?.name
+  const where = targets.find(([key]) => key === target)?.[1]?.code
+  const noMatch = who && where ? `${who} has no task in ${where}.` : who ? `${who} has no task on the board.` : where ? `${where} has no task on the board.` : ''
   const openId = params.get('task')
   const lanesBy = SWIMLANES.some(l => l.value === params.get('lanes')) ? params.get('lanes') : 'none'
   const lanes = lanesBy === 'none' ? [] : lanesFor(lanesBy, tasks, db, TEAM)
@@ -124,7 +168,7 @@ export default function TaskBoard() {
   const order = lanesBy === 'none'
     ? inColumns(tasks)
     : lanes.filter(lane => !collapsed.has(`${lanesBy}:${lane.id}`)).flatMap(lane => inColumns(tasks.filter(t => laneOf(lanesBy, t, db) === lane.id)))
-  const orderKey = order.join(',')
+  const orderKey = ready ? order.join(',') : ''
   useEffect(() => setPanelSequence(orderKey ? orderKey.split(',') : []), [orderKey])
   useEffect(() => () => setPanelSequence([]), [])
 
@@ -143,7 +187,7 @@ export default function TaskBoard() {
   }, [openId])
   const columnOf = id => columns.find(c => c.status === id)
   // WIP is about the whole column, whatever the filters show.
-  const countOf = id => db.tasks.filter(t => t.status === id).length
+  const countOf = id => allTasks.filter(t => t.status === id).length
 
   // Drag and drop. With swimlanes a card moves between columns inside its own lane; other lanes do
   // not take it (the lane is the card's assignee, module or priority, which a drop does not change).
@@ -226,7 +270,10 @@ export default function TaskBoard() {
           eyebrow="Delivery · Kanban"
           eyebrowIcon="columns-3"
           title="Kanban Board"
-          summary={`${tasks.length} ${tasks.length === 1 ? 'card' : 'cards'}${filtered ? ` of ${db.tasks.length}` : ''} across projects and maintenance agreements · ${overdue} overdue · ${fromTickets} from Freshdesk tickets · drag a card to change its status`}
+          summary={load.status === 'loading' ? 'Loading cards…'
+            : load.status === 'error' ? 'Cards not loaded'
+              : !allTasks.length ? 'No cards yet: tasks from projects, maintenance agreements and Freshdesk tickets show here'
+                : `${tasks.length} ${tasks.length === 1 ? 'card' : 'cards'}${filtered ? ` of ${allTasks.length}` : ''} across projects and maintenance agreements · ${overdue} overdue · ${fromTickets} from Freshdesk tickets · drag a card to change its status`}
           actions={
             <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
               <Icon name="plus" />
@@ -257,7 +304,7 @@ export default function TaskBoard() {
             </button>
           ) : null}
           <div className="tb-filters__end">
-            {canManageBoard(role.id) ? (
+            {ready && canManageBoard(role.id) ? (
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setManaging(true)}>
                 <Icon name="columns-3" />
                 Columns & WIP
@@ -278,14 +325,60 @@ export default function TaskBoard() {
           </div>
         </div>
 
-        {hiddenColumns.length ? (
+        {ready && allTasks.length && hiddenColumns.length ? (
           <p className="hint tb-hidden-note">
             Hidden: {hiddenColumns.map(c => `${c.label} (${countOf(c.status)} ${countOf(c.status) === 1 ? 'card' : 'cards'})`).join(', ')}.
             {canManageBoard(role.id) ? ` Show ${hiddenColumns.length === 1 ? 'it' : 'them'} again under Columns & WIP.` : ''}
           </p>
         ) : null}
 
-        {lanesBy === 'none' ? (
+        <div className="tb-area" ref={area} tabIndex={-1} role="region" aria-label="Cards">
+        <span className="sr-only" role="status">
+          {retried && ready ? `Board loaded: ${tasks.length} ${tasks.length === 1 ? 'card' : 'cards'}.` : ''}
+        </span>
+        {load.status === 'loading' ? <BoardSkeleton columns={shownColumns} compact={compact} /> : null}
+        {load.status === 'error' ? (
+          <div className="tb-state tb-state--error" role="alert">
+            <Icon name="triangle-alert" />
+            <p><strong>The board could not be loaded.</strong> {load.error}</p>
+            <button type="button" className="btn btn--primary btn--sm" onClick={retry}>
+              <Icon name="rotate-ccw" />
+              Retry
+            </button>
+          </div>
+        ) : null}
+        {!ready ? null : !allTasks.length ? (
+          <div className="tb-state">
+            <Icon name="columns-3" />
+            <p><strong>No cards yet.</strong> Each task becomes a card here, from Open to Done.</p>
+            <p className="hint">Create a task for a project or maintenance agreement, or turn a Freshdesk ticket into one.</p>
+            <div className="wrap-row">
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setCreating(true)}>
+                <Icon name="plus" />
+                New task
+              </button>
+              <a className="btn btn--secondary btn--sm" href="#/tickets">
+                <Icon name="ticket" />
+                Open Freshdesk Tickets
+              </a>
+            </div>
+          </div>
+        ) : !tasks.length ? (
+          <div className="tb-state">
+            <Icon name="filter" />
+            <p><strong>No cards match these filters.</strong> {noMatch}</p>
+            <div className="wrap-row">
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => { setHashParams({ assignee: null, target: null }); area.current?.focus() }}>
+                <Icon name="x" />
+                Clear filters
+              </button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setCreating(true)}>
+                <Icon name="plus" />
+                New task
+              </button>
+            </div>
+          </div>
+        ) : lanesBy === 'none' ? (
           <div
             className="tb-board table-scroll"
             style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(250px, 1fr))` }}
@@ -307,7 +400,7 @@ export default function TaskBoard() {
                 >
                   <ColumnHead col={col} items={items} total={total} filtered={filtered} warn={warn} />
                   {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} move={moveFor(task)} />)}
-                  {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
+                  {items.length === 0 ? <p className="empty">{dragFrom ? 'Drop a card here' : filtered ? 'No card here matches the filters' : 'No cards'}</p> : null}
                 </section>
               )
             })}
@@ -348,6 +441,7 @@ export default function TaskBoard() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       <ColumnSettings
