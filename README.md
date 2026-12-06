@@ -531,6 +531,21 @@ its own call, so two people ticking different criteria never undo each other.
   blocker. A task of a function going to or from Done rolls the project up again (rule 1). Logged
   as "Status Open → Done", "Now waiting for: …".
 
+- `GET /api/tasks/{taskId}/activity?kind=&person=&limit=10&before=`: the issue's history, newest
+  first, grouped by day in WIB (`days: [{ date, entries }]`). Each entry has `kind` (the logged
+  action), `text`, `by` (`null` when no person made it), `at`, the WIB `date` and `time`, and the
+  `before` and `after` values. `kind` filters by the screen's groups (`status`, `fields`,
+  `criteria`, `files`, `links`, `comments`, `work`) and `person` by who made the change. `groups`
+  and `people` list every group and person the issue has, each counted under the other filter (0
+  included), and `total` counts the entries that match. `limit` is 1 to 100 (default 10, the
+  screen's page); `next` is the id to send as `before` for older entries, `null` on the last page,
+  and `422` on `before` for an id that is not in this issue's history.
+
+Every change made through the endpoints above is logged in the same transaction that makes it, so
+an issue's record and its history never disagree. Field edits (title, assignee, priority, due date,
+estimate) and the work log are listed in the groups already; they are logged once their endpoints
+exist.
+
 Files are kept by a `FileStore` (`server/domain/files/fileStore.ts`): for now the server's disk
 under `UPLOAD_DIR` (default `storage/uploads`, ignored by git), with an object storage bucket to
 take its place behind the same calls. A file is stored under `<projectId>/<attachmentId>`, never
