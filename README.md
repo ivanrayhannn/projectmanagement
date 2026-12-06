@@ -309,6 +309,20 @@ added after the existing ones, then the project is rolled up. Rows with errors a
 - `400`: no `file` field. `413`: larger than 5 MB. `422`: not an .xlsx, no Function List sheet, or
   too many rows. `404`: no such project.
 
+### `GET /api/projects/{id}/functions/export` and `GET /api/functions/template`
+
+Function List workbooks as downloads (`.xlsx`, `Content-Disposition: attachment`), laid out like
+the ones the screen makes (`src/lib/functionWorkbook.js`) and written by the same `.xlsx` writer:
+
+- Export: `CRM-P2-function-list-2026-12-06.xlsx`, one row per function in the import columns with
+  rolled-up figures, bold parents, dropdowns and an Instructions sheet. It imports back as
+  unchanged, so it can be edited and uploaded again. `404` when the project does not exist.
+- Template: `DXHub-function-list-template.xlsx`, the import columns with three example rows.
+
+The PIC dropdown lists the active users while the names fit in an Excel cell dropdown (255
+characters, no commas); otherwise the column takes free text and the Instructions sheet gives the
+rule (full name, e-mail, or a first name only one person has).
+
 ### Tests
 
 ```bash
