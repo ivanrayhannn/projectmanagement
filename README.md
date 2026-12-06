@@ -283,6 +283,32 @@ again in the same transaction (see Progress roll-up). A new document drops the l
 - `400`: the body is not JSON, has an unknown field, or a field of the wrong type.
 - `404`: no such function in the project.
 
+### `POST /api/projects/{id}/functions/import`
+
+Imports a Function List from Excel, row by row, with the rules of the import screen
+(`src/lib/functionImport.js`) and the same messages. Send the workbook as `multipart/form-data` in
+the field `file` (.xlsx, up to 5 MB and 2,000 rows). The first visible sheet with a header row
+holding Code and two more known columns (Module, Function name, Parent code, Type, Complexity,
+Man-days, PIC, Status, Progress %, Description) is read.
+
+- Existing functions match by code, case ignored; blank cells keep the stored value.
+- PIC: full name, e-mail, or a first name only one active person has.
+- Status: key or label (`in-progress`, `In progress`). Progress may carry `%`.
+- On a function with sub-functions the man-days, status and progress cells are ignored (rolled up);
+  on a function with tasks a different progress is refused (it follows the tasks).
+- Sub-functions go one level deep and sit in their parent's module (a blank module cell takes it);
+  a sub-function whose new parent has errors is not saved either.
+- Each row comes back as `new`, `update`, `unchanged` or `error`, with its `line` in the sheet.
+
+With `?dryRun=true` nothing is saved: the answer is the preview. Without it, the valid `new` and
+`update` rows are saved in one transaction: modules named in the file that do not exist yet are
+added after the existing ones, then the project is rolled up. Rows with errors are never saved.
+
+- `200`: `{ data: { source, counts, newModules, rows, applied } }`, with `applied` as
+  `{ new, update, modules }` or `null` for a dry run.
+- `400`: no `file` field. `413`: larger than 5 MB. `422`: not an .xlsx, no Function List sheet, or
+  too many rows. `404`: no such project.
+
 ### Tests
 
 ```bash
