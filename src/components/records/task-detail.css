@@ -993,10 +993,6 @@ a.att__name {
   overflow-wrap: anywhere;
 }
 
-.tl__more {
-  align-self: flex-start;
-}
-
 /* Role limits: a note at the top, ids of issues the role may not see, and the no-access state. */
 .td__role {
   display: flex;
@@ -1087,4 +1083,82 @@ a.att__name {
 
 .is-met .ac__item--static iconify-icon {
   color: var(--color-positive);
+}
+
+/* History filters, paging and its states. */
+.tl__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.tl__filter {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tl__filter .label-mono {
+  color: var(--color-text-faint);
+}
+
+.tl__days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Items take focus only from "Load older" (by script), so the ring shows on :focus. */
+.tl__item:focus {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--radius-compact);
+}
+
+.tl__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+
+.tl__count {
+  margin: 0;
+}
+
+.tl__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.tl__empty .hint {
+  margin: 0;
+}
+
+.tl__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-surface);
+  font-size: var(--text-body-sm);
+}
+
+.tl__error > iconify-icon {
+  color: var(--color-danger);
+}
+
+.tl__error p {
+  flex: 1 1 200px;
+  margin: 0;
 }
