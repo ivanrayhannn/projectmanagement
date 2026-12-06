@@ -80,7 +80,7 @@ function Revision({ revision, onDecide }) {
  * from `candidates` ({ itemId, name, from, to, done }). Unfinished items start ticked; finished ones
  * keep their history unless ticked.
  */
-export function RebaselineModal({ open, onClose, project, version, candidates }) {
+export function RebaselineModal({ open, onClose, project, version, candidates, intro = 'Each item takes its actual or forecast dates. Finished items keep their old baseline unless you tick them.' }) {
   const [picked, setPicked] = useState(() => new Set(candidates.filter(c => !c.done).map(c => c.itemId)))
   const [errors, setErrors] = useState({})
   const allPicked = candidates.length > 0 && picked.size === candidates.length
@@ -125,7 +125,7 @@ export function RebaselineModal({ open, onClose, project, version, candidates })
 
       <fieldset className="ms-pick field--wide">
         <legend className="field__label">New baseline dates</legend>
-        <p className="hint">Each item takes its actual or forecast dates. Finished items keep their old baseline unless you tick them.</p>
+        <p className="hint">{intro}</p>
         {candidates.length ? (
           <div className="table-scroll ms-pick__scroll">
             <table className="data-table ms-pick__table">

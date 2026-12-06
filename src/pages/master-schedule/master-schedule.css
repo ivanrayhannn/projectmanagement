@@ -48,6 +48,8 @@
 .ms-scroll {
   max-height: 70vh;
   overflow: auto;
+  /* A focused or scrolled-to bar stays clear of the sticky two-row timeline head. */
+  scroll-padding-top: 60px;
 }
 
 .ms-scroll:focus-visible {
@@ -938,4 +940,126 @@
 
 .ms-cp-summary {
   margin-left: var(--space-2);
+}
+
+/* Drag and resize (useBarDrag.js): grab the bar to move it, its edges to resize. */
+
+.ms-bar[data-drag],
+.ms-milestone[data-drag] {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.ms-bar[data-drag='end'] {
+  cursor: default;
+}
+
+.ms-bar[data-drag]:focus-visible,
+.ms-milestone[data-drag]:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.ms-bar.is-dragging,
+.ms-milestone.is-dragging {
+  cursor: grabbing;
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--color-focus-ring);
+}
+
+.ms-bar[data-drag] {
+  overflow: visible;
+}
+
+.ms-bar[data-drag] .ms-bar__fill {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.ms-bar__handle {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.ms-bar__handle--start {
+  left: -5px;
+}
+
+.ms-bar__handle--end {
+  right: -5px;
+}
+
+/* Grip marks on hover so the edges read as handles. */
+.ms-bar__handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: var(--color-text-strong);
+  opacity: 0;
+  transition: opacity var(--duration-fast, 120ms) ease-out;
+}
+
+.ms-bar:hover .ms-bar__handle::after,
+.ms-bar.is-dragging .ms-bar__handle::after {
+  opacity: 0.9;
+}
+
+.ms-bar--ghost {
+  border: 1px dashed var(--color-text-faint);
+  background: transparent;
+}
+
+.ms-milestone--ghost {
+  border: 2px dashed var(--color-text-faint);
+  background: transparent;
+}
+
+.ms-drag-chip {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  padding: 2px 8px;
+  transform: translateY(-50%);
+  border: var(--border-hairline) solid var(--color-focus-ring);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .ms-bar__handle {
+    top: -15px;
+    bottom: -15px;
+    width: 22px;
+  }
+
+  .ms-bar__handle--start {
+    left: -11px;
+  }
+
+  .ms-bar__handle--end {
+    right: -11px;
+  }
+
+  .ms-bar__handle::after {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-bar__handle::after {
+    transition: none;
+  }
 }

@@ -4,13 +4,14 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
-import { useDb } from '../../store/db.js'
+import { toast, useDb } from '../../store/db.js'
 import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { DEPENDENCY_TYPES, buildSchedule } from '../../lib/schedule.js'
-import { TODAY, formatDate } from '../../lib/dates.js'
-import BaselinePanel from './BaselinePanel.jsx'
+import { TODAY, formatDate, workDays } from '../../lib/dates.js'
+import BaselinePanel, { RebaselineModal } from './BaselinePanel.jsx'
+import { dragModes, draggedDates, useBarDrag } from './useBarDrag.js'
 import DependencyLines from './DependencyLines.jsx'
 import { ZOOM_OPTIONS, buildRange } from './timeScale.js'
 import './master-schedule.css'
@@ -104,35 +105,77 @@ function span(range, start, end) {
 }
 
 // Actual (or forecast) bar on top, the baseline as a thin grey bar under it.
-function Bars({ row, range, showBaseline, showCritical }) {
+// Pointer and keyboard props of a draggable bar or milestone; nothing for history (done items).
+function dragProps(row, dragger, label) {
+  const modes = dragModes(row)
+  if (!modes.length) return { 'aria-hidden': 'true' }
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': label,
+    'aria-describedby': 'ms-drag-help',
+    'data-drag': modes.includes('move') ? 'move' : 'end',
+    onPointerDown: event => dragger.pointerDown(row, modes.includes('move') ? 'move' : 'end', event),
+    onKeyDown: event => dragger.keyDown(row, event),
+    onBlur: () => dragger.blur(row),
+  }
+}
+
+// Dates a dragged bar would take, next to it while it moves.
+function DragChip({ range, dates, isMilestone }) {
+  const text = isMilestone ? formatDate(dates.end) : `${formatDate(dates.start)} to ${formatDate(dates.end)} · ${workDays(dates.start, dates.end)}d`
+  return (
+    <span className="ms-drag-chip" style={{ left: range.x(dates.end) + range.dayPx + 12 }} role="status">
+      {text}
+    </span>
+  )
+}
+
+// Actual (or forecast) bar on top, the baseline as a thin grey bar under it. While dragged, the bar
+// shows its new dates and a dashed outline stays where it was.
+function Bars({ row, range, showBaseline, showCritical, dragger }) {
   const critical = showCritical && row.critical ? ' is-critical' : ''
   const state = STATE[row.state]
   const baselineText = `baseline ${formatDate(row.baselineStart)}${row.isMilestone ? '' : ` to ${formatDate(row.baselineEnd)}`}`
   const currentText = `${row.current.forecast ? 'forecast' : 'actual'} ${formatDate(row.current.start)}${row.isMilestone ? '' : ` to ${formatDate(row.current.end)}`}`
   const title = `${row.name} · ${currentText} · ${baselineText} · ${row.isMilestone ? (row.progress === 100 ? 'reached' : 'pending') : `${row.progress}%`}`
+  const dragging = dragger.drag?.row.id === row.id ? dragger.drag : null
+  const dates = dragging ? draggedDates(row, dragging.mode, dragging.delta) : row.current
+  const moving = dragging && dragging.delta !== 0
+  const label = `Reschedule ${row.name}, ${row.isMilestone ? formatDate(dates.end) : `${formatDate(dates.start)} to ${formatDate(dates.end)}`}`
+  const modes = dragModes(row)
   if (row.isMilestone) {
     return (
       <>
         {showBaseline && row.current.end !== row.baselineEnd ? (
           <span className="ms-milestone ms-milestone--baseline" style={{ left: range.x(row.baselineEnd) + range.dayPx / 2 }} aria-hidden="true"></span>
         ) : null}
-        <span className={'ms-milestone ms-milestone--' + row.state + critical} style={{ left: range.x(row.current.end) + range.dayPx / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
-        <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} gap={8} />
+        {moving ? <span className="ms-milestone ms-milestone--ghost" style={{ left: range.x(row.current.end) + range.dayPx / 2 }} aria-hidden="true"></span> : null}
+        <span
+          className={'ms-milestone ms-milestone--' + row.state + critical + (dragging ? ' is-dragging' : '')}
+          style={{ left: range.x(dates.end) + range.dayPx / 2, '--bar': state.color }}
+          title={title}
+          {...dragProps(row, dragger, label)}
+        ></span>
+        {moving ? <DragChip range={range} dates={dates} isMilestone /> : <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} gap={8} />}
       </>
     )
   }
   return (
     <>
+      {moving ? <span className="ms-bar ms-bar--ghost" style={span(range, row.current.start, row.current.end)} aria-hidden="true"></span> : null}
       <span
-        className={'ms-bar ms-bar--' + row.state + critical}
-        style={{ ...span(range, row.current.start, row.current.end), '--bar': state.color }}
+        className={'ms-bar ms-bar--' + row.state + critical + (dragging ? ' is-dragging' : '')}
+        style={{ ...span(range, dates.start, dates.end), '--bar': state.color }}
         title={title}
-        aria-hidden="true"
+        {...dragProps(row, dragger, label)}
       >
         <span className="ms-bar__fill" style={{ width: row.progress + '%' }}></span>
+        {modes.includes('start') ? <span className="ms-bar__handle ms-bar__handle--start" onPointerDown={event => dragger.pointerDown(row, 'start', event)} aria-hidden="true"></span> : null}
+        {modes.includes('end') ? <span className="ms-bar__handle ms-bar__handle--end" onPointerDown={event => dragger.pointerDown(row, 'end', event)} aria-hidden="true"></span> : null}
       </span>
       {showBaseline ? <span className="ms-baseline" style={span(range, row.baselineStart, row.baselineEnd)} aria-hidden="true"></span> : null}
-      <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} />
+      {moving ? <DragChip range={range} dates={dates} /> : <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} />}
     </>
   )
 }
@@ -151,7 +194,7 @@ function Track({ range, children }) {
   )
 }
 
-function ItemRow({ row, range, showBaseline, showCritical, names }) {
+function ItemRow({ row, range, showBaseline, showCritical, names, dragger }) {
   const state = STATE[row.state]
   const after = row.dependsOn ? names.get(row.dependsOn) : null
   const type = DEPENDENCY_TYPES[row.dependencyType ?? 'FS']
@@ -194,12 +237,12 @@ function ItemRow({ row, range, showBaseline, showCritical, names }) {
         ) : <Progress value={row.progress} />}
         {row.state !== 'late' && !row.isMilestone ? <span className="sr-only">, {state.label}</span> : null}
       </td>
-      <Track range={range}><Bars row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} /></Track>
+      <Track range={range}><Bars row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} dragger={dragger} /></Track>
     </tr>
   )
 }
 
-function PhaseRows({ phase, range, showBaseline, showCritical, names }) {
+function PhaseRows({ phase, range, showBaseline, showCritical, names, dragger }) {
   const id = 'ms-phase-' + phase.name.toLowerCase().replace(/[^a-z]+/g, '-')
   const forecast = phase.children.some(r => r.current.forecast && r.current.end === phase.current.end)
   return (
@@ -227,7 +270,7 @@ function PhaseRows({ phase, range, showBaseline, showCritical, names }) {
           <SlipLabel range={range} end={phase.current.end} baselineEnd={phase.end} days={phase.variance} />
         </Track>
       </tr>
-      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} />)}
+      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} dragger={dragger} />)}
     </tbody>
   )
 }
@@ -322,6 +365,31 @@ export default function MasterSchedule() {
   const baseline = revisions.filter(r => r.status === 'Approved').sort((a, b) => b.version - a.version)[0]
   const pending = revisions.find(r => r.status === 'Pending')
   const [panelOpen, setPanelOpen] = useState(false)
+  // A bar dragged to new dates asks for a baseline change (PRD flow 4): { candidates } for the request.
+  const [request, setRequest] = useState(null)
+  const dragger = useBarDrag({
+    dayPx: range.dayPx,
+    canStart: () => {
+      if (!pending) return true
+      toast(`Baseline v${pending.version} is waiting for approval: decide on it before moving bars`, 'warning')
+      return false
+    },
+    onCommit: (row, dates) => {
+      if (dates.start === row.baselineStart && dates.end === row.baselineEnd) {
+        toast(`${row.name} is back on its baseline dates`, 'positive')
+        return
+      }
+      setRequest({
+        candidates: [{
+          itemId: row.id,
+          name: row.name,
+          from: { start: row.baselineStart, end: row.baselineEnd },
+          to: dates,
+          done: false,
+        }],
+      })
+    },
+  })
   // Items whose actual or forecast dates differ from the baseline: what a re-baseline would move.
   const candidates = schedule.rows
     .filter(r => r.current.start !== r.baselineStart || r.current.end !== r.baselineEnd)
@@ -408,7 +476,7 @@ export default function MasterSchedule() {
               <span className="hint">
                 {baseline ? `Baseline v${baseline.version}, approved by ${baseline.approvedBy} on ${formatDate(baseline.approvedAt)}. ` : ''}
                 {pending ? `v${pending.version} waits for PM approval. ` : ''}
-                Each date shows the baseline, with the actual or forecast date under it. Var. is the finish variance in work days; Saturdays and Sundays do not count.
+                Each date shows the baseline, with the actual or forecast date under it. Var. is the finish variance in work days; Saturdays and Sundays do not count. Drag a bar to propose new dates.
               </span>
             </div>
             <div className="wrap-row">
@@ -480,6 +548,10 @@ export default function MasterSchedule() {
                 ) : null}
               </div>
               <Legend showBaseline={showBaseline} showLinks={showLinks} showCritical={showCritical} version={baseline?.version} />
+              <p id="ms-drag-help" className="sr-only">
+                Drag a bar to move it or its edges to change its dates. With the keyboard: arrow keys move the bar a day,
+                Shift with an arrow changes the finish, Enter asks for the baseline change, Escape cancels.
+              </p>
               <div
                 className="table-scroll ms-scroll"
                 ref={scroller}
@@ -501,7 +573,7 @@ export default function MasterSchedule() {
                       <TimelineHead range={range} />
                     </tr>
                   </thead>
-                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} />)}
+                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} dragger={dragger} />)}
                 </table>
                 {showLinks ? (
                   <DependencyLines
@@ -519,6 +591,17 @@ export default function MasterSchedule() {
           )}
         </section>
       </div>
+
+      {request ? (
+        <RebaselineModal
+          open
+          onClose={() => setRequest(null)}
+          project={project}
+          version={baseline?.version ?? 0}
+          candidates={request.candidates}
+          intro="The new dates come from the bar you moved. A PM approves them before they become the baseline."
+        />
+      ) : null}
 
       <BaselinePanel
         open={panelOpen}
