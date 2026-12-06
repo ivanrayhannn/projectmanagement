@@ -16,7 +16,7 @@ type Role = (typeof users.$inferSelect)['globalRole']
 type ProjectRole = NonNullable<(typeof projectMembers.$inferSelect)['projectRole']>
 
 /** A person as they stand on one project. */
-export type Standing = { id: string; name: string; globalRole: Role; projectRole: ProjectRole | null; onProject: boolean }
+export type Standing = { id: string; name: string; globalRole: Role; projectRole: ProjectRole | null; onProject: boolean; pic?: boolean }
 
 /** The issue fields the rules read. */
 export type Guarded = { code: string; assigneeId: string | null }
@@ -31,7 +31,7 @@ export async function standings(db: Db | Tx, projectId: string, userIds: string[
     .innerJoin(projects, eq(projects.id, projectId))
     .leftJoin(projectMembers, and(eq(projectMembers.userId, users.id), eq(projectMembers.projectId, projectId)))
     .where(and(inArray(users.id, ids), eq(users.isActive, true)))
-  return new Map(rows.map(r => [r.id, { id: r.id, name: r.name, globalRole: r.globalRole, projectRole: r.projectRole, onProject: r.projectRole !== null || r.picId === r.id }]))
+  return new Map(rows.map(r => [r.id, { id: r.id, name: r.name, globalRole: r.globalRole, projectRole: r.projectRole, onProject: r.projectRole !== null || r.picId === r.id, pic: r.picId === r.id }]))
 }
 
 /** How one active person stands on a project, or null. */
@@ -63,5 +63,11 @@ export function editRefusal(p: Standing, task: Guarded): string | null {
   if (isVendor(p)) return task.assigneeId === p.id ? null : `A vendor changes only the issues assigned to them; ${task.code} is not.`
   return p.onProject ? null : `Only people on the project change ${task.code}.`
 }
+
+/** Whether the person may see the project's shared views (its board): on the project, an admin or Management. */
+export const seesProject = (p: Standing) => p.globalRole === 'admin' || p.globalRole === 'viewer' || p.onProject
+
+/** Whether the person manages the project (its board setup): an admin, its PIC or a PM on it. */
+export const managesProject = (p: Standing) => p.globalRole === 'admin' || p.pic === true || p.projectRole === 'pm'
 
 export const NO_PERSON = 'No active person with this id.'

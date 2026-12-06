@@ -568,6 +568,23 @@ under `UPLOAD_DIR` (default `storage/uploads`, ignored by git), with an object s
 take its place behind the same calls. A file is stored under `<projectId>/<attachmentId>`, never
 under its own name, and the bytes are removed again when the row cannot be saved.
 
+### Kanban board columns: `/api/projects/{id}/board/columns`
+
+Each column of a project's board shows one task status. A project with nothing saved shows the
+default board: every status in workflow order, named after it, with no WIP limit.
+
+- `GET ...?viewedBy={userId}`: `{ project, saved, columns }`, in board order, each `{ status,
+  statusLabel, label, wip, hidden, cards, wipState }`: `cards` is how many of the project's tasks
+  have that status now, `wipState` is `none`, `under`, `at` or `over`. People on the project, admins
+  and Management see it; others get `403 forbidden`.
+- `PUT` with `{ changedBy, columns: [{ status, label, wip, hidden }] }`: saves the whole setup in
+  the order given, as the Columns & WIP limits panel does. Only a PM of the project (its PIC, a
+  member with project role PM, or an admin). Every status once (`columns`); a name of up to 24
+  characters, unique on the board ignoring case (`columns.{i}.label`); a WIP limit from 1 to 99 or
+  `null` (`columns.{i}.wip`); at least one column shown. The answer is the board as `GET` gives it,
+  with `result` (`saved` or `unchanged`) and `changes`, the same lines logged on the board's history
+  ("In Progress WIP limit none → 6", "Pending renamed to Blocked", "Blocked hidden", "Order: …").
+
 ### Notifications: `/api/users/{userId}/notifications`
 
 A mention in a comment notifies each person mentioned except the author, in the same transaction

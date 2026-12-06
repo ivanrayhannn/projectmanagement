@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editRefusal, seeRefusal, type Standing } from './policy'
+import { editRefusal, managesProject, seeRefusal, seesProject, type Standing } from './policy'
 
 const me = 'u-1'
 const as = (globalRole: Standing['globalRole'], projectRole: Standing['projectRole'] = null, onProject = projectRole !== null): Standing => ({ id: me, name: 'Ana', globalRole, projectRole, onProject })
@@ -36,5 +36,15 @@ describe('role rules for an issue (PRD: Admin, PM, Member, Vendor, Viewer; RBAC 
     expect(editRefusal(as('viewer'), mine)).toBe('A viewer cannot change TSK-1.')
     expect(seeRefusal(as('member', 'viewer'), theirs)).toBeNull()
     expect(editRefusal(as('member', 'viewer'), theirs)).toBe('A viewer cannot change TSK-2.')
+  })
+  it('lets people on the project, admins and Management see its board, and its PMs manage it', () => {
+    expect(seesProject(as('member', 'dev'))).toBe(true)
+    expect(seesProject(as('viewer'))).toBe(true)
+    expect(seesProject(as('vendor'))).toBe(false)
+    expect(seesProject(as('pm'))).toBe(false)
+    expect(managesProject(as('admin'))).toBe(true)
+    expect(managesProject({ ...as('member', null, true), pic: true })).toBe(true)
+    expect(managesProject(as('member', 'pm'))).toBe(true)
+    expect(managesProject(as('pm', 'dev'))).toBe(false)
   })
 })
