@@ -46,7 +46,8 @@ function snapshotsFor(project: DemoProject) {
 
 /**
  * Loads the demo portfolio in one transaction. Refuses a database that already has projects
- * unless reset is set, which empties the portfolio tables first.
+ * unless reset is set, which empties the portfolio tables first (and, by cascade, the modules,
+ * functions and tasks that hang off them).
  */
 export async function seedDemoPortfolio(db: Db, { reset = false } = {}) {
   return db.transaction(async tx => {

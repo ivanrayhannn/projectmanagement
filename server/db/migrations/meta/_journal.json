@@ -15,6 +15,13 @@
       "when": 1796522929700,
       "tag": "0001_snapshot_task_counts_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796532470452,
+      "tag": "0002_work_breakdown",
+      "breakpoints": true
     }
   ]
 }

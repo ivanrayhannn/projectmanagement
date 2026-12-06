@@ -116,10 +116,20 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `project_members` | who works on a project, in which project role, at what allocation |
 | `project_progress_snapshots` | plan vs actual and task counts per project per day: the read model behind the S-curve and KPIs (task counts are `null` when not recorded) |
 | `project_recovery_actions` | the ordered recovery plan of an off-track project |
+| `modules` | level 2 of the work breakdown: the modules of a project, in order, with rolled-up progress |
+| `functions` | the Function List: functions of a module and their sub-functions, code, type, complexity, man-days, PIC, status, progress and latest FSD/UISS/TSD |
+| `tasks` | tasks, bugs and change requests of a project, optionally under a function and a parent task |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
 or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
 membership per person per project, and no deleting a person who still leads a project.
+
+In the work breakdown, a module, sub-function or task always sits in the same project as its
+parent. Module names (ignoring case) and function codes are unique per project. A Done function
+is at 100% and a Not started one at 0%, estimates go in steps of 0.5 man-day up to 250, and a task
+has `closed_at` exactly when it is done. A module that still has functions cannot be deleted;
+deleting a project removes its modules, functions and tasks. Sprint, board column and test case
+links on tasks arrive with those modules.
 
 ```bash
 cp .env.example .env               # then set DATABASE_URL to your PostgreSQL database

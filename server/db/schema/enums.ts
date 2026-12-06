@@ -16,3 +16,20 @@ export const projectStatus = pgEnum('project_status', ['on-track', 'at-risk', 'd
 export const projectCategory = pgEnum('project_category', ['after-order', 'before-order', 'cr'])
 
 export const projectRole = pgEnum('project_role', ['pm', 'ba', 'dev', 'qa', 'vendor', 'viewer'])
+
+// Function List (src/data/functions.js): FUNCTION_TYPES, COMPLEXITIES, FUNCTION_STATUS and the doc kinds.
+export const functionType = pgEnum('function_type', ['Screen', 'Report', 'Batch', 'Interface'])
+
+export const functionComplexity = pgEnum('function_complexity', ['Low', 'Medium', 'High'])
+
+export const functionStatus = pgEnum('function_status', ['not-started', 'in-progress', 'in-review', 'done'])
+
+export const documentKind = pgEnum('document_kind', ['FSD', 'UISS', 'TSD'])
+
+// Tasks. Status keys are the task board's (src/data/tasks.js TASK_STATUSES); custom workflow
+// statuses per project (PRD workflow_statuses) will map onto them. Priority keeps the board's Urgent.
+export const taskType = pgEnum('task_type', ['Epic', 'Story', 'Task', 'Sub-task', 'Bug', 'Change Request'])
+
+export const taskStatus = pgEnum('task_status', ['open', 'progress', 'pending', 'done'])
+
+export const taskPriority = pgEnum('task_priority', ['Urgent', 'High', 'Medium', 'Low'])
