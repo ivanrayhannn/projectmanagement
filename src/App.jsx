@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import PmShell from './components/layout/PmShell.jsx'
 import { PAGES } from './pages/index.js'
 import { useHashRoute } from './lib/useHashRoute.js'
@@ -15,7 +15,9 @@ export default function App() {
 
   return (
     <PmShell activeRoute={page.route}>
-      <Page />
+      <Suspense fallback={<main className="page" aria-busy="true"><p className="sr-only" role="status">Loading {page.title}…</p></main>}>
+        <Page />
+      </Suspense>
     </PmShell>
   )
 }

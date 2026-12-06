@@ -20,6 +20,7 @@ export const NAV_GROUPS = [
     label: 'Delivery',
     items: [
       { route: '/projects', label: 'Project Management', icon: 'folder-kanban' },
+      { route: '/functions', label: 'Function List', icon: 'list-tree' },
       { route: '/board', label: 'Ticket & Task Board', icon: 'columns-3' },
       { route: '/assignments', label: 'Assignment & My Tasks', icon: 'users-round' },
       { route: '/work-history', label: 'Work History', icon: 'history' },

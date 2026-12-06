@@ -35,6 +35,7 @@ npm run preview    # serve the build at http://localhost:4173
 | `#/presales` | Presales pipeline | `src/pages/presales/` |
 | `#/change-requests` | Change Requests | `src/pages/change-requests/` |
 | `#/projects` | Project Management (portfolio briefing) | `src/pages/portfolio-dashboard/` |
+| `#/functions` | Function List (module → function → sub-function, man-day weighted progress) | `src/pages/functions/` |
 | `#/board` | Ticket & Task Board | `src/pages/task-board/` |
 | `#/assignments` | Assignment & My Tasks | `src/pages/assignments/` |
 | `#/work-history` | Work History & Man-hours | `src/pages/work-history/` |
@@ -43,7 +44,7 @@ npm run preview    # serve the build at http://localhost:4173
 | `#/meetings` | Meetings & Notes (minutes of meeting) | `src/pages/meetings/` |
 | `#/stakeholders` | Stakeholders & Departments (master data) | `src/pages/stakeholders/` |
 
-Unknown routes fall back to the DX Hub overview.
+Unknown routes fall back to the DX Hub overview. Each page loads as its own chunk the first time it is opened.
 
 ## What you can click (prototype)
 

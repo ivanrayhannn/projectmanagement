@@ -1,16 +1,20 @@
-import DxHub from './dx-hub/DxHub.jsx'
-import OverallTimeline from './timeline/OverallTimeline.jsx'
-import FreshdeskTickets from './tickets/FreshdeskTickets.jsx'
-import Presales from './presales/Presales.jsx'
-import ChangeRequests from './change-requests/ChangeRequests.jsx'
-import PortfolioDashboard from './portfolio-dashboard/PortfolioDashboard.jsx'
-import TaskBoard from './task-board/TaskBoard.jsx'
-import Assignments from './assignments/Assignments.jsx'
-import WorkHistory from './work-history/WorkHistory.jsx'
-import MaintenanceAgreements from './maintenance/MaintenanceAgreements.jsx'
-import MonthlyReport from './monthly-report/MonthlyReport.jsx'
-import Meetings from './meetings/Meetings.jsx'
-import Stakeholders from './stakeholders/Stakeholders.jsx'
+import { lazy } from 'react'
+
+// Each page is its own chunk, loaded the first time it is opened.
+const DxHub = lazy(() => import('./dx-hub/DxHub.jsx'))
+const OverallTimeline = lazy(() => import('./timeline/OverallTimeline.jsx'))
+const FreshdeskTickets = lazy(() => import('./tickets/FreshdeskTickets.jsx'))
+const Presales = lazy(() => import('./presales/Presales.jsx'))
+const ChangeRequests = lazy(() => import('./change-requests/ChangeRequests.jsx'))
+const PortfolioDashboard = lazy(() => import('./portfolio-dashboard/PortfolioDashboard.jsx'))
+const FunctionList = lazy(() => import('./functions/FunctionList.jsx'))
+const TaskBoard = lazy(() => import('./task-board/TaskBoard.jsx'))
+const Assignments = lazy(() => import('./assignments/Assignments.jsx'))
+const WorkHistory = lazy(() => import('./work-history/WorkHistory.jsx'))
+const MaintenanceAgreements = lazy(() => import('./maintenance/MaintenanceAgreements.jsx'))
+const MonthlyReport = lazy(() => import('./monthly-report/MonthlyReport.jsx'))
+const Meetings = lazy(() => import('./meetings/Meetings.jsx'))
+const Stakeholders = lazy(() => import('./stakeholders/Stakeholders.jsx'))
 
 // Built pages. `route` is the hash route (#/…); each page renders inside the pm-shell.
 // Unknown routes fall back to the first page (DX Hub).
@@ -21,6 +25,7 @@ export const PAGES = [
   { id: 'presales', title: 'Presales', route: '/presales', component: Presales },
   { id: 'change-requests', title: 'Change Requests', route: '/change-requests', component: ChangeRequests },
   { id: 'portfolio-dashboard', title: 'Project Management', route: '/projects', component: PortfolioDashboard },
+  { id: 'functions', title: 'Function List', route: '/functions', component: FunctionList },
   { id: 'task-board', title: 'Ticket & Task Board', route: '/board', component: TaskBoard },
   { id: 'assignments', title: 'Assignment & My Tasks', route: '/assignments', component: Assignments },
   { id: 'work-history', title: 'Work History', route: '/work-history', component: WorkHistory },

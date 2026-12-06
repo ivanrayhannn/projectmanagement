@@ -13,6 +13,7 @@ import { REPORT_ENTRIES } from '../data/reportEntries.js'
 import { NOTIFICATIONS } from '../data/notifications.js'
 import { DEPARTMENTS, STAKEHOLDERS } from '../data/stakeholders.js'
 import { MEETINGS } from '../data/meetings.js'
+import { MODULES, FUNCTIONS } from '../data/functions.js'
 
 // Bump the version when the seed shape changes, so old saves do not hide new demo data.
 const STORAGE_KEY = 'dxhub-prototype-v2'
@@ -32,6 +33,8 @@ function seed() {
     departments: DEPARTMENTS,
     stakeholders: STAKEHOLDERS,
     meetings: MEETINGS,
+    modules: MODULES,
+    functions: FUNCTIONS,
   })
 }
 

@@ -1,0 +1,161 @@
+/* Function List: a tree table (module → function → sub-function). */
+
+.fl-card {
+  overflow: hidden;
+}
+
+.fl-project {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-faint);
+}
+
+.fl-project .select-field {
+  max-width: 320px;
+}
+
+.fl-table td {
+  vertical-align: middle;
+}
+
+/* Indent by depth; the toggle column keeps names aligned. */
+.fl-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 260px;
+  padding-left: calc(var(--depth, 0) * var(--space-6));
+}
+
+.fl-name__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fl-name__title {
+  color: var(--color-text-strong);
+}
+
+.fl-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-compact);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.fl-toggle iconify-icon {
+  font-size: 16px;
+  transition: transform var(--duration-fast) var(--ease-axis);
+}
+
+.fl-toggle[aria-expanded='true'] iconify-icon {
+  transform: rotate(90deg);
+}
+
+.fl-toggle:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text-strong);
+}
+
+.fl-toggle:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.fl-toggle--leaf {
+  cursor: default;
+}
+
+.fl-row--module td {
+  background: var(--color-surface-glass);
+}
+
+.fl-row--module .fl-name__title {
+  font-family: var(--font-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.fl-row--function.is-parent .fl-name__title {
+  font-weight: var(--weight-medium);
+}
+
+.fl-module-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.fl-mandays {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-pic {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.fl-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 120px;
+}
+
+.fl-progress__value {
+  min-width: 4ch;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.fl-row--total th,
+.fl-row--total td {
+  border-top: var(--border-hairline) solid var(--color-border-strong);
+  border-bottom: 0;
+  color: var(--color-text-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.fl-empty-module {
+  padding-left: calc(var(--space-4) + var(--space-6) + 24px);
+}
+
+.fl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+}
+
+.fl-empty > iconify-icon {
+  font-size: 28px;
+  color: var(--color-text-muted);
+}
+
+.fl-empty p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-toggle iconify-icon {
+    transition: none;
+  }
+}
