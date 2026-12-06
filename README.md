@@ -129,6 +129,7 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `activity_logs` | the append-only audit trail: what changed on a task, function, baseline or daily progress, by whom, before and after |
 | `notifications` | notices to a person, one row per channel: in-app (the bell, read or not) and email (an outbox the mail job delivers, with attempts and the last error) |
 | `kanban_columns` | a project's Kanban board: one column per task status, with its name (unique on the board), order, shown or hidden, and WIP limit (1 to 99, or none); a project without rows shows the default board |
+| `board_preferences` | each person's view of a project's board: the swimlanes it is split into (none, assignee, module, priority) and the lanes they folded |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
 or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
@@ -604,6 +605,18 @@ subtasks: { done, total }, blocker, estimateHours, storyPoint, dueDate, overdue 
 cards go by priority, then due date (none last), then code. A vendor sees only the cards assigned
 to them; people not on the project get `403` (admins and Management see every board); a `function`
 of another project is `422`.
+
+Without `lanes` the board opens as the person last left it: the swimlanes of their saved view, each
+lane with `collapsed` for the ones they folded (`none` stands for Unassigned and No module).
+
+### Board view: `/api/projects/{id}/board/preferences`
+
+Each person's own view of the board, saved for them alone and not logged.
+
+- `GET ...?viewedBy={userId}`: `{ swimlane, collapsed, saved }`; with nothing saved, `none` and `[]`.
+- `PUT` with `{ changedBy, swimlane, collapsed? }`: replaces the view. `collapsed` lists the lane
+  ids folded under that grouping (people, module ids, priorities or `none`), at most 100, and is
+  refused without swimlanes. People who may not see the board get `422` on `changedBy`.
 
 ### `PATCH /api/projects/{id}/board/cards/{taskId}`
 

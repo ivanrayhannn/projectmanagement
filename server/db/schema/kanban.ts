@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, integer, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core'
+import { boolean, check, index, integer, jsonb, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core'
 import { id, timestamps } from './columns'
-import { taskStatus } from './enums'
+import { boardSwimlane, taskStatus } from './enums'
 import { projects } from './projects'
+import { users } from './users'
 
 // Kanban Board (PRD Modul 6; §6 kanban_columns). Each column of a project's board shows one task
 // status (src/data/kanban.js): the board owner renames, reorders and hides columns and sets a WIP
@@ -34,5 +35,27 @@ export const kanbanColumns = pgTable(
     check('kanban_columns_label_present', sql`btrim(${t.label}) <> '' and ${t.label} = btrim(${t.label})`),
     check('kanban_columns_order_index', sql`${t.orderIndex} >= 0`),
     check('kanban_columns_wip_limit', sql`${t.wipLimit} is null or ${t.wipLimit} between 1 and ${sql.raw(String(WIP_MAX))}`),
+  ],
+)
+
+/**
+ * How each person likes a project's board: the swimlanes it is split into and the lanes they folded
+ * under that grouping (lane ids: a person, a module, a priority, or `none` for Unassigned and
+ * No module). One row per person and project; none means no swimlanes, nothing folded.
+ */
+export const boardPreferences = pgTable(
+  'board_preferences',
+  {
+    id: id(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    swimlane: boardSwimlane('swimlane').notNull().default('none'),
+    collapsedLanes: jsonb('collapsed_lanes').$type<string[]>().notNull().default([]),
+    ...timestamps,
+  },
+  t => [
+    uniqueIndex('board_preferences_person_uq').on(t.userId, t.projectId),
+    check('board_preferences_collapsed_array', sql`jsonb_typeof(${t.collapsedLanes}) = 'array'`),
+    check('board_preferences_nothing_folded_without_lanes', sql`${t.swimlane} <> 'none' or ${t.collapsedLanes} = '[]'::jsonb`),
   ],
 )

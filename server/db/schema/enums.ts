@@ -52,3 +52,6 @@ export const activityEntity = pgEnum('activity_entity', ['project', 'module', 'f
 
 // Where a notification goes (PRD notifications.channel).
 export const notificationChannel = pgEnum('notification_channel', ['in-app', 'email'])
+
+// How a person groups the Kanban board into swimlanes (PRD Modul 6: by assignee, module or priority).
+export const boardSwimlane = pgEnum('board_swimlane', ['none', 'assignee', 'module', 'priority'])

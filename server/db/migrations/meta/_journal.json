@@ -50,6 +50,13 @@
       "when": 1796579447408,
       "tag": "0006_kanban_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796589792073,
+      "tag": "0007_board_preferences",
+      "breakpoints": true
     }
   ]
 }

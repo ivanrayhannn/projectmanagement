@@ -6,6 +6,7 @@ import { functions, modules, projects, tasks, users } from '../../db/schema'
 import { NO_PERSON, seeRefusal, seesProject, standing } from '../access/policy'
 import { jakartaToday } from '../portfolio/scope'
 import { boardOf, type Board } from './columns'
+import { NO_LANE, preferenceOf } from './preferences'
 
 // The cards of a project's Kanban board (src/pages/task-board/TaskBoard.jsx), column by column and,
 // with swimlanes, lane by lane (PRD Modul 6: swimlane by assignee, module or priority). Filters narrow
@@ -13,6 +14,8 @@ import { boardOf, type Board } from './columns'
 // screen. A vendor sees only the cards assigned to them. Only lanes that hold a card are listed:
 // people by name with Unassigned last, priorities Urgent to Low, modules in project order with
 // "No module" last. In a column, cards go by priority, then due date (none last), then code.
+// Without `lanes` the board opens as the person last left it (their saved preference), with the
+// lanes they folded marked `collapsed`.
 
 export const SWIMLANES = ['none', 'assignee', 'module', 'priority'] as const
 const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low'] as const
@@ -21,7 +24,7 @@ const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low'] as const
 export const boardQuery = z
   .object({
     viewedBy: z.uuid({ message: 'Use the id of the person reading.' }),
-    lanes: z.enum(SWIMLANES, { message: `Use one of: ${SWIMLANES.join(', ')}.` }).default('none'),
+    lanes: z.enum(SWIMLANES, { message: `Use one of: ${SWIMLANES.join(', ')}.` }).optional(),
     assignee: z.uuid({ message: 'Use the id of a person.' }).optional(),
     function: z.uuid({ message: 'Use the id of a function.' }).optional(),
   })
@@ -47,7 +50,7 @@ export type Card = {
   dueDate: string | null
   overdue: boolean
 }
-type Lane = { id: string | null; label: string | null; detail: string | null; columns: { status: string; cards: Card[] }[] }
+type Lane = { id: string | null; label: string | null; detail: string | null; collapsed: boolean; columns: { status: string; cards: Card[] }[] }
 
 export type BoardResult =
   | { kind: 'not_found' }
@@ -115,8 +118,10 @@ export async function loadBoardCards(db: Db, projectId: string, query: BoardQuer
 
   const board = await boardOf(db, { id: project.id, code: project.code })
   const shownColumns = board.columns.filter(c => !c.hidden)
-  const by = query.lanes
-  let laneList: Omit<Lane, 'columns'>[]
+  const preference = await preferenceOf(db, projectId, query.viewedBy)
+  const by = query.lanes ?? preference.swimlane
+  const folded = new Set(by === preference.swimlane ? preference.collapsed : [])
+  let laneList: Omit<Lane, 'columns' | 'collapsed'>[]
   if (by === 'none') laneList = [{ id: null, label: null, detail: null }]
   else if (by === 'priority') laneList = PRIORITIES.filter(p => cards.some(c => c.priority === p)).map(p => ({ id: p, label: p, detail: null }))
   else if (by === 'assignee') {
@@ -131,6 +136,7 @@ export async function loadBoardCards(db: Db, projectId: string, query: BoardQuer
   const show = ({ lane: _l, moduleOrder: _m, ...card }: (typeof cards)[number]): Card => card
   const lanes = laneList.map(lane => ({
     ...lane,
+    collapsed: by !== 'none' && folded.has(lane.id ?? NO_LANE),
     columns: shownColumns.map(col => ({ status: col.status, cards: cards.filter(c => c.status === col.status && (by === 'none' || c.lane[by] === lane.id)).map(show) })),
   }))
 
