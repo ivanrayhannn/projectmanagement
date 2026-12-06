@@ -9,10 +9,11 @@ import { PRIORITY_TONE } from '../ui/TaskCard.jsx'
 import { MemberSelect, PRIORITIES, TargetSelect } from './TaskFields.jsx'
 import LogWorkFields from './LogWorkFields.jsx'
 import { RichText, RichTextEditor } from './RichText.jsx'
+import AcceptanceChecklist from './AcceptanceChecklist.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
 import { memberById, parseTargetKey } from '../../data/lookup.js'
-import { LINK_TYPES, TASK_STATUSES, issueType } from '../../data/tasks.js'
+import { LINK_TYPES, TASK_STATUSES, acceptanceOf, issueType } from '../../data/tasks.js'
 import { WORKLOG_STATUS } from '../../data/worklogs.js'
 import { formatShort } from '../../lib/dates.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
@@ -136,12 +137,8 @@ function TaskEditor({ task, onLogged }) {
             ) : task.description ? <RichText source={task.description} className="td__text" /> : <p className="hint">No description yet.</p>}
           </Section>
 
-          <Section title="Acceptance criteria" count={task.acceptance?.length}>
-            {task.acceptance?.length ? (
-              <ol className="td__criteria">
-                {task.acceptance.map(line => <li key={line}>{line}</li>)}
-              </ol>
-            ) : <p className="hint">No acceptance criteria yet. They say when the work counts as done.</p>}
+          <Section title="Acceptance criteria" count={acceptanceOf(task).length}>
+            <AcceptanceChecklist task={task} />
           </Section>
 
           <Section title="Sub-tasks" count={subtasks.length}>

@@ -16,6 +16,10 @@ export const ISSUE_TYPES = [
   { id: 'cr', label: 'Change Request', icon: 'file-diff' },
 ]
 
+// Acceptance criteria as checklist items; an older plain-text criterion reads as not met yet.
+export const acceptanceOf = task =>
+  (task.acceptance ?? []).map((item, i) => (typeof item === 'string' ? { id: `${task.id}-ac-${i}`, text: item, done: false } : item))
+
 export const issueType = task => ISSUE_TYPES.find(t => t.id === task.type) ?? ISSUE_TYPES[2]
 
 // Linked issue kinds, read from the task that holds the link.
@@ -26,20 +30,28 @@ export const LINK_TYPES = {
   duplicates: 'Duplicates',
 }
 
-// Optional issue fields: type, reporter, description, acceptance (strings), links ({ type, id }),
+// Optional issue fields: type, reporter, description (Markdown subset), acceptance ({ id, text, done }),
+// links ({ type, id }),
 // attachments ({ name, kind }), comments ({ id, by, at, text }), history ({ at, by, text }), sprint.
 export const TASKS = [
   {
     id: 'TSK-212', title: 'Fix payroll slip job for contract staff', status: 'open', assignee: 'bayu', target: { type: 'ma', id: 'MA-2026-04' }, ticketId: 'FD-48231', estimate: 6, due: '2026-11-27', priority: 'Urgent',
     type: 'bug',
     description: 'The monthly slip job skips staff on a contract that started mid-month, so they get no payslip by email.',
-    acceptance: ['Contract staff who joined mid-month receive their slip in the same run', 'The job log lists every skipped employee with a reason'],
+    acceptance: [
+      { id: 'ac-212-1', text: 'Contract staff who joined mid-month receive their slip in the same run', done: false },
+      { id: 'ac-212-2', text: 'The job log lists every skipped employee with a reason', done: false },
+    ],
   },
   {
     id: 'TSK-211', title: 'SIT script: WhatsApp case intake (draft CR)', status: 'open', assignee: 'ardy', target: { type: 'project', id: 'crm' }, estimate: 8, due: '2026-12-02', priority: 'Medium',
     type: 'task', reporter: 'jundi',
     description: 'Write the SIT script for cases that arrive through **WhatsApp**, following the draft change request. Cover:\n\n- intake of a new case from a known customer number\n- auto-assignment to an agent by queue\n- the reply back to the customer in the same chat',
-    acceptance: ['Each step names the expected result and the test data', 'Negative cases cover an unknown phone number and a closed case', 'The script is reviewed by the BA before SIT cycle 2'],
+    acceptance: [
+      { id: 'ac-211-1', text: 'Each step names the expected result and the test data', done: true },
+      { id: 'ac-211-2', text: 'Negative cases cover an unknown phone number and a closed case', done: false },
+      { id: 'ac-211-3', text: 'The script is reviewed by the BA before SIT cycle 2', done: false },
+    ],
     links: [{ type: 'blockedBy', id: 'TSK-206' }],
     attachments: [{ name: 'CR-WhatsApp-intake-draft.pdf', kind: 'PDF' }],
   },

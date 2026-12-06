@@ -83,21 +83,6 @@
   max-width: 68ch;
 }
 
-.td__criteria {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: 1.4em;
-  font-size: var(--text-body-md);
-  line-height: 1.5;
-}
-
-.td__criteria li::marker {
-  color: var(--color-text-faint);
-  font-family: var(--font-data);
-}
-
 .td__issue {
   padding: 0;
   border: 0;
@@ -352,5 +337,131 @@
   .rte__tool {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* Acceptance criteria checklist. */
+.ac {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ac__progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 360px;
+  font-size: var(--text-body-sm);
+}
+
+.ac__warn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--text-body-sm);
+}
+
+.ac__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.ac__item {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.ac__check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-positive);
+  cursor: pointer;
+}
+
+.ac__check:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ac__text {
+  font-size: var(--text-body-md);
+  line-height: 1.5;
+}
+
+/* Met: quieter, still fully readable (no strike-through). */
+.is-met .ac__text {
+  color: var(--color-text-faint);
+}
+
+.ac__remove {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.ac__remove:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-danger);
+}
+
+.ac__remove:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.ac__add {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.ac__add .input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  .ac__item {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .ac__check {
+    margin-top: 0;
+  }
+
+  .ac__remove {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
   }
 }

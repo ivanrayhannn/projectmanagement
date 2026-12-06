@@ -87,6 +87,17 @@ export function updateTask(id, patch, message = 'Task updated') {
   toast(resolved ? `${message} · ticket ${next.ticketId} marked resolved` : message)
 }
 
+/**
+ * Replace the acceptance criteria checklist of an issue ([{ id, text, done }]). Ticking is silent
+ * (the checklist shows it); adding and removing pass a `message` for the toast.
+ */
+export function setAcceptance(taskId, acceptance, message) {
+  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, { acceptance }) }))
+  if (message) toast(message)
+}
+
+export const newAcceptanceId = () => uid('ac')
+
 // ---------- Tickets ----------
 export function updateTicket(id, patch, message = 'Ticket updated') {
   updateDb(db => ({ ...db, tickets: patchById(db.tickets, id, patch) }))
