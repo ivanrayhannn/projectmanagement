@@ -185,6 +185,21 @@ The four KPI cards for the projects the filters cover. It takes the same `catego
 unless every project in view recorded its count in both weeks; reading the same snapshot twice
 is not a change. Snapshot task counts are `null` when they were not recorded, never `0`.
 
+### `GET /api/portfolio/projects/{id}/s-curve`
+
+Weekly cumulative plan vs actual of one project, oldest week first. Each point covers seven days
+(`from` to `to`), the last one ending on `asOf`, and takes the latest snapshot inside it.
+
+| Parameter | Values | Default |
+|---|---|---|
+| `weeks` | 1 to 52 | `10` |
+| `asOf` | date, e.g. `2026-11-26` | today in Asia/Jakarta |
+
+A point is `{ week, from, to, plan, actual, snapshotDate }`, with `week` as an ISO week such as
+`2026-W48`. A week without a snapshot has `plan`, `actual` and `snapshotDate` as `null`; the
+last known value is not repeated. Weeks after `asOf` are not returned: their plan comes from the
+baseline schedule (Master Schedule module). `404` when the project does not exist.
+
 ### Tests
 
 ```bash

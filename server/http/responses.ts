@@ -18,6 +18,9 @@ export function invalidQuery(error: z.ZodError) {
   )
 }
 
+/** 404 for a record that does not exist (or that the caller may not see). */
+export const notFound = (message: string) => NextResponse.json({ error: { code: 'not_found', message } }, { status: 404 })
+
 /** 500 that says what could not be done; the cause goes to the server log only. */
 export function internalError(route: string, message: string, cause: unknown) {
   console.error(`${route} failed`, cause)
