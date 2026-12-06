@@ -3,13 +3,14 @@ import { z } from 'zod'
 import type { Db } from '../../db/client'
 import { comments, projectMembers, tasks, users } from '../../db/schema'
 import { logActivity } from '../activity/log'
+import { notifyMention } from '../notifications/notify'
 import { taskForEdit } from './access'
 
 // Discussion on an issue with @mentions (src/components/records/Comments.jsx). The body is the
 // description's Markdown subset, up to 2000 characters. `mentions` are the people the author picked
 // after "@": each must be an active person who can see the issue (a vendor sees only the issues
-// assigned to them). Everyone mentioned except the author is to be notified (PRD: notification on
-// mention); the answer lists them for the notification job.
+// assigned to them). Everyone mentioned except the author is notified in-app and by email, in the
+// same transaction (PRD: notification on mention); the answer lists them.
 
 export const COMMENT_MAX = 2000
 export const MENTIONS_MAX = 50
@@ -92,12 +93,8 @@ export async function addComment(db: Db, taskId: string, body: CommentBody): Pro
     await logActivity(tx, [
       { projectId: task.projectId, entityType: 'task', entityId: task.id, action: 'comment', summary: 'Commented', actorId: body.authorId, after: { commentId: saved.id, mentions: mentionIds } },
     ])
-    return {
-      kind: 'ok',
-      data: {
-        comment: { id: saved.id, body: saved.body, author, mentions, createdAt: saved.createdAt.toISOString() },
-        notify: mentions.filter(p => p.id !== body.authorId),
-      },
-    }
+    const notify = mentions.filter(p => p.id !== body.authorId)
+    await notifyMention(tx, { commentId: saved.id, task, author, people: notify, body: saved.body })
+    return { kind: 'ok', data: { comment: { id: saved.id, body: saved.body, author, mentions, createdAt: saved.createdAt.toISOString() }, notify } }
   })
 }

@@ -127,6 +127,7 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `comments` | discussion on an issue, with the people @mentioned |
 | `attachments` | files of a project, on one of its issues or on the project itself: name, storage URL, size, type, uploader |
 | `activity_logs` | the append-only audit trail: what changed on a task, function, baseline or daily progress, by whom, before and after |
+| `notifications` | notices to a person, one row per channel: in-app (the bell, read or not) and email (an outbox the mail job delivers, with attempts and the last error) |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
 or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
@@ -494,6 +495,32 @@ its own call, so two people ticking different criteria never undo each other.
   active person who can see the issue (a vendor sees only the issues assigned to them), else `422`
   on `mentions.N`. The answer is `{ comment, notify }`, where `notify` lists everyone mentioned
   except the author, for the notification job. Logged as "Commented".
+
+### Notifications: `/api/users/{userId}/notifications`
+
+A mention in a comment notifies each person mentioned except the author, in the same transaction
+as the comment: one in-app notice for the topbar bell and one email in the outbox. Title "Rangga
+Aditama mentioned you on TSK-212", the comment as the body, and the link `#/board?task=TSK-212`.
+The same comment never notifies a person twice on a channel. Until sign-in exists, the person is
+named in the path.
+
+- `GET ...?unread=true&limit=50`: `{ unread, items }`, newest first, each `{ id, type, title,
+  body, linkUrl, isRead, createdAt }` (in-app only; `limit` up to 100).
+- `PATCH .../{notificationId}` with `{ read }`: marks one read or unread again (`404` when it is
+  another person's).
+- `POST .../read-all`: marks all read, `{ updated }`.
+
+Emails go out with the scheduled job, run every few minutes:
+
+```bash
+npm run jobs:emails   # needs DATABASE_URL; MAIL_TRANSPORT picks the transport, APP_URL makes links absolute
+```
+
+Several runs can work at once (rows another run holds are skipped). A failed send is tried again on
+the next run, up to 5 attempts, with the last error kept; a person no longer active is not mailed.
+Without `MAIL_TRANSPORT` the job sends nothing and the emails stay queued, so none is marked sent
+by mistake. `MAIL_TRANSPORT=log` writes one line per mail to the log for development. A real
+transport (SMTP or an email API) plugs in as a `Mailer` in `server/domain/notifications/mail.ts`.
 
 ### Tests
 

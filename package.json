@@ -17,7 +17,8 @@
     "api:dev": "next dev server --port 3001",
     "api:build": "next build server",
     "api:start": "next start server --port 3001",
-    "test:server": "vitest run"
+    "test:server": "vitest run",
+    "jobs:emails": "tsx server/jobs/sendEmails.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
