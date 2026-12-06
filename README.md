@@ -141,7 +141,7 @@ npm run db:check                   # migrations and schema agree
 npm run typecheck:server
 ```
 
-The seed is demo data only: the projects, people and S-curves the prototype shows, with
+The seed is demo data only: the projects, people, S-curves and Function Lists the prototype shows, with
 `example.com` addresses. Its weekly snapshots use the same plan and actual curves the dashboard
 draws, so the API can be checked against the prototype screen by screen.
 
@@ -221,6 +221,21 @@ A point is `{ week, from, to, plan, actual, snapshotDate }`, with `week` as an I
 `2026-W48`. A week without a snapshot has `plan`, `actual` and `snapshotDate` as `null`; the
 last known value is not repeated. Weeks after `asOf` are not returned: their plan comes from the
 baseline schedule (Master Schedule module). `404` when the project does not exist.
+
+### `GET /api/projects/{id}/functions`
+
+The Function List of one project: modules by order, their functions by code (`CRM-LD-2` before
+`CRM-LD-10`) and each function's sub-functions. No parameters; `404` when the project does not exist.
+
+- `project`: `{ id, code, name, mandays, progress, count }`.
+- A module: `{ id, name, description, order, mandays, progress, count, children }`, where
+  `count` includes sub-functions.
+- A function: `{ id, code, name, description, type, complexity, mandays, pic: { id, name },
+  status, progress, doc, children }`, with `doc` as `{ kind, name, version, url }` or `null`.
+
+A parent's `mandays` is the sum of its children and its `progress` their man-day weighted average
+(PRD rule 1), worked out from the leaves on every request, the same way the screen does it. The
+project's progress weighs only the modules that have functions.
 
 ### Tests
 

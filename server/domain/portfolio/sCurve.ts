@@ -11,7 +11,7 @@ export const sCurveQuery = z.object({
 })
 export type SCurveQuery = z.infer<typeof sCurveQuery>
 
-export const projectId = z.uuid({ message: 'Use the project id.' })
+export { projectId } from '../ids'
 
 export type SCurvePoint = {
   /** ISO week of the window's last day, e.g. 2026-W48. */

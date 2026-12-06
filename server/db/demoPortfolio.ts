@@ -3,10 +3,12 @@
 // example.com addresses. Used by npm run db:seed and by the API tests.
 import { sql } from 'drizzle-orm'
 import { PERIODS, PROJECTS, TODAY_INDEX } from '../../src/data/portfolio.js'
+import { FUNCTIONS, MODULES } from '../../src/data/functions.js'
 import { TEAM } from '../../src/data/team.js'
+import { buildFunctionTree } from '../../src/lib/functionTree.js'
 import { actualSeries, planSeries } from '../../src/pages/portfolio-dashboard/SCurve.jsx'
 import type { Db } from './client'
-import { projectMembers, projectProgressSnapshots, projectRecoveryActions, projects, users } from './schema'
+import { functions, modules, projectMembers, projectProgressSnapshots, projectRecoveryActions, projects, users } from './schema'
 
 // The prototype's "today" (store/db.js) and its weekly S-curve periods ending this week.
 const TODAY = '2026-11-26'
@@ -49,6 +51,61 @@ function snapshotsFor(project: DemoProject) {
  * unless reset is set, which empties the portfolio tables first (and, by cascade, the modules,
  * functions and tasks that hang off them).
  */
+type DemoFunction = (typeof FUNCTIONS)[number]
+type FunctionNode = { id: string; mandays: number; progress: number; children: FunctionNode[] }
+
+// The Function List of one project. Parents (modules, functions with sub-functions) store their
+// rolled-up progress, as the domain layer keeps it; their own man-day estimate stays 0.
+async function seedFunctionList(tx: Tx, projectKey: string, projectId: string, userId: (name: string) => string) {
+  const tree = buildFunctionTree(MODULES, FUNCTIONS, projectKey) as { modules: (FunctionNode & { id: string })[] }
+  const rolled = new Map<string, number>()
+  const walk = (node: FunctionNode) => {
+    if (node.children.length) rolled.set(node.id, node.progress)
+    node.children.forEach(walk)
+  }
+  tree.modules.forEach(walk)
+  const memberName = (id: string) => TEAM.find(m => m.id === id)!.name
+
+  const moduleIds = new Map<string, string>()
+  for (const m of MODULES.filter(m => m.projectId === projectKey)) {
+    const [row] = await tx
+      .insert(modules)
+      .values({ projectId, name: m.name, description: m.description, orderIndex: m.order, progressPercent: rolled.get(m.id) ?? 0 })
+      .returning({ id: modules.id })
+    moduleIds.set(m.id, row.id)
+  }
+  const functionIds = new Map<string, string>()
+  const own = FUNCTIONS.filter(f => f.projectId === projectKey) as DemoFunction[]
+  // Parents first, so sub-functions can point at them.
+  for (const f of [...own.filter(f => !f.parentId), ...own.filter(f => f.parentId)]) {
+    const doc = f.doc as { kind: 'FSD' | 'UISS' | 'TSD'; name: string; version: string } | null
+    const [row] = await tx
+      .insert(functions)
+      .values({
+        projectId,
+        moduleId: moduleIds.get(f.moduleId)!,
+        parentFunctionId: f.parentId ? functionIds.get(f.parentId)! : null,
+        functionCode: f.code,
+        name: f.name,
+        description: f.description || null,
+        type: f.type as 'Screen' | 'Report' | 'Batch' | 'Interface',
+        complexity: f.complexity as 'Low' | 'Medium' | 'High',
+        estimateMandays: f.mandays,
+        picId: userId(memberName(f.pic)),
+        status: f.status as 'not-started' | 'in-progress' | 'in-review' | 'done',
+        progressPercent: rolled.get(f.id) ?? f.progress,
+        docKind: doc?.kind ?? null,
+        docName: doc?.name ?? null,
+        docVersion: doc?.version ?? null,
+      })
+      .returning({ id: functions.id })
+    functionIds.set(f.id, row.id)
+  }
+  return { modules: moduleIds.size, functions: functionIds.size }
+}
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
 export async function seedDemoPortfolio(db: Db, { reset = false } = {}) {
   return db.transaction(async tx => {
     const [{ count }] = await tx.select({ count: sql<number>`count(*)::int` }).from(projects)
@@ -61,6 +118,8 @@ export async function seedDemoPortfolio(db: Db, { reset = false } = {}) {
       .returning({ id: users.id, name: users.name })
     const userId = (name: string) => people.find(u => u.name === name)!.id
 
+    let moduleCount = 0
+    let functionCount = 0
     for (const p of PROJECTS as DemoProject[]) {
       const [row] = await tx
         .insert(projects)
@@ -82,8 +141,11 @@ export async function seedDemoPortfolio(db: Db, { reset = false } = {}) {
       if (p.recovery?.length) {
         await tx.insert(projectRecoveryActions).values(p.recovery.map((action, i) => ({ projectId: row.id, orderIndex: i + 1, action })))
       }
+      const list = await seedFunctionList(tx, p.id, row.id, userId)
+      moduleCount += list.modules
+      functionCount += list.functions
     }
-    return { people: people.length, projects: PROJECTS.length, snapshots: (TODAY_INDEX + 1) * PROJECTS.length }
+    return { people: people.length, projects: PROJECTS.length, snapshots: (TODAY_INDEX + 1) * PROJECTS.length, modules: moduleCount, functions: functionCount }
   })
 }
 
