@@ -109,32 +109,6 @@
   border-radius: var(--radius-compact);
 }
 
-.td__files {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.td__files li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
-  font-size: var(--text-body-sm);
-}
-
-.td__file-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .td__feed {
   display: flex;
   flex-direction: column;
@@ -636,5 +610,187 @@
 @media (pointer: coarse) {
   .cm__shortcut {
     display: none;
+  }
+}
+
+/* Attachments. */
+.att {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.att__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.att__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+}
+
+.att__list li > iconify-icon {
+  flex: none;
+  color: var(--color-text-faint);
+}
+
+.att__list li.is-failed,
+.att__list li.is-refused {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+  background: var(--color-danger-surface);
+}
+
+.att__list li.is-failed > iconify-icon,
+.att__list li.is-refused > iconify-icon {
+  color: var(--color-danger);
+}
+
+.att__main {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-body-sm);
+}
+
+.att__name {
+  color: var(--color-text-strong);
+  font-size: var(--text-body-md);
+  overflow-wrap: anywhere;
+}
+
+a.att__name {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.att__reason {
+  color: var(--color-text);
+}
+
+.att__bar {
+  position: relative;
+  height: 4px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.att__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  animation: att-progress 1.1s var(--ease-axis) infinite;
+}
+
+@keyframes att-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att__bar > span {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.att__icon-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.att__icon-btn:hover {
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+}
+
+.att__icon-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.att__confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.att__drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) dashed var(--color-border-strong);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: var(--text-body-md);
+  cursor: pointer;
+}
+
+.att__drop > iconify-icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.att__drop > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.att__drop:hover,
+.att__drop.is-over {
+  border-color: var(--color-accent);
+  background: var(--color-info-surface);
+}
+
+.att__drop:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.att__choose {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.att__rules {
+  font-size: var(--text-body-sm);
+}
+
+@media (pointer: coarse) {
+  .att__icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .att__drop {
+    min-height: 56px;
   }
 }

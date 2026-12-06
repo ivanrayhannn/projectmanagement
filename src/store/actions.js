@@ -108,6 +108,30 @@ export function addComment(taskId, text) {
   return comment
 }
 
+/** File metadata attached to an issue ({ name, kind, size }); the uploader and date are stamped here. */
+export function addAttachment(taskId, file) {
+  const attachment = { id: uid('att'), by: CURRENT_MEMBER_ID, at: TODAY, ...file }
+  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => ({ attachments: [...(t.attachments ?? []), attachment] })) }))
+  toast(`${file.name} attached`)
+  return attachment
+}
+
+/** Remove an attachment, found by id (or by name for the sample files that have none). */
+export function removeAttachment(taskId, key) {
+  let name = key
+  updateDb(db => ({
+    ...db,
+    tasks: patchById(db.tasks, taskId, t => ({
+      attachments: (t.attachments ?? []).filter(a => {
+        const match = (a.id ?? a.name) === key
+        if (match) name = a.name
+        return !match
+      }),
+    })),
+  }))
+  toast(`${name} removed`)
+}
+
 // ---------- Tickets ----------
 export function updateTicket(id, patch, message = 'Ticket updated') {
   updateDb(db => ({ ...db, tickets: patchById(db.tickets, id, patch) }))

@@ -11,6 +11,7 @@ import LogWorkFields from './LogWorkFields.jsx'
 import { RichText, RichTextEditor } from './RichText.jsx'
 import AcceptanceChecklist from './AcceptanceChecklist.jsx'
 import Comments from './Comments.jsx'
+import Attachments from './Attachments.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
 import { memberById, parseTargetKey } from '../../data/lookup.js'
@@ -161,17 +162,7 @@ function TaskEditor({ task, onLogged }) {
           </Section>
 
           <Section title="Attachments" count={task.attachments?.length}>
-            {task.attachments?.length ? (
-              <ul className="td__files">
-                {task.attachments.map(file => (
-                  <li key={file.name}>
-                    <Icon name="paperclip" />
-                    <span className="td__file-name">{file.name}</span>
-                    <span className="mono-faint">{file.kind}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="hint">No attachments.</p>}
+            <Attachments task={task} />
           </Section>
 
           <Section title="Activity">
