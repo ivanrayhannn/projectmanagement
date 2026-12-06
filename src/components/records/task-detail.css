@@ -600,3 +600,41 @@
     min-height: 44px;
   }
 }
+
+.cm__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 45%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-surface);
+  font-size: var(--text-body-sm);
+}
+
+.cm__error > iconify-icon {
+  flex: none;
+  color: var(--color-danger);
+}
+
+.cm__error p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.cm__error strong {
+  color: var(--color-text-strong);
+}
+
+.cm__actions .btn[aria-busy='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* No keyboard shortcut to speak of on touch screens. */
+@media (pointer: coarse) {
+  .cm__shortcut {
+    display: none;
+  }
+}
