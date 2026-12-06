@@ -57,10 +57,10 @@ export const SCHEDULE_ITEMS = [
   item('g-crm-16', 'SIT', 'SIT cycle 2 (regression)', '2026-12-07', '2026-12-24', after('g-crm-15')),
   milestone('g-crm-17', 'SIT', 'SIT sign-off', '2026-12-24', after('g-crm-16')),
 
-  item('g-crm-18', 'UAT', 'UAT with Sales & Service', '2027-01-04', '2027-01-20', after('g-crm-17')),
+  item('g-crm-18', 'UAT', 'UAT with Sales & Service', '2027-01-04', '2027-01-20', after('g-crm-23')),
   milestone('g-crm-19', 'UAT', 'UAT sign-off', '2027-01-20', after('g-crm-18')),
 
-  item('g-crm-20', 'Go-Live', 'Cut-over & data migration', '2027-01-21', '2027-01-28', after('g-crm-19')),
+  item('g-crm-20', 'Go-Live', 'Cut-over & data migration', '2027-01-21', '2027-01-29', after('g-crm-19')),
   milestone('g-crm-21', 'Go-Live', 'Go-live', '2027-01-29', after('g-crm-20')),
 
   item('g-crm-22', 'Hypercare', 'Hypercare support', '2027-02-01', '2027-02-26', after('g-crm-21')),

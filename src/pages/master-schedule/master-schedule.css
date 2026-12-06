@@ -861,3 +861,52 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4) 0;
 }
+
+/* Critical path: a bright ring on bars and milestones, bright links, and a "Critical" label. */
+
+.ms-bar.is-critical {
+  overflow: visible;
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--color-text-strong);
+}
+
+.ms-bar.is-critical .ms-bar__fill {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.ms-milestone.is-critical {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--color-text-strong);
+}
+
+.ms-links__line--critical {
+  stroke: var(--color-text-strong);
+  stroke-width: 1.75;
+  opacity: 1;
+}
+
+.ms-links__head--critical {
+  fill: var(--color-text-strong);
+}
+
+.ms-crit {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border: var(--border-hairline) solid var(--color-text-strong);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-strong);
+}
+
+.ms-legend__critical {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-text-strong);
+}
+
+.ms-cp-summary {
+  margin-left: var(--space-2);
+}

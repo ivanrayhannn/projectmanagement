@@ -102,3 +102,19 @@ export function workDaysDiff(fromIso, toIso) {
   if (toIso < fromIso) return -workDays(addDays(toIso, 1), fromIso)
   return 0
 }
+
+/** The work day `count` work days before `iso` (count 0: `iso` itself, or the work day before a weekend). */
+export function subWorkDays(iso, count) {
+  let day = iso
+  while (!isWorkDay(day)) day = addDays(day, -1)
+  for (let left = count; left > 0;) {
+    day = addDays(day, -1)
+    if (isWorkDay(day)) left -= 1
+  }
+  return day
+}
+
+/** Move `iso` by `count` work days, forwards or backwards. */
+export function shiftWorkDays(iso, count) {
+  return count >= 0 ? addWorkDays(iso, count) : subWorkDays(iso, -count)
+}

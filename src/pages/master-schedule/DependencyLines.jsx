@@ -34,7 +34,7 @@ function linkPath(type, a, b, y1, y2) {
  * item row carries data-item), so the lines follow row heights, the frozen columns and the bars toggle.
  * `layoutKey` changes whenever rows or columns change size.
  */
-export default function DependencyLines({ scroller, links, range, dayPx, raised, layoutKey }) {
+export default function DependencyLines({ scroller, links, range, dayPx, raised, showCritical, layoutKey }) {
   const [geo, setGeo] = useState(null)
 
   useLayoutEffect(() => {
@@ -70,6 +70,9 @@ export default function DependencyLines({ scroller, links, range, dayPx, raised,
         <marker id="ms-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M0 0L6 3L0 6z" className="ms-links__head" />
         </marker>
+        <marker id="ms-arrow-critical" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0L6 3L0 6z" className="ms-links__head ms-links__head--critical" />
+        </marker>
         <marker id="ms-arrow-conflict" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M0 0L6 3L0 6z" className="ms-links__head ms-links__head--conflict" />
         </marker>
@@ -81,8 +84,8 @@ export default function DependencyLines({ scroller, links, range, dayPx, raised,
           <path
             key={link.from.id + '>' + link.to.id}
             d={d}
-            className={'ms-links__line' + (link.conflict ? ' ms-links__line--conflict' : '')}
-            markerEnd={link.conflict ? 'url(#ms-arrow-conflict)' : 'url(#ms-arrow)'}
+            className={'ms-links__line' + (link.conflict ? ' ms-links__line--conflict' : showCritical && link.critical ? ' ms-links__line--critical' : '')}
+            markerEnd={link.conflict ? 'url(#ms-arrow-conflict)' : showCritical && link.critical ? 'url(#ms-arrow-critical)' : 'url(#ms-arrow)'}
           />
         )
       })}

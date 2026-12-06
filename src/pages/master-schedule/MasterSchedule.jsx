@@ -87,6 +87,12 @@ function Progress({ value }) {
 const varianceText = days => (days > 0 ? `+${days}d` : days < 0 ? `\u2212${-days}d` : '0d')
 const varianceTone = days => (days > 0 ? 'late' : days < 0 ? 'early' : 'even')
 
+// Float in work days: "0d", "+4d" of slack, "−2d" when the item is already past its latest finish.
+function floatText(days, spoken = false) {
+  if (spoken) return days === 0 ? 'none' : `${days < 0 ? 'minus ' : ''}${Math.abs(days)} work ${Math.abs(days) === 1 ? 'day' : 'days'}`
+  return days > 0 ? `+${days}d` : days < 0 ? `\u2212${-days}d` : '0d'
+}
+
 function Variance({ days, forecast }) {
   const text = varianceText(days)
   const tone = varianceTone(days)
@@ -129,7 +135,8 @@ function span(range, start, end) {
 }
 
 // Actual (or forecast) bar on top, the baseline as a thin grey bar under it.
-function Bars({ row, range, showBaseline }) {
+function Bars({ row, range, showBaseline, showCritical }) {
+  const critical = showCritical && row.critical ? ' is-critical' : ''
   const state = STATE[row.state]
   const baselineText = `baseline ${formatDate(row.baselineStart)}${row.isMilestone ? '' : ` to ${formatDate(row.baselineEnd)}`}`
   const currentText = `${row.current.forecast ? 'forecast' : 'actual'} ${formatDate(row.current.start)}${row.isMilestone ? '' : ` to ${formatDate(row.current.end)}`}`
@@ -140,7 +147,7 @@ function Bars({ row, range, showBaseline }) {
         {showBaseline && row.current.end !== row.baselineEnd ? (
           <span className="ms-milestone ms-milestone--baseline" style={{ left: range.x(row.baselineEnd) + DAY_PX / 2 }} aria-hidden="true"></span>
         ) : null}
-        <span className={'ms-milestone ms-milestone--' + row.state} style={{ left: range.x(row.current.end) + DAY_PX / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
+        <span className={'ms-milestone ms-milestone--' + row.state + critical} style={{ left: range.x(row.current.end) + DAY_PX / 2, '--bar': state.color }} title={title} aria-hidden="true"></span>
         <SlipLabel range={range} end={row.current.end} baselineEnd={row.baselineEnd} days={row.variance} gap={8} />
       </>
     )
@@ -148,7 +155,7 @@ function Bars({ row, range, showBaseline }) {
   return (
     <>
       <span
-        className={'ms-bar ms-bar--' + row.state}
+        className={'ms-bar ms-bar--' + row.state + critical}
         style={{ ...span(range, row.current.start, row.current.end), '--bar': state.color }}
         title={title}
         aria-hidden="true"
@@ -175,7 +182,7 @@ function Track({ range, children }) {
   )
 }
 
-function ItemRow({ row, range, showBaseline, names }) {
+function ItemRow({ row, range, showBaseline, showCritical, names }) {
   const state = STATE[row.state]
   const after = row.dependsOn ? names.get(row.dependsOn) : null
   const type = DEPENDENCY_TYPES[row.dependencyType ?? 'FS']
@@ -189,7 +196,12 @@ function ItemRow({ row, range, showBaseline, names }) {
           </span>
           <span className="ms-name__meta">
             <span className="mono-faint">{row.fn ? row.fn.code : row.isMilestone ? 'Milestone' : row.phase}</span>
-            {row.state === 'late' ? <Tag tone="danger">{row.isMilestone ? 'Missed' : 'Late'}</Tag> : null}
+            {showCritical && row.critical ? (
+              <span className="ms-crit" title={`On the critical path · float ${floatText(row.float)}`}>
+                Critical<span className="sr-only">, float {floatText(row.float, true)}</span>
+              </span>
+            ) : null}
+            {row.state === 'late' ? <Tag tone="danger">{row.isMilestone && row.baselineEnd < TODAY ? 'Missed' : 'Late'}</Tag> : null}
             {row.conflict ? (
               <Tag tone="warning" title={`${row.conflict.from.name} ends after this ${row.isMilestone ? 'milestone' : 'item'} is due (${type})`}>Conflict</Tag>
             ) : null}
@@ -213,12 +225,12 @@ function ItemRow({ row, range, showBaseline, names }) {
         ) : <Progress value={row.progress} />}
         {row.state !== 'late' && !row.isMilestone ? <span className="sr-only">, {state.label}</span> : null}
       </td>
-      <Track range={range}><Bars row={row} range={range} showBaseline={showBaseline} /></Track>
+      <Track range={range}><Bars row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} /></Track>
     </tr>
   )
 }
 
-function PhaseRows({ phase, range, showBaseline, names }) {
+function PhaseRows({ phase, range, showBaseline, showCritical, names }) {
   const id = 'ms-phase-' + phase.name.toLowerCase().replace(/[^a-z]+/g, '-')
   const forecast = phase.children.some(r => r.current.forecast && r.current.end === phase.current.end)
   return (
@@ -246,7 +258,7 @@ function PhaseRows({ phase, range, showBaseline, names }) {
           <SlipLabel range={range} end={phase.current.end} baselineEnd={phase.end} days={phase.variance} />
         </Track>
       </tr>
-      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} names={names} />)}
+      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} />)}
     </tbody>
   )
 }
@@ -270,7 +282,7 @@ function TimelineHead({ range }) {
   )
 }
 
-function Legend({ showBaseline, showLinks, version }) {
+function Legend({ showBaseline, showLinks, showCritical, version }) {
   return (
     <ul className="ms-legend" aria-label="Legend">
       {Object.entries(STATE).map(([key, s]) => (
@@ -278,6 +290,7 @@ function Legend({ showBaseline, showLinks, version }) {
       ))}
       {showBaseline ? <li><span className="ms-legend__baseline"></span>Baseline{version ? ` v${version}` : ''}</li> : null}
       <li><span className="ms-legend__milestone"></span>Milestone</li>
+      {showCritical ? <li><span className="ms-legend__bar ms-legend__critical"></span>Critical path</li> : null}
       {showLinks ? (
         <>
           <li><span className="ms-legend__link"></span>Dependency (FS, SS, FF)</li>
@@ -352,6 +365,9 @@ export default function MasterSchedule() {
   // Frozen left columns: all of them, or just the name for a wider timeline.
   const [columns, setColumns] = useState('all')
   const [showLinks, setShowLinks] = useState(true)
+  const [showCritical, setShowCritical] = useState(true)
+  const critical = schedule.rows.filter(r => r.critical)
+  const worstFloat = critical.reduce((min, r) => Math.min(min, r.float), 0)
   const names = new Map(schedule.rows.map(r => [r.id, r.name]))
   // True once the timeline scrolls sideways: the frozen edge then casts a shadow.
   const [scrolled, setScrolled] = useState(false)
@@ -462,8 +478,19 @@ export default function MasterSchedule() {
                   <Icon name={showLinks ? 'check' : 'workflow'} />
                   Dependencies
                 </button>
+                <button type="button" className="btn btn--secondary btn--sm ms-toggle" aria-pressed={showCritical} onClick={() => setShowCritical(on => !on)}>
+                  <Icon name={showCritical ? 'check' : 'route'} />
+                  Critical path
+                </button>
+                {showCritical ? (
+                  <span className="hint ms-cp-summary">
+                    {critical.length
+                      ? `${critical.length} critical ${critical.length === 1 ? 'item' : 'items'}${worstFloat < 0 ? `; the worst is ${-worstFloat} work ${worstFloat === -1 ? 'day' : 'days'} past its latest finish` : ''}`
+                      : 'No unfinished item is critical.'}
+                  </span>
+                ) : null}
               </div>
-              <Legend showBaseline={showBaseline} showLinks={showLinks} version={baseline?.version} />
+              <Legend showBaseline={showBaseline} showLinks={showLinks} showCritical={showCritical} version={baseline?.version} />
               <div
                 className="table-scroll ms-scroll"
                 ref={scroller}
@@ -485,7 +512,7 @@ export default function MasterSchedule() {
                       <TimelineHead range={range} />
                     </tr>
                   </thead>
-                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} names={names} />)}
+                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} />)}
                 </table>
                 {showLinks ? (
                   <DependencyLines
@@ -494,6 +521,7 @@ export default function MasterSchedule() {
                     range={range}
                     dayPx={DAY_PX}
                     raised={showBaseline}
+                    showCritical={showCritical}
                     layoutKey={`${project.id}|${bars}|${columns}|${schedule.rows.length}`}
                   />
                 ) : null}
