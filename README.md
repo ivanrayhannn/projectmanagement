@@ -185,6 +185,18 @@ The four KPI cards for the projects the filters cover. It takes the same `catego
 unless every project in view recorded its count in both weeks; reading the same snapshot twice
 is not a change. Snapshot task counts are `null` when they were not recorded, never `0`.
 
+### `GET /api/portfolio/filters`
+
+Options of the dashboard filter bar, each with its number of projects across the whole portfolio
+(the counts of the category tabs). No parameters.
+
+- `categories`: `all` first, then every category, also at 0.
+- `statuses`: every status in enum order, `closed` included.
+- `pics`: `{ id, name, count }` of each person who owns a project, by name. Pass the `id` as
+  `pic` to `/api/portfolio/projects` and `/api/portfolio/kpis`.
+
+Values only: the labels ("After Order", "On Track") stay in the web app.
+
 ### `GET /api/portfolio/projects/{id}/s-curve`
 
 Weekly cumulative plan vs actual of one project, oldest week first. Each point covers seven days
