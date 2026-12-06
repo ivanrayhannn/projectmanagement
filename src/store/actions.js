@@ -468,3 +468,35 @@ export function updateFunction(id, patch) {
   updateDb(db => ({ ...db, functions: patchById(db.functions, id, patch) }))
   toast(`${patch.code ?? id} saved`)
 }
+
+/**
+ * Apply an import summary (lib/functionImport.js) to one project: creates the new modules,
+ * adds new functions and updates changed ones. Rows with errors and unchanged rows are skipped.
+ */
+export function importFunctions(projectId, summary) {
+  const rows = summary.rows.filter(r => r.action === 'new' || r.action === 'update')
+  updateDb(db => {
+    let modules = db.modules
+    const moduleId = name => {
+      const found = modules.find(m => m.projectId === projectId && m.name.toLowerCase() === name.toLowerCase())
+      if (found) return found.id
+      const order = Math.max(0, ...modules.filter(m => m.projectId === projectId).map(m => m.order)) + 1
+      const created = { id: uid('mod'), projectId, name, description: '', order }
+      modules = [...modules, created]
+      return created.id
+    }
+    // Ids first, so a sub-function can point at a parent that is new in the same file.
+    const ids = new Map(db.functions.filter(f => f.projectId === projectId).map(f => [f.code.toUpperCase(), f.id]))
+    rows.forEach(r => { if (r.action === 'new') ids.set(r.code, uid('fn')) })
+    const toFunction = r => {
+      const { moduleName, parentCode, ...fn } = r.fn
+      return { ...fn, id: ids.get(r.code), moduleId: moduleId(moduleName), parentId: parentCode ? ids.get(parentCode) ?? null : null }
+    }
+    const updates = new Map(rows.filter(r => r.action === 'update').map(r => [ids.get(r.code), toFunction(r)]))
+    const added = rows.filter(r => r.action === 'new').map(toFunction)
+    return { ...db, modules, functions: [...db.functions.map(f => updates.get(f.id) ?? f), ...added] }
+  })
+  const n = { new: rows.filter(r => r.action === 'new').length, update: rows.filter(r => r.action === 'update').length }
+  toast(`Imported ${n.new} new and ${n.update} updated ${n.new + n.update === 1 ? 'function' : 'functions'}`)
+  return n
+}

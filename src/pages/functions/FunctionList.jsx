@@ -12,6 +12,7 @@ import { buildFunctionTree } from '../../lib/functionTree.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import FunctionDetail from './FunctionDetail.jsx'
+import FunctionImport from './FunctionImport.jsx'
 import './functions.css'
 
 const COMPLEXITY_TONE = { Low: 'neutral', Medium: 'info', High: 'warning' }
@@ -295,6 +296,7 @@ export default function FunctionList() {
   const level = LEVELS.find(l => sameSet(collapsedFor(l.value, ids), collapsed))?.value ?? null
 
   const selectedId = load.status === 'ready' ? params.get('fn') : null
+  const [importing, setImporting] = useState(false)
 
   if (!project) return null
 
@@ -327,6 +329,12 @@ export default function FunctionList() {
                   ))}
                 </select>
               </label>
+              {load.status === 'ready' ? (
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setImporting(true)}>
+                  <Icon name="file-spreadsheet" />
+                  Import Excel
+                </button>
+              ) : null}
               {load.status === 'ready' && tree.count ? (
                 <Segmented label="Show tree down to" options={LEVELS} value={level} onChange={value => setCollapsed(collapsedFor(value, ids))} />
               ) : null}
@@ -349,6 +357,10 @@ export default function FunctionList() {
               <Icon name="list-tree" />
               <p><strong>No function yet</strong> — import from Excel or create manually.</p>
               <p className="hint">Break {project.name} into modules and functions to estimate man-days and track weighted progress.</p>
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setImporting(true)}>
+                <Icon name="file-spreadsheet" />
+                Import from Excel
+              </button>
             </div>
           ) : (
             <div className="table-scroll fl-scroll">
@@ -384,6 +396,7 @@ export default function FunctionList() {
       </div>
 
       <FunctionDetail project={project} modules={tree.modules} fnId={selectedId} />
+      <FunctionImport open={importing} onClose={() => setImporting(false)} project={project} />
     </main>
   )
 }
