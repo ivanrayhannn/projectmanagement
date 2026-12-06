@@ -509,6 +509,17 @@ its own call, so two people ticking different criteria never undo each other.
 - `DELETE /api/tasks/{taskId}/attachments/{attachmentId}?changedBy={userId}`: removes the file
   from the issue and from storage. Logged as "Removed …".
 
+- `GET /api/tasks/{taskId}/links`: `{ task, items }`, each `{ id, kind, label, issue: { id, code,
+  title, type, status, priority } }`, read from this issue's side: `blocks`, `blockedBy`,
+  `relates`, `duplicates`, `duplicatedBy`.
+- `POST /api/tasks/{taskId}/links` with `{ changedBy, kind, target }` (`201`): `target` is the
+  other issue's id or code (`TSK-214`), in any project. The link is stored once in the direction it
+  reads, so the other issue shows the inverse (blocked by ↔ blocks). `409 already_linked` for a
+  pair that is linked already, whatever the kind; `422` on `target` for the issue itself, an
+  unknown issue, or one the person cannot see. Logged on both issues as "Linked: …".
+- `DELETE /api/tasks/{taskId}/links/{linkId}?changedBy={userId}`: removes the link from both
+  issues, logged on both as "Link to … removed".
+
 Files are kept by a `FileStore` (`server/domain/files/fileStore.ts`): for now the server's disk
 under `UPLOAD_DIR` (default `storage/uploads`, ignored by git), with an object storage bucket to
 take its place behind the same calls. A file is stored under `<projectId>/<attachmentId>`, never
