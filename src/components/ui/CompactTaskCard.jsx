@@ -2,6 +2,7 @@ import Icon from './Icon.jsx'
 import Avatar from './Avatar.jsx'
 import Tag from './Tag.jsx'
 import { PRIORITY_TONE, useCardDrag } from './TaskCard.jsx'
+import MoveMenu from './MoveMenu.jsx'
 import { memberById } from '../../data/lookup.js'
 import { issueType } from '../../data/tasks.js'
 import { useDb } from '../../store/db.js'
@@ -15,7 +16,7 @@ const MAX_LABELS = 2
  * priority; the title (two lines at most); then assignee avatar, labels, sub-tasks and due date. A
  * pending card keeps one line saying what it waits for. Clicking opens the task panel (?task=<id>).
  */
-export default function CompactTaskCard({ task, draggable = false, open = false }) {
+export default function CompactTaskCard({ task, draggable = false, open = false, move }) {
   const drag = useCardDrag(task, draggable)
   const db = useDb()
   const member = memberById[task.assignee]
@@ -34,7 +35,10 @@ export default function CompactTaskCard({ task, draggable = false, open = false 
           <span className="sr-only">{type.label} </span>
           {task.id}
         </span>
-        <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
+        <span className="task-card__top-end">
+          <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
+          {move ? <MoveMenu task={task} targets={move.targets} onMove={move.onMove} /> : null}
+        </span>
       </div>
       <h3 className="task-card__title">
         <button type="button" className="task-card__open" aria-current={open || undefined} onClick={() => setHashParams({ task: task.id })}>

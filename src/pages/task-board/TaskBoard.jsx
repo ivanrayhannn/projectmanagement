@@ -180,10 +180,37 @@ export default function TaskBoard() {
     setDropOver(null)
     const id = event.dataTransfer.getData('text/plain')
     const task = db.tasks.find(t => t.id === id)
-    if (!task || task.status === statusId) return
-    if (statusId === 'pending') setPendingMove(task)
-    else if (updateTask(id, { status: statusId }, `${id} → ${columnOf(statusId).label}`)) warnIfOver(statusId)
+    if (task) requestMove(task, statusId, false)
   }
+
+  // One way to move a card, whether dragged or chosen from its Move to… menu: Pending asks for the
+  // blocker first; a column pushed past its WIP limit says so. From the menu, focus follows the card
+  // to its new column (its Move button), so keyboard users keep their place.
+  function requestMove(task, statusId, fromMenu) {
+    if (task.status === statusId) return
+    if (statusId === 'pending') {
+      setPendingMove({ task, fromMenu })
+      return
+    }
+    if (updateTask(task.id, { status: statusId }, `${task.id} → ${columnOf(statusId).label}`)) warnIfOver(statusId)
+    if (fromMenu) refocus(task.id)
+  }
+
+  const refocus = id => requestAnimationFrame(() => {
+    const target = document.querySelector(`[data-task-id="${id}"] .task-card__move`)
+    target?.focus({ preventScroll: true })
+    target?.closest('.task-card')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+
+  // The Move to… choices of a card: the other columns on the board, with a note when one is full.
+  const moveFor = task => ({
+    targets: shownColumns.filter(c => c.status !== task.status).map(c => {
+      const count = countOf(c.status)
+      const state = wipState(count, c.wip)
+      return { status: c.status, label: c.label, note: state === 'at' ? `At WIP limit (${count} of ${c.wip})` : state === 'over' ? `Over WIP limit (${count} of ${c.wip})` : null }
+    }),
+    onMove: status => requestMove(task, status, true),
+  })
 
   // The move is allowed (WIP is a team agreement, not a lock), but a column pushed past its limit says so.
   function warnIfOver(statusId) {
@@ -279,7 +306,7 @@ export default function TaskBoard() {
                   {...dropProps(null, col.status)}
                 >
                   <ColumnHead col={col} items={items} total={total} filtered={filtered} warn={warn} />
-                  {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
+                  {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} move={moveFor(task)} />)}
                   {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
                 </section>
               )
@@ -311,7 +338,7 @@ export default function TaskBoard() {
                           aria-label={`${lane.label}, ${col.label}: ${items.length} ${items.length === 1 ? 'card' : 'cards'}`}
                           {...dropProps(lane.id, col.status)}
                         >
-                          {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
+                          {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} move={moveFor(task)} />)}
                         </section>
                       )
                     })}
@@ -339,11 +366,13 @@ export default function TaskBoard() {
       <FormModal
         open={Boolean(pendingMove)}
         onClose={() => setPendingMove(null)}
-        eyebrow={pendingMove ? `${pendingMove.id} → ${columnOf('pending').label}` : ''}
+        eyebrow={pendingMove ? `${pendingMove.task.id} → ${columnOf('pending').label}` : ''}
         title="What is blocking this task?"
         submitLabel={`Move to ${columnOf('pending').label}`}
         onSubmit={values => {
-          if (updateTask(pendingMove.id, { status: 'pending', blocker: values.blocker }, `${pendingMove.id} → ${columnOf('pending').label}`)) warnIfOver('pending')
+          const { task, fromMenu } = pendingMove
+          if (updateTask(task.id, { status: 'pending', blocker: values.blocker }, `${task.id} → ${columnOf('pending').label}`)) warnIfOver('pending')
+          if (fromMenu) refocus(task.id)
         }}
       >
         <Field label="Blocker" wide hint="Shown on the card until the task moves on">

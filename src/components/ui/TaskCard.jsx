@@ -3,6 +3,7 @@ import Icon from './Icon.jsx'
 import Avatar from './Avatar.jsx'
 import Tag from './Tag.jsx'
 import TargetLink from './TargetLink.jsx'
+import MoveMenu from './MoveMenu.jsx'
 import { memberById } from '../../data/lookup.js'
 import { issueType } from '../../data/tasks.js'
 import { useDb } from '../../store/db.js'
@@ -32,9 +33,10 @@ export function useCardDrag(task, draggable) {
 /**
  * Task card for boards and lists (PRD Kanban card): type and id, priority, title, labels, sub-tasks,
  * project/MA link, source ticket, assignee and due date. Clicking the card opens the task panel
- * (?task=<id>). draggable: the board passes it to allow drag and drop.
+ * (?task=<id>). draggable: the board passes it to allow drag and drop; `move` ({ targets, onMove })
+ * adds the Move to… menu, the way to change column without dragging.
  */
-export default function TaskCard({ task, showAssignee = true, draggable = false, open = false }) {
+export default function TaskCard({ task, showAssignee = true, draggable = false, open = false, move }) {
   const drag = useCardDrag(task, draggable)
   const db = useDb()
   const member = memberById[task.assignee]
@@ -50,7 +52,10 @@ export default function TaskCard({ task, showAssignee = true, draggable = false,
           <span className="sr-only">{type.label} </span>
           {task.id}
         </span>
-        <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
+        <span className="task-card__top-end">
+          <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
+          {move ? <MoveMenu task={task} targets={move.targets} onMove={move.onMove} /> : null}
+        </span>
       </div>
       <h3 className="task-card__title">
         <button type="button" className="task-card__open" aria-current={open || undefined} onClick={() => setHashParams({ task: task.id })}>
