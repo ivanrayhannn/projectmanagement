@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import TaskCard from '../../components/ui/TaskCard.jsx'
@@ -13,6 +13,7 @@ import { useDb } from '../../store/db.js'
 import { updateTask } from '../../store/actions.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { TODAY } from '../../lib/dates.js'
+import { setPanelSequence } from '../../lib/panelSequence.js'
 import './task-board.css'
 
 /**
@@ -37,6 +38,27 @@ export default function TaskBoard() {
   const fromTickets = tasks.filter(t => t.ticketId).length
   const overdue = tasks.filter(t => t.status !== 'done' && t.due < TODAY).length
   const filtered = assignee !== 'all' || target !== 'all'
+  const openId = params.get('task')
+
+  // The panel steps through the cards in the order the board shows them: column by column, top down.
+  const order = TASK_STATUSES.flatMap(col => tasks.filter(t => t.status === col.id).map(t => t.id))
+  const orderKey = order.join(',')
+  useEffect(() => setPanelSequence(orderKey ? orderKey.split(',') : []), [orderKey])
+  useEffect(() => () => setPanelSequence([]), [])
+
+  // Closing the panel after stepping through cards returns focus to the card last open, not the one
+  // first clicked (the dialog would restore that one).
+  const lastOpen = useRef(openId)
+  useEffect(() => {
+    const was = lastOpen.current
+    lastOpen.current = openId
+    if (!was || openId) return
+    requestAnimationFrame(() => {
+      const button = document.querySelector(`[data-task-id="${was}"] .task-card__open`)
+      button?.focus({ preventScroll: true })
+      button?.closest('.task-card')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+  }, [openId])
   const status = id => TASK_STATUSES.find(s => s.id === id)
 
   function drop(event, statusId) {
@@ -118,7 +140,7 @@ export default function TaskBoard() {
                   <span>{col.label}</span>
                   <span className="tb-column__meta">{items.length} · {hours} h</span>
                 </h2>
-                {items.map(task => <Card key={task.id} task={task} draggable />)}
+                {items.map(task => <Card key={task.id} task={task} draggable open={task.id === openId} />)}
                 {items.length === 0 ? <p className="empty">Drop a card here</p> : null}
               </section>
             )

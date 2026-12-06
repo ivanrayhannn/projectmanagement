@@ -1162,3 +1162,38 @@ a.att__name {
   flex: 1 1 200px;
   margin: 0;
 }
+
+/* Previous / next card of the board behind the panel. */
+.td__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.td__position {
+  min-width: 7ch;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.td__stepper .icon-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Narrow screens: the header buttons take their own row above the title, so the title keeps the width. */
+@media (max-width: 639px) {
+  .modal--side.modal--wide .modal__head {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .modal--side.modal--wide .modal__head-actions {
+    justify-content: flex-end;
+  }
+
+  .modal--side.modal--wide .td__stepper {
+    margin-right: auto;
+  }
+}

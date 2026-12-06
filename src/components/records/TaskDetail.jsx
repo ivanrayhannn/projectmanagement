@@ -22,6 +22,7 @@ import { WORKLOG_STATUS } from '../../data/worklogs.js'
 import { formatShort } from '../../lib/dates.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
+import { usePanelSequence } from '../../lib/panelSequence.js'
 import { doneBlockers } from '../../lib/doneRules.js'
 import { canEdit, canSee, useRole } from '../../lib/permissions.js'
 import './task-detail.css'
@@ -420,6 +421,55 @@ function PanelState({ icon, tone, title, children, actions }) {
 
 const closePanel = () => setHashParams({ task: null })
 
+const typing = target => target.closest?.('input, textarea, select, [contenteditable="true"]')
+
+/**
+ * Previous and next issue of the list behind the panel (the board's cards, in board order), with the
+ * position. J and K step too, unless a field has focus. Shown only when a list is on screen.
+ */
+function Stepper({ id }) {
+  const sequence = usePanelSequence()
+  const at = sequence.indexOf(id)
+  const prev = at > 0 ? sequence[at - 1] : null
+  const next = at >= 0 && at < sequence.length - 1 ? sequence[at + 1] : null
+
+  useEffect(() => {
+    if (at < 0) return undefined
+    const onKey = event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return
+      const to = event.key === 'j' ? next : event.key === 'k' ? prev : null
+      if (!to) return
+      event.preventDefault()
+      setHashParams({ task: to })
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [at, prev, next])
+
+  if (at < 0) return null
+  // At either end the button stays focusable (aria-disabled), so stepping by click never drops focus.
+  const step = (to, label, icon, key) => (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label={to ? `${label} card: ${to}` : `No ${label.toLowerCase()} card`}
+      aria-disabled={!to || undefined}
+      aria-keyshortcuts={key.toUpperCase()}
+      title={to ? `${label} card (${key.toUpperCase()})` : `No ${label.toLowerCase()} card`}
+      onClick={() => to && setHashParams({ task: to })}
+    >
+      <Icon name={icon} />
+    </button>
+  )
+  return (
+    <span className="td__stepper" role="group" aria-label="Board cards">
+      {step(prev, 'Previous', 'chevron-up', 'k')}
+      <span className="mono-faint td__position">{at + 1} of {sequence.length}</span>
+      {step(next, 'Next', 'chevron-down', 'j')}
+    </span>
+  )
+}
+
 /**
  * Issue detail side panel (Module 8), opened anywhere with ?task=<id> in the URL (board, assignments,
  * MA, tickets…). The issue loads first (skeleton; ?mock=slow|error|empty shows the other states); then
@@ -451,8 +501,20 @@ export default function TaskDetail({ taskId }) {
     document.querySelector('dialog[open] .modal__inner')?.focus()
   }
 
+  // Every state keeps the same header actions (the stepper stays mounted), so stepping through cards
+  // keeps focus on the button pressed. Copy link only once the issue is shown.
+  const headActions = withCopy => (
+    <>
+      <Stepper id={taskId} />
+      {withCopy ? (
+        <button type="button" className="icon-btn" aria-label="Copy link to this issue" onClick={copyLink}>
+          <Icon name="link" />
+        </button>
+      ) : null}
+    </>
+  )
   const frame = (eyebrow, title, body) => (
-    <Modal side wide open onClose={closePanel} eyebrow={eyebrow} title={title}>{body}</Modal>
+    <Modal side wide open onClose={closePanel} eyebrow={eyebrow} title={title} actions={headActions(false)}>{body}</Modal>
   )
   if (!taskId) return <Modal side wide open={false} onClose={closePanel} title="" />
   if (load.status === 'loading') return frame('Issue', taskId, <PanelSkeleton id={taskId} />)
@@ -509,11 +571,7 @@ export default function TaskDetail({ taskId }) {
       onClose={closePanel}
       eyebrow={`${type.label} · ${task.id} · ${memberById[task.assignee].name}`}
       title={task.title}
-      actions={(
-        <button type="button" className="icon-btn" aria-label="Copy link to this issue" onClick={copyLink}>
-          <Icon name="link" />
-        </button>
-      )}
+      actions={headActions(true)}
     >
       {retried === task.id ? <p className="sr-only" role="status">{task.id} loaded.</p> : null}
       <TaskEditor key={task.id + ':' + task.status + ':' + version + ':' + role.id} task={task} onLogged={() => setVersion(v => v + 1)} />

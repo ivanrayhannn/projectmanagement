@@ -15,7 +15,7 @@ const MAX_LABELS = 2
  * priority; the title (two lines at most); then assignee avatar, labels, sub-tasks and due date. A
  * pending card keeps one line saying what it waits for. Clicking opens the task panel (?task=<id>).
  */
-export default function CompactTaskCard({ task, draggable = false }) {
+export default function CompactTaskCard({ task, draggable = false, open = false }) {
   const drag = useCardDrag(task, draggable)
   const db = useDb()
   const member = memberById[task.assignee]
@@ -27,7 +27,7 @@ export default function CompactTaskCard({ task, draggable = false }) {
   const more = labels.length - MAX_LABELS
 
   return (
-    <article className={'task-card task-card--compact' + (drag.dragging ? ' is-dragging' : '')} {...drag.props}>
+    <article className={'task-card task-card--compact' + (drag.dragging ? ' is-dragging' : '') + (open ? ' is-open' : '')} data-task-id={task.id} {...drag.props}>
       <div className="task-card__top">
         <span className="task-card__id mono-faint" title={type.label}>
           <Icon name={type.icon} />
@@ -37,7 +37,7 @@ export default function CompactTaskCard({ task, draggable = false }) {
         <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
       </div>
       <h3 className="task-card__title">
-        <button type="button" className="task-card__open" onClick={() => setHashParams({ task: task.id })}>
+        <button type="button" className="task-card__open" aria-current={open || undefined} onClick={() => setHashParams({ task: task.id })}>
           {task.title}
         </button>
       </h3>

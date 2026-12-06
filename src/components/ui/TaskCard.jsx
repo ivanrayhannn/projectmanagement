@@ -34,7 +34,7 @@ export function useCardDrag(task, draggable) {
  * project/MA link, source ticket, assignee and due date. Clicking the card opens the task panel
  * (?task=<id>). draggable: the board passes it to allow drag and drop.
  */
-export default function TaskCard({ task, showAssignee = true, draggable = false }) {
+export default function TaskCard({ task, showAssignee = true, draggable = false, open = false }) {
   const drag = useCardDrag(task, draggable)
   const db = useDb()
   const member = memberById[task.assignee]
@@ -43,7 +43,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false 
   const subtasks = db.tasks.filter(t => t.parentId === task.id)
   const subtasksDone = subtasks.filter(t => t.status === 'done').length
   return (
-    <article className={'task-card' + (drag.dragging ? ' is-dragging' : '')} {...drag.props}>
+    <article className={'task-card' + (drag.dragging ? ' is-dragging' : '') + (open ? ' is-open' : '')} data-task-id={task.id} {...drag.props}>
       <div className="task-card__top">
         <span className="task-card__id mono-faint" title={type.label}>
           <Icon name={type.icon} />
@@ -53,7 +53,7 @@ export default function TaskCard({ task, showAssignee = true, draggable = false 
         <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
       </div>
       <h3 className="task-card__title">
-        <button type="button" className="task-card__open" onClick={() => setHashParams({ task: task.id })}>
+        <button type="button" className="task-card__open" aria-current={open || undefined} onClick={() => setHashParams({ task: task.id })}>
           {task.title}
         </button>
       </h3>
