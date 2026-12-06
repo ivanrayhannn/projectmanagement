@@ -6,6 +6,8 @@ import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, workDays } from '../lib/dates.js'
 import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
+import { criteriaEntries, historyEntries, stamp, withHistory } from '../lib/taskHistory.js'
+import { acceptanceOf } from '../data/tasks.js'
 
 const me = () => memberById[CURRENT_MEMBER_ID].name.split(' ')[0]
 const patchById = (list, id, patch) => list.map(item => (item.id === id ? { ...item, ...(typeof patch === 'function' ? patch(item) : patch) } : item))
@@ -82,12 +84,16 @@ export function updateTask(id, patch, message = 'Task updated') {
   if (patch.status === 'done' && before.status !== 'done') {
     const blockers = doneBlockers(before, getDb().tasks)
     if (blockers.length) {
-      toast(`${id} cannot be Done yet: ${doneBlockedText(blockers)}`, 'warning')
+      const reason = doneBlockedText(blockers)
+      // The refusal is part of the record too: who tried, and why it was stopped.
+      updateDb(db => ({ ...db, tasks: patchById(db.tasks, id, t => withHistory(t, [{ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'refused', text: `Done refused: ${reason}` }])) }))
+      toast(`${id} cannot be Done yet: ${reason}`, 'warning')
       return false
     }
   }
-  const next = { ...before, ...patch }
+  let next = { ...before, ...patch }
   if (next.status !== 'pending') next.blocker = undefined
+  next = withHistory(next, historyEntries(before, next, CURRENT_MEMBER_ID))
   updateDb(db => ({
     ...db,
     tasks: db.tasks.map(t => (t.id === id ? next : t)),
@@ -106,7 +112,10 @@ export function updateTask(id, patch, message = 'Task updated') {
  * (the checklist shows it); adding and removing pass a `message` for the toast.
  */
 export function setAcceptance(taskId, acceptance, message) {
-  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, { acceptance }) }))
+  updateDb(db => ({
+    ...db,
+    tasks: db.tasks.map(t => (t.id === taskId ? withHistory({ ...t, acceptance }, criteriaEntries(acceptanceOf(t), acceptance, CURRENT_MEMBER_ID)) : t)),
+  }))
   if (message) toast(message)
 }
 
@@ -114,10 +123,9 @@ export const newAcceptanceId = () => uid('ac')
 
 /** A comment on an issue by the signed-in member, stamped with today's date and the current time. */
 export function addComment(taskId, text) {
-  const now = new Date()
-  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  const comment = { id: uid('cm'), by: CURRENT_MEMBER_ID, at: `${TODAY}T${time}`, text }
-  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => ({ comments: [...(t.comments ?? []), comment] })) }))
+  const comment = { id: uid('cm'), by: CURRENT_MEMBER_ID, at: stamp(), text }
+  const entry = { at: comment.at, by: CURRENT_MEMBER_ID, kind: 'comment', text: 'Commented' }
+  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => withHistory({ comments: [...(t.comments ?? []), comment], history: t.history }, [entry])) }))
   toast('Comment added')
   return comment
 }
@@ -125,23 +133,20 @@ export function addComment(taskId, text) {
 /** File metadata attached to an issue ({ name, kind, size }); the uploader and date are stamped here. */
 export function addAttachment(taskId, file) {
   const attachment = { id: uid('att'), by: CURRENT_MEMBER_ID, at: TODAY, ...file }
-  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => ({ attachments: [...(t.attachments ?? []), attachment] })) }))
+  const entry = { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'attachment', text: `Attached ${file.name}` }
+  updateDb(db => ({ ...db, tasks: patchById(db.tasks, taskId, t => withHistory({ attachments: [...(t.attachments ?? []), attachment], history: t.history }, [entry])) }))
   toast(`${file.name} attached`)
   return attachment
 }
 
 /** Remove an attachment, found by id (or by name for the sample files that have none). */
 export function removeAttachment(taskId, key) {
-  let name = key
+  const task = getDb().tasks.find(t => t.id === taskId)
+  const name = (task.attachments ?? []).find(a => (a.id ?? a.name) === key)?.name ?? key
+  const entry = { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'attachment', text: `Removed ${name}` }
   updateDb(db => ({
     ...db,
-    tasks: patchById(db.tasks, taskId, t => ({
-      attachments: (t.attachments ?? []).filter(a => {
-        const match = (a.id ?? a.name) === key
-        if (match) name = a.name
-        return !match
-      }),
-    })),
+    tasks: patchById(db.tasks, taskId, t => withHistory({ attachments: (t.attachments ?? []).filter(a => (a.id ?? a.name) !== key), history: t.history }, [entry])),
   }))
   toast(`${name} removed`)
 }
@@ -160,11 +165,13 @@ export function linkIssues(fromId, type, toId) {
     return false
   }
   const back = LINK_INVERSE[type]
+  const at = stamp()
+  const note = (kind, id) => [{ at, by: CURRENT_MEMBER_ID, kind: 'link', text: `Linked: ${LINK_TYPES[kind].toLowerCase()} ${id}` }]
   updateDb(db => ({
     ...db,
     tasks: db.tasks.map(t => {
-      if (t.id === fromId) return { ...t, links: [...(t.links ?? []), { type, id: toId }] }
-      if (t.id === toId) return { ...t, links: [...(t.links ?? []), { type: back, id: fromId }] }
+      if (t.id === fromId) return withHistory({ ...t, links: [...(t.links ?? []), { type, id: toId }] }, note(type, toId))
+      if (t.id === toId) return withHistory({ ...t, links: [...(t.links ?? []), { type: back, id: fromId }] }, note(back, fromId))
       return t
     }),
   }))
@@ -174,11 +181,13 @@ export function linkIssues(fromId, type, toId) {
 
 /** Remove the link between two issues, from both sides. */
 export function unlinkIssues(fromId, toId) {
+  const at = stamp()
+  const note = id => [{ at, by: CURRENT_MEMBER_ID, kind: 'link', text: `Link to ${id} removed` }]
   updateDb(db => ({
     ...db,
     tasks: db.tasks.map(t => {
-      if (t.id === fromId) return { ...t, links: (t.links ?? []).filter(l => l.id !== toId) }
-      if (t.id === toId) return { ...t, links: (t.links ?? []).filter(l => l.id !== fromId) }
+      if (t.id === fromId) return withHistory({ ...t, links: (t.links ?? []).filter(l => l.id !== toId) }, note(toId))
+      if (t.id === toId) return withHistory({ ...t, links: (t.links ?? []).filter(l => l.id !== fromId) }, note(fromId))
       return t
     }),
   }))
@@ -321,7 +330,8 @@ export function logWork(data) {
     activity: data.activity,
     status: 'logged',
   }
-  updateDb(db => ({ ...db, worklogs: [entry, ...db.worklogs] }))
+  const note = { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'work', text: `Logged ${entry.hours} h for ${memberById[entry.member]?.name ?? entry.member}: ${entry.activity}` }
+  updateDb(db => ({ ...db, worklogs: [entry, ...db.worklogs], tasks: patchById(db.tasks, entry.taskId, t => withHistory({ history: t.history }, [note])) }))
   toast(`${entry.hours} h logged on ${entry.taskId}`)
   return entry
 }

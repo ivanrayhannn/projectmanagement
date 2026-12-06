@@ -13,6 +13,7 @@ import AcceptanceChecklist from './AcceptanceChecklist.jsx'
 import Comments from './Comments.jsx'
 import Attachments from './Attachments.jsx'
 import LinkedIssues from './LinkedIssues.jsx'
+import ActivityTimeline from './ActivityTimeline.jsx'
 import { toast, useDb } from '../../store/db.js'
 import { logWork, updateTask } from '../../store/actions.js'
 import { memberById, parseTargetKey } from '../../data/lookup.js'
@@ -172,18 +173,7 @@ function TaskEditor({ task, onLogged }) {
           <Section title="Activity">
             <Segmented label="Activity" options={activityOptions(task, logs)} value={activity} onChange={setActivity} />
             {activity === 'comments' ? <Comments task={task} /> : null}
-            {activity === 'history' ? (
-              task.history?.length ? (
-                <ul className="td__feed">
-                  {task.history.map((h, i) => (
-                    <li key={i}>
-                      <span className="mono-faint">{memberById[h.by]?.name ?? h.by} · {formatShort(h.at)}</span>
-                      <p>{h.text}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="hint">Changes to status, assignee and dates show here.</p>
-            ) : null}
+            {activity === 'history' ? <ActivityTimeline task={task} /> : null}
             {activity === 'work' ? (
               logs.length === 0 ? <p className="hint">No hours logged yet.</p> : (
                 <ul className="record-list">

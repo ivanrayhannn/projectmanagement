@@ -88,6 +88,12 @@ export const TASKS = [
     description: 'SIT needs the vendor sandbox for the WhatsApp channel. Access waits on the procurement approval of the vendor contract.',
     links: [{ type: 'blocks', id: 'TSK-211' }],
     comments: [{ id: 'c-206-1', by: 'ardy', at: '2026-11-25', text: 'SIT cycle 2 starts on 7 Dec; without the sandbox the WhatsApp scripts cannot run.' }],
+    history: [
+      { at: '2026-11-20T09:12', by: 'ardy', kind: 'status', text: 'Created as Open' },
+      { at: '2026-11-20T09:14', by: 'ardy', kind: 'field', text: 'Assignee Ardy Saputra → Rangga Aditama' },
+      { at: '2026-11-24T15:40', by: 'rangga', kind: 'status', text: 'Status Open → Pending (waiting for: Vendor procurement approval)' },
+      { at: '2026-11-25T10:05', by: 'ardy', kind: 'comment', text: 'Commented' },
+    ],
   },
   { id: 'TSK-205', title: 'Investigate teller cash position mismatch', status: 'progress', assignee: 'bayu', target: { type: 'ma', id: 'MA-2026-02' }, ticketId: 'FD-48204', estimate: 8, due: '2026-11-27', priority: 'High' },
   { id: 'TSK-204', title: 'UAT scenario pack — payroll cycle 2', status: 'progress', assignee: 'ardy', target: { type: 'project', id: 'hrms' }, estimate: 10, due: '2026-12-04', priority: 'Medium' },
