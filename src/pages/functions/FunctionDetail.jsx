@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Modal from '../../components/ui/Modal.jsx'
@@ -6,6 +7,7 @@ import Tag from '../../components/ui/Tag.jsx'
 import { FUNCTION_STATUS } from '../../data/functions.js'
 import { memberById } from '../../data/lookup.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
+import FunctionForm from './FunctionForm.jsx'
 
 const COMPLEXITY_TONE = { Low: 'neutral', Medium: 'info', High: 'warning' }
 
@@ -129,18 +131,35 @@ function Body({ project, module, node, parents }) {
   )
 }
 
-/** Side panel for one function, opened with ?fn=<id> on the Function List. Full screen below 1024px. */
-export default function FunctionDetail({ project, modules, fnId }) {
+/**
+ * Side panel for one function, opened with ?fn=<id> on the Function List. Full screen below 1024px.
+ * Edit switches the panel to a validated form; saving updates the tree row and its rolled-up parents.
+ */
+export default function FunctionDetail({ project, modules, fnId, canEdit = true }) {
   const found = fnId ? findInTree(modules, fnId) : null
+  // Id of the function being edited; opening another function leaves edit mode.
+  const [editingId, setEditingId] = useState(null)
+  const editing = Boolean(found) && editingId === found.node.id
+  const close = () => {
+    setEditingId(null)
+    setHashParams({ fn: null })
+  }
   return (
     <Modal
       side
       open={Boolean(found)}
-      onClose={() => setHashParams({ fn: null })}
-      eyebrow={found ? `${found.node.code} · Function` : ''}
+      onClose={close}
+      eyebrow={found ? `${found.node.code} · ${editing ? 'Edit function' : 'Function'}` : ''}
       title={found?.node.name ?? ''}
+      actions={found && canEdit && !editing ? (
+        <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEditingId(found.node.id)}>
+          <Icon name="pencil" />
+          Edit
+        </button>
+      ) : null}
     >
-      {found ? <Body key={found.node.id} project={project} {...found} /> : null}
+      {found && editing ? <FunctionForm key={found.node.id} node={found.node} onDone={() => setEditingId(null)} /> : null}
+      {found && !editing ? <Body key={found.node.id} project={project} {...found} /> : null}
     </Modal>
   )
 }

@@ -447,3 +447,12 @@ button.link-chip:hover span:last-child {
     border-radius: 0;
   }
 }
+
+.field__error {
+  color: var(--color-danger);
+  font-size: var(--text-body-sm);
+}
+
+.field--invalid .input {
+  border-color: var(--color-danger);
+}

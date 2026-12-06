@@ -390,3 +390,25 @@
 .fl-table .data-row[aria-current='true'] td:first-child {
   background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
 }
+
+/* Edit form inside the side panel. */
+.fd-form__doc {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 90px;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.fd-form__doc legend {
+  padding: 0 var(--space-1);
+  color: var(--color-text-faint);
+}
+
+@media (max-width: 480px) {
+  .fd-form__doc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -81,13 +81,16 @@ export function FormModal({ open, onClose, title, eyebrow, submitLabel = 'Save',
   )
 }
 
-/** Labelled form control. Put an <input className="input">, <select> or <textarea> inside. */
-export function Field({ label, hint, wide = false, children }) {
+/**
+ * Labelled form control. Put an <input className="input">, <select> or <textarea> inside.
+ * error: a validation message shown under the control (the field turns red); it replaces the hint.
+ */
+export function Field({ label, hint, error, wide = false, children }) {
   return (
-    <label className={'field' + (wide ? ' field--wide' : '')}>
+    <label className={'field' + (wide ? ' field--wide' : '') + (error ? ' field--invalid' : '')}>
       <span className="field__label">{label}</span>
       {children}
-      {hint ? <span className="hint">{hint}</span> : null}
+      {error ? <span className="field__error">{error}</span> : hint ? <span className="hint">{hint}</span> : null}
     </label>
   )
 }

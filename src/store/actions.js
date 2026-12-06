@@ -461,3 +461,10 @@ export function updateActionItem(meetingId, actionId, patch) {
     })),
   }))
 }
+
+// ---------- Function List ----------
+/** Save edited fields of one function (already validated by lib/functionRules.js). */
+export function updateFunction(id, patch) {
+  updateDb(db => ({ ...db, functions: patchById(db.functions, id, patch) }))
+  toast(`${patch.code ?? id} saved`)
+}
