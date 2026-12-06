@@ -48,7 +48,7 @@ export const revisionStatus = pgEnum('revision_status', ['Pending', 'Approved', 
 export const taskLinkType = pgEnum('task_link_type', ['blocks', 'relates', 'duplicates'])
 
 // What an activity log entry is about (PRD activity_logs).
-export const activityEntity = pgEnum('activity_entity', ['project', 'module', 'function', 'task', 'baseline', 'daily_progress'])
+export const activityEntity = pgEnum('activity_entity', ['project', 'module', 'function', 'task', 'baseline', 'daily_progress', 'board'])
 
 // Where a notification goes (PRD notifications.channel).
 export const notificationChannel = pgEnum('notification_channel', ['in-app', 'email'])

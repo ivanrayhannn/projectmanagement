@@ -128,6 +128,7 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `attachments` | files of a project, on one of its issues or on the project itself: name, storage URL, size, type, uploader |
 | `activity_logs` | the append-only audit trail: what changed on a task, function, baseline or daily progress, by whom, before and after |
 | `notifications` | notices to a person, one row per channel: in-app (the bell, read or not) and email (an outbox the mail job delivers, with attempts and the last error) |
+| `kanban_columns` | a project's Kanban board: one column per task status, with its name (unique on the board), order, shown or hidden, and WIP limit (1 to 99, or none); a project without rows shows the default board |
 
 The database enforces the rules it can: unique project codes in the format `CRM-P2`, go-live on
 or after the start date, percentages from 0 to 100, overdue tasks never above the total, one
