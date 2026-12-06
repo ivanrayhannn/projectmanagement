@@ -10,7 +10,7 @@ const ICONS = [
   'circle-pause', 'clock', 'columns-3', 'download', 'file-badge', 'file-diff', 'file-spreadsheet',
   'file-text', 'folder', 'folder-kanban', 'folders', 'gauge', 'globe', 'history', 'hourglass',
   'info', 'layout-dashboard', 'link', 'list-checks', 'menu', 'octagon-alert', 'plus', 'radar',
-  'search', 'ticket', 'trending-down', 'trending-up', 'triangle-alert', 'upload', 'user-check',
+  'search', 'filter', 'ticket', 'trending-down', 'trending-up', 'triangle-alert', 'upload', 'user-check',
   'user-round', 'users-round', 'workflow', 'x',
   'building-2', 'calendar-clock', 'contact-round', 'image', 'mail', 'map-pin', 'maximize-2',
   'notebook-pen', 'pencil', 'square-check', 'trash-2', 'video',

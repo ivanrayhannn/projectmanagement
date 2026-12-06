@@ -29,7 +29,8 @@ export function taskFigures(projects) {
 }
 
 // The four portfolio KPIs: total tasks, overdue, plan vs actual, manpower utilisation.
-export default function KpiRow({ projects, planPct, actualPct }) {
+// `filtered`: the figures cover a subset, so the portfolio-wide mock deltas are hidden and manpower is marked as portfolio-wide.
+export default function KpiRow({ projects, planPct, actualPct, filtered = false }) {
   const gap = actualPct - planPct
   const f = taskFigures(projects)
   const n = projects.length
@@ -40,7 +41,7 @@ export default function KpiRow({ projects, planPct, actualPct }) {
         icon="list-checks"
         label="Total tasks"
         value={f.tasks.toLocaleString('en-US')}
-        delta={KPI.tasks.delta}
+        delta={filtered ? null : KPI.tasks.delta}
         deltaTone="var(--color-text-faint)"
         foot={`Across ${n} ${n === 1 ? 'project' : 'projects'} · ${f.done.toLocaleString('en-US')} done`}
       >
@@ -55,9 +56,9 @@ export default function KpiRow({ projects, planPct, actualPct }) {
         icon="alarm-clock"
         label="Overdue"
         value={f.overdue.toLocaleString('en-US')}
-        delta={KPI.overdue.delta}
+        delta={filtered ? null : KPI.overdue.delta}
         deltaTone="var(--color-danger)"
-        foot={`${f.overduePct}% of open tasks · oldest ${KPI.overdue.oldest}`}
+        foot={`${f.overduePct}% of open tasks` + (filtered ? '' : ` · oldest ${KPI.overdue.oldest}`)}
       >
         <div className="kpi__hotspots">
           {f.hotspots.length === 0 ? <span>No overdue tasks</span> : null}
@@ -78,11 +79,11 @@ export default function KpiRow({ projects, planPct, actualPct }) {
         id="plan-actual"
         icon={gap < 0 ? 'trending-down' : 'trending-up'}
         label="Plan vs actual"
-        value={(gap > 0 ? '+' : '') + gap}
-        suffix="pts"
-        delta={gap < 0 ? 'Behind plan' : 'On plan'}
+        value={n === 0 ? '—' : (gap > 0 ? '+' : '') + gap}
+        suffix={n === 0 ? null : 'pts'}
+        delta={n === 0 ? null : gap < 0 ? 'Behind plan' : 'On plan'}
         deltaTone={gap < 0 ? 'var(--color-warning)' : 'var(--color-positive)'}
-        foot={'Plan ' + planPct + '% · Actual ' + actualPct + '%'}
+        foot={n === 0 ? 'No projects in view' : 'Plan ' + planPct + '% · Actual ' + actualPct + '%'}
       >
         <div className="kpi__meters">
           <div className="kpi__meter">
@@ -104,7 +105,7 @@ export default function KpiRow({ projects, planPct, actualPct }) {
         suffix="%"
         delta={KPI.manpower.delta}
         deltaTone="var(--color-warning)"
-        foot={KPI.manpower.foot}
+        foot={filtered ? `Portfolio-wide · ${KPI.manpower.foot}` : KPI.manpower.foot}
       >
         <div className="kpi__bands" role="img" aria-label={'People by load: ' + KPI.manpower.bands.map(b => `${b.share}% ${b.label}`).join(', ')}>
           {KPI.manpower.bands.map(band => (

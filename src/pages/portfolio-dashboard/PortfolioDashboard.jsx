@@ -49,6 +49,16 @@ function filterProjects(list, { category, q, status, pic }) {
   )
 }
 
+// Plain-language summary of the active filters, e.g. "After Order · At Risk · owner Rangga Aditama · “core”".
+function describeFilters({ category, q, status, pic }) {
+  return [
+    category !== 'all' ? PROJECT_CATEGORIES[category].short : null,
+    status ? STATUS[status].label : null,
+    pic ? `owner ${pic}` : null,
+    q.trim() ? `“${q.trim()}”` : null,
+  ].filter(Boolean).join(' · ')
+}
+
 // "progress-desc" in the URL → { key: 'progress', dir: 'desc' }; anything unknown → default.
 function readSort(value) {
   const [key, dir] = String(value ?? '').split('-')
@@ -79,8 +89,6 @@ export default function PortfolioDashboard() {
   // Sort lives in the URL (#/projects?sort=target-asc) so it survives reloads and shared links.
   const sort = readSort(params.get('sort'))
 
-  const selected = PROJECTS.find(p => p.id === params.get('id')) ?? PROJECTS.find(p => p.id === 'crm') ?? PROJECTS[0]
-  const { planPct, actualPct } = useMemo(() => weightedProgress(PROJECTS), [PROJECTS])
   // Search and filters live in the URL too: ?q=core&status=at-risk&pic=Rangga%20Aditama
   const filters = {
     q: params.get('q') ?? '',
@@ -91,6 +99,12 @@ export default function PortfolioDashboard() {
     () => sortProjects(filterProjects(PROJECTS, { category, ...filters }), sort),
     [PROJECTS, sort.key, sort.dir, category, filters.q, filters.status, filters.pic],
   )
+  // Everything below the filter bar (KPIs, spotlight + S-curve, milestones, attention, export) uses `rows`.
+  const isFiltered = Boolean(filters.q || filters.status || filters.pic || category !== 'all')
+  const preferred = PROJECTS.find(p => p.id === params.get('id')) ?? PROJECTS.find(p => p.id === 'crm')
+  // Keep the chosen project when it is in view; otherwise show the first project that matches.
+  const selected = rows.find(p => p.id === preferred?.id) ?? rows[0] ?? null
+  const { planPct, actualPct } = useMemo(() => weightedProgress(rows), [rows])
   const owners = useMemo(() => [...new Set(PROJECTS.map(p => p.pic))].sort((a, b) => a.localeCompare(b)), [PROJECTS])
   const categoryOptions = [
     { value: 'all', label: 'All', count: PROJECTS.length },
@@ -105,17 +119,19 @@ export default function PortfolioDashboard() {
   const tasks = PROJECTS.reduce((sum, p) => sum + p.tasks, 0)
   const attention = useMemo(
     () =>
-      PROJECTS.filter(p => p.status !== 'on-track')
+      rows.filter(p => p.status !== 'on-track')
         .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || (a.actual - a.plan) - (b.actual - b.plan))
         .slice(0, 3),
-    [PROJECTS],
+    [rows],
   )
 
   function exportBrief() {
-    downloadCsv(`dx-portfolio-brief-${TODAY}.csv`,
+    downloadCsv(`dx-portfolio-brief-${TODAY}${isFiltered ? '-filtered' : ''}.csv`,
       ['Code', 'Project', 'Category', 'Method', 'Status', 'Plan %', 'Actual %', 'Tasks', 'Overdue', 'PIC', 'Start', 'Target go-live', 'Note'],
-      PROJECTS.map(p => [p.code, p.name, PROJECT_CATEGORIES[p.category].label, p.method, STATUS[p.status].label, p.plan, p.actual, p.tasks, p.overdue, p.pic, p.start, p.target, p.note]))
+      rows.map(p => [p.code, p.name, PROJECT_CATEGORIES[p.category].label, p.method, STATUS[p.status].label, p.plan, p.actual, p.tasks, p.overdue, p.pic, p.start, p.target, p.note]))
   }
+
+  const clearFilters = () => setHashParams({ q: null, status: null, pic: null, category: null })
 
   function toggleSort(key) {
     const next = sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: ASC_FIRST.has(key) ? 'asc' : 'desc' }
@@ -145,12 +161,23 @@ export default function PortfolioDashboard() {
           }
         />
 
-        <KpiRow projects={PROJECTS} planPct={planPct} actualPct={actualPct} />
+        {isFiltered ? (
+          <p className="pf-scope" role="status">
+            <Icon name="filter" />
+            <span>
+              KPIs, S-curve, milestones and attention show <strong>{rows.length} of {PROJECTS.length} projects</strong>
+              {' '}({describeFilters({ category, ...filters })}).
+            </span>
+            <button type="button" className="link-btn" onClick={clearFilters}>Show all projects</button>
+          </p>
+        ) : null}
+
+        <KpiRow projects={rows} planPct={planPct} actualPct={actualPct} filtered={isFiltered} />
 
         <section className="pf-board" data-node-id="dashboard.board">
           <ProjectTable
             rows={rows}
-            selectedId={selected.id}
+            selectedId={selected?.id}
             onSelect={setSelectedId}
             sort={sort}
             onSort={toggleSort}
@@ -159,20 +186,28 @@ export default function PortfolioDashboard() {
             categoryOptions={categoryOptions}
             filters={filters}
             onFilter={patch => setHashParams(patch)}
-            onClearFilters={() => setHashParams({ q: null, status: null, pic: null, category: null })}
+            onClearFilters={clearFilters}
             owners={owners}
             total={PROJECTS.length}
           />
           <section className="pf-detail" data-node-id="dashboard.detail">
-            <ProjectSpotlight project={selected} onEdit={() => setEditing(true)} onAddTask={() => setAddingTask(true)} />
-            <MilestoneList />
+            {selected ? (
+              <ProjectSpotlight project={selected} onEdit={() => setEditing(true)} onAddTask={() => setAddingTask(true)} />
+            ) : (
+              <article className="pf-spotlight pf-spotlight--empty">
+                <Icon name="search" />
+                <p>No project matches these filters, so there is no S-curve to show.</p>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={clearFilters}>Show all projects</button>
+              </article>
+            )}
+            <MilestoneList projects={rows} />
           </section>
         </section>
 
-        <AttentionList projects={attention} onSelect={setSelectedId} />
+        <AttentionList projects={attention} inView={rows.length} onSelect={setSelectedId} />
       </div>
 
-      <NewTaskModal open={addingTask} onClose={() => setAddingTask(false)} initial={{ target: { type: 'project', id: selected.id } }} />
+      {selected ? <NewTaskModal open={addingTask} onClose={() => setAddingTask(false)} initial={{ target: { type: 'project', id: selected.id } }} /> : null}
 
       <FormModal
         open={creating}
@@ -215,6 +250,7 @@ export default function PortfolioDashboard() {
         </Field>
       </FormModal>
 
+{selected ? (
       <FormModal
         open={editing}
         onClose={() => setEditing(false)}
@@ -251,6 +287,7 @@ export default function PortfolioDashboard() {
           <textarea className="input" name="recovery" defaultValue={(selected.recovery ?? []).join('\n')} />
         </Field>
       </FormModal>
+      ) : null}
     </main>
   )
 }

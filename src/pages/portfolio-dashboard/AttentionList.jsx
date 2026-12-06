@@ -3,7 +3,7 @@ import StatusPill from '../../components/ui/StatusPill.jsx'
 import { formatDate } from '../../lib/dates.js'
 
 // Up to three off-track projects, worst first; clicking a card loads it in the detail panel.
-export default function AttentionList({ projects, onSelect }) {
+export default function AttentionList({ projects, inView, onSelect }) {
   return (
     <section className="pf-attention" data-node-id="dashboard.attention">
       <div className="pf-attention__head">
@@ -15,8 +15,14 @@ export default function AttentionList({ projects, onSelect }) {
       </div>
       {projects.length === 0 ? (
         <p className="empty pf-attention__empty">
-          <Icon name="circle-check" />
-          Every project is on track. Projects marked At Risk or Delayed show here, worst schedule gap first.
+          {inView === 0 ? (
+            'No projects in view.'
+          ) : (
+            <>
+              <Icon name="circle-check" />
+              Every project in view is on track. Projects marked At Risk or Delayed show here, worst schedule gap first.
+            </>
+          )}
         </p>
       ) : null}
       <div className="pf-attn-grid">
