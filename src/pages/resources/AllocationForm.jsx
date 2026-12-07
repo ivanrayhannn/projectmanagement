@@ -17,17 +17,17 @@ const FIELDS = { projectId: 'project', targetId: 'function or task', from: 'star
 /**
  * Side panel to assign people to a function or task of a project (PRD Module 4): several people at
  * once, each with the share of their work day it takes, over one period. With `allocation` it
- * changes that one assignment, or removes it.
+ * changes that one assignment, or removes it; `person` starts a new one with that person.
  */
-export default function AllocationForm({ open, onClose, allocation, projectId, db, today }) {
+export default function AllocationForm({ open, onClose, allocation, projectId, person, db, today }) {
   return (
     <Modal side open={open} onClose={onClose} eyebrow="Resources · Assignments" title={allocation ? `Edit ${allocation.id}` : 'Assign people'}>
-      {open ? <AllocationFields allocation={allocation} projectId={projectId} db={db} today={today} onDone={onClose} /> : null}
+      {open ? <AllocationFields allocation={allocation} projectId={projectId} person={person} db={db} today={today} onDone={onClose} /> : null}
     </Modal>
   )
 }
 
-function AllocationFields({ allocation, projectId, db, today, onDone }) {
+function AllocationFields({ allocation, projectId, person, db, today, onDone }) {
   const projects = db.projects
   const start = isWorkDay(today) ? today : nextWorkDay(today)
   const [draft, setDraft] = useState(() => ({
@@ -37,7 +37,7 @@ function AllocationFields({ allocation, projectId, db, today, onDone }) {
     from: allocation?.from ?? start,
     to: allocation?.to ?? '',
     note: allocation?.note ?? '',
-    rows: allocation ? [{ key: 0, person: allocation.person, percent: String(allocation.percent) }] : [{ key: 0, person: '', percent: '50' }],
+    rows: allocation ? [{ key: 0, person: allocation.person, percent: String(allocation.percent) }] : [{ key: 0, person: person ?? '', percent: '50' }],
   }))
   const [errors, setErrors] = useState({})
   const [tried, setTried] = useState(false)

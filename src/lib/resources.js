@@ -196,3 +196,43 @@ export function allocationErrors(draft, { db, today, editing = null }) {
   })
   return errors
 }
+
+// ---------- What a person holds ----------
+
+/**
+ * Everything a person holds, from three sources: their assignment lines (which count in the load),
+ * open tasks they are the assignee of, and open functions they are PIC of. Board and Function List
+ * work without an assignment line is returned apart, because it does not count in the load.
+ * Each item: { key, kind: 'function' | 'task', id, code, name, projectId, item (the record),
+ * allocation? }. Result: { active, upcoming, ended, unplanned }.
+ */
+export function heldBy(db, personId, today) {
+  const fnById = new Map(db.functions.map(f => [f.id, f]))
+  const taskById = new Map(db.tasks.map(t => [t.id, t]))
+  const describe = (kind, id) => {
+    if (kind === 'task') {
+      const t = taskById.get(id)
+      return { code: id, name: t?.title ?? 'Task not found', item: t ?? null, projectId: t?.target?.type === 'project' ? t.target.id : null }
+    }
+    const f = fnById.get(id)
+    return { code: f?.code ?? id, name: f?.name ?? 'Function not found', item: f ?? null, projectId: f?.projectId ?? null }
+  }
+
+  const lines = db.allocations.filter(a => a.person === personId)
+  const byState = { active: [], upcoming: [], ended: [] }
+  lines
+    .sort((x, y) => x.from.localeCompare(y.from) || x.id.localeCompare(y.id))
+    .forEach(a => {
+      byState[allocationState(a, today)].push({ key: a.id, kind: a.target.type, id: a.target.id, ...describe(a.target.type, a.target.id), projectId: a.projectId, allocation: a })
+    })
+
+  // Open work on the board or in the Function List with no assignment line running now or later.
+  const planned = new Set(lines.filter(a => a.to >= today).map(a => `${a.target.type}:${a.target.id}`))
+  const unplanned = [
+    ...db.tasks.filter(t => t.assignee === personId && t.status !== 'done' && !planned.has(`task:${t.id}`))
+      .map(t => ({ key: `task:${t.id}`, kind: 'task', id: t.id, ...describe('task', t.id) })),
+    ...db.functions.filter(f => f.pic === personId && f.status !== 'done' && !planned.has(`function:${f.id}`))
+      .map(f => ({ key: `function:${f.id}`, kind: 'function', id: f.id, ...describe('function', f.id) })),
+  ]
+  return { ...byState, unplanned }
+}

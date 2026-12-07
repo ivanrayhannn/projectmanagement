@@ -58,7 +58,7 @@ function ReactivateButton({ person }) {
  * `people` are the people the page filters let through, inactive ones included; `manpower` is
  * everyone (for the duplicate name check).
  */
-export default function ManpowerTable({ people, info, manpower, allocations }) {
+export default function ManpowerTable({ people, info, manpower, allocations, onOpenPerson }) {
   const role = useRole()
   const canManage = canManageManpower(role.id)
   const [query, setQuery] = useState('')
@@ -165,7 +165,7 @@ export default function ManpowerTable({ people, info, manpower, allocations }) {
                     <span className="rs-who">
                       <Avatar name={m.name} size="sm" />
                       <span>
-                        <span className="rs-person">{m.name}</span>
+                        <button type="button" className="rs-person rs-person-link" onClick={() => onOpenPerson(m.id)}>{m.name}</button>
                         <span className="meta-text">{m.role}</span>
                         {on ? null : (
                           <span className="rs-inactive" title={m.inactiveReason ?? undefined}>

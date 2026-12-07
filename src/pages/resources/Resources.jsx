@@ -13,6 +13,7 @@ import { useRole } from '../../lib/permissions.js'
 import { canManageManpower } from '../../store/actions.js'
 import AllocationForm from './AllocationForm.jsx'
 import ManpowerForm from './ManpowerForm.jsx'
+import PersonPanel from './PersonPanel.jsx'
 import ManpowerTable, { CompanyBadge } from './ManpowerTable.jsx'
 import './resources.css'
 
@@ -34,6 +35,8 @@ export default function Resources() {
   const [adding, setAdding] = useState(false)
   // Which assignment the side panel edits: null when closed, 'new' to assign people.
   const [allocating, setAllocating] = useState(null)
+  // A new assignment started from a person's panel starts with that person.
+  const [assignFor, setAssignFor] = useState(null)
   const { params } = useHashRoute()
   const mock = mockMode(params)
   const manpower = mock === 'empty' ? [] : db.manpower
@@ -47,7 +50,10 @@ export default function Resources() {
   const org = orgs.includes(params.get('org')) ? params.get('org') : 'all'
   const roles = [...new Set(manpower.map(m => m.role))].sort((x, y) => x.localeCompare(y))
   const role = roles.includes(params.get('role')) ? params.get('role') : 'all'
+  // The person whose held items are open in the side panel (?person=id), once the page has loaded.
+  const personParam = params.get('person')
   const load = useMockLoad(`resources:${projectId}:${company}:${org}:${role}`, mock)
+  const openPerson = load.status === 'ready' ? manpower.find(m => m.id === personParam) ?? null : null
 
   // Everyone the filters let through, inactive people included (the manpower table can show them);
   // the load tiles and heatmap count active people only.
@@ -254,7 +260,7 @@ export default function Resources() {
                     {people.map(m => (
                       <tr key={m.id}>
                         <th scope="row">
-                          <span className="rs-person">{m.name}</span>
+                          <button type="button" className="rs-person rs-person-link" onClick={() => setHashParams({ person: m.id })}>{m.name}</button>
                           <span className="meta-text">{m.role}</span>
                           <CompanyBadge person={m} />
                         </th>
@@ -278,7 +284,7 @@ export default function Resources() {
               </section>
             )}
 
-            <ManpowerTable people={listed} info={info} manpower={manpower} allocations={allocations} />
+            <ManpowerTable people={listed} info={info} manpower={manpower} allocations={allocations} onOpenPerson={id => setHashParams({ person: id })} />
 
             <section className="card" aria-labelledby="rs-assign-title">
               <div className="panel-head">
@@ -345,8 +351,10 @@ export default function Resources() {
                   </table>
                 </div>
               )}
-              <AllocationForm open={Boolean(allocating) && (allocating === 'new' || db.allocations.some(a => a.id === allocating))} onClose={() => setAllocating(null)}
-                allocation={allocating && allocating !== 'new' ? db.allocations.find(a => a.id === allocating) : null} projectId={projectId} db={db} today={TODAY} />
+              <PersonPanel person={openPerson} db={db} today={TODAY} canManage={canManage} onClose={() => setHashParams({ person: null })}
+                onAssign={id => { setAssignFor(id); setAllocating('new') }} onEditAllocation={id => setAllocating(id)} />
+              <AllocationForm open={Boolean(allocating) && (allocating === 'new' || db.allocations.some(a => a.id === allocating))} onClose={() => { setAllocating(null); setAssignFor(null) }}
+                allocation={allocating && allocating !== 'new' ? db.allocations.find(a => a.id === allocating) : null} projectId={projectId} person={assignFor} db={db} today={TODAY} />
             </section>
           </>
         )}

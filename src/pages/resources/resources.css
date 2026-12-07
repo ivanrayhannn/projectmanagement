@@ -601,3 +601,162 @@
 .rs-assign tbody td:nth-child(2) {
   white-space: nowrap;
 }
+
+/* A person's name opens what they hold */
+.rs-person-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+.rs-person-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.rs-person-link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-compact);
+}
+
+@media (pointer: coarse) {
+  .rs-person-link {
+    min-height: 44px;
+  }
+}
+
+/* Person panel: what they hold */
+.rs-personpanel {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.rs-person-sum {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.rs-person-sum__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+}
+
+.rs-person-sum__facts > div {
+  display: grid;
+  gap: 2px;
+}
+
+.rs-person-sum__facts dd {
+  margin: 0;
+  color: var(--color-text-strong);
+}
+
+.rs-held {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rs-held__head {
+  display: grid;
+  gap: 2px;
+}
+
+.rs-held__heading {
+  margin: 0;
+  font-size: var(--text-body-md);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-strong);
+}
+
+.rs-held--ended > summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.rs-held__count {
+  margin-left: var(--space-1);
+  color: var(--color-text-faint);
+  font-weight: var(--weight-regular, 400);
+}
+
+.rs-held__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-control);
+  list-style: none;
+}
+
+.rs-held__item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.rs-held__item + .rs-held__item {
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+
+.rs-held__item > iconify-icon {
+  margin-top: 3px;
+  color: var(--color-text-faint);
+}
+
+.rs-held__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rs-held__title a {
+  color: var(--color-text-strong);
+}
+
+.rs-held__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.rs-held__empty {
+  padding: var(--space-8) var(--space-4);
+  border: var(--border-hairline) dashed var(--color-border-strong);
+  border-radius: var(--radius-control);
+}
+
+@media (pointer: coarse) {
+  .rs-held--ended > summary {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rs-held__item {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+
+  .rs-held__side {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
