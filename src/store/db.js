@@ -40,6 +40,7 @@ function seed() {
     scheduleItems: SCHEDULE_ITEMS,
     scheduleRevisions: SCHEDULE_REVISIONS,
     boardColumns: BOARD_COLUMNS,
+    phaseNames: [],
   })
 }
 

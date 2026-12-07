@@ -655,6 +655,22 @@ export function importFunctions(projectId, summary) {
   return n
 }
 
+// ---------- Master Schedule: phase names ----------
+/** Who may plan a project's schedule and name its phases: a PM or an admin. */
+export const canPlanSchedule = (role = getRole()) => role === 'admin' || role === 'pm'
+
+/** Save a project's phase names ({ [phase]: label }); a standard name is not stored. Returns false when refused. */
+export function savePhaseNames(projectId, draft) {
+  if (!canPlanSchedule()) {
+    toast(`As ${roleById[getRole()].label} you cannot rename the phases`, 'warning')
+    return false
+  }
+  const renamed = Object.entries(draft).map(([phase, label]) => ({ projectId, phase, label: label.trim() })).filter(n => n.label !== n.phase)
+  updateDb(db => ({ ...db, phaseNames: [...(db.phaseNames ?? []).filter(n => n.projectId !== projectId), ...renamed] }))
+  toast('Phase names saved')
+  return true
+}
+
 // ---------- Master Schedule: baseline revisions (PRD business rule 3) ----------
 const fullName = () => memberById[CURRENT_MEMBER_ID].name
 

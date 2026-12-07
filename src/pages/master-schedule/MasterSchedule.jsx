@@ -11,6 +11,10 @@ import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { DEPENDENCY_TYPES, buildSchedule } from '../../lib/schedule.js'
 import { TODAY, formatDate, workDays } from '../../lib/dates.js'
 import BaselinePanel, { RebaselineModal } from './BaselinePanel.jsx'
+import PhaseNames from './PhaseNames.jsx'
+import { phaseLabels } from '../../data/schedule.js'
+import { canPlanSchedule } from '../../store/actions.js'
+import { useRole } from '../../lib/permissions.js'
 import { dragModes, draggedDates, useBarDrag } from './useBarDrag.js'
 import DependencyLines from './DependencyLines.jsx'
 import { ZOOM_OPTIONS, buildRange } from './timeScale.js'
@@ -194,7 +198,7 @@ function Track({ range, children }) {
   )
 }
 
-function ItemRow({ row, range, showBaseline, showCritical, names, dragger }) {
+function ItemRow({ row, range, showBaseline, showCritical, names, labels, dragger }) {
   const state = STATE[row.state]
   const after = row.dependsOn ? names.get(row.dependsOn) : null
   const type = DEPENDENCY_TYPES[row.dependencyType ?? 'FS']
@@ -207,7 +211,7 @@ function ItemRow({ row, range, showBaseline, showCritical, names, dragger }) {
             {row.name}
           </span>
           <span className="ms-name__meta">
-            <span className="meta-text">{row.fn ? row.fn.code : row.isMilestone ? 'Milestone' : row.phase}</span>
+            <span className="meta-text">{row.fn ? row.fn.code : row.isMilestone ? 'Milestone' : labels[row.phase] ?? row.phase}</span>
             {showCritical && row.critical ? (
               <span className="ms-crit" title={`On the critical path · float ${floatText(row.float)}`}>
                 Critical<span className="sr-only">, float {floatText(row.float, true)}</span>
@@ -242,7 +246,8 @@ function ItemRow({ row, range, showBaseline, showCritical, names, dragger }) {
   )
 }
 
-function PhaseRows({ phase, range, showBaseline, showCritical, names, dragger }) {
+function PhaseRows({ phase, range, showBaseline, showCritical, names, labels, dragger }) {
+  const label = labels[phase.name] ?? phase.name
   const id = 'ms-phase-' + phase.name.toLowerCase().replace(/[^a-z]+/g, '-')
   const forecast = phase.children.some(r => r.current.forecast && r.current.end === phase.current.end)
   return (
@@ -250,7 +255,7 @@ function PhaseRows({ phase, range, showBaseline, showCritical, names, dragger })
       <tr className="ms-row ms-row--phase">
         <th scope="rowgroup" id={id} className="ms-col ms-col--name">
           <span className="ms-name">
-            <span className="ms-name__title">{phase.name}</span>
+            <span className="ms-name__title">{label}</span>
             <span className="meta-text">{phase.children.length} {phase.children.length === 1 ? 'item' : 'items'}</span>
           </span>
         </th>
@@ -263,14 +268,14 @@ function PhaseRows({ phase, range, showBaseline, showCritical, names, dragger })
           <span
             className="ms-summary"
             style={span(range, phase.current.start, phase.current.end)}
-            title={`${phase.name} · ${formatDate(phase.current.start)} to ${formatDate(phase.current.end)} · baseline ${formatDate(phase.start)} to ${formatDate(phase.end)} · ${phase.progress}%`}
+            title={`${label} · ${formatDate(phase.current.start)} to ${formatDate(phase.current.end)} · baseline ${formatDate(phase.start)} to ${formatDate(phase.end)} · ${phase.progress}%`}
             aria-hidden="true"
           ></span>
           {showBaseline ? <span className="ms-baseline" style={span(range, phase.start, phase.end)} aria-hidden="true"></span> : null}
           <SlipLabel range={range} end={phase.current.end} baselineEnd={phase.end} days={phase.variance} />
         </Track>
       </tr>
-      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} dragger={dragger} />)}
+      {phase.children.map(row => <ItemRow key={row.id} row={row} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} labels={labels} dragger={dragger} />)}
     </tbody>
   )
 }
@@ -365,6 +370,9 @@ export default function MasterSchedule() {
   const baseline = revisions.filter(r => r.status === 'Approved').sort((a, b) => b.version - a.version)[0]
   const pending = revisions.find(r => r.status === 'Pending')
   const [panelOpen, setPanelOpen] = useState(false)
+  const [namesOpen, setNamesOpen] = useState(false)
+  const role = useRole()
+  const labels = useMemo(() => phaseLabels(db.phaseNames, project?.id), [db.phaseNames, project?.id])
   // A bar dragged to new dates asks for a baseline change (PRD flow 4): { candidates } for the request.
   const [request, setRequest] = useState(null)
   const dragger = useBarDrag({
@@ -510,6 +518,12 @@ export default function MasterSchedule() {
                   {pending ? <span className="ms-pending-dot" title={`v${pending.version} waiting for approval`}><span className="sr-only">, v{pending.version} waiting for approval</span></span> : null}
                 </button>
               ) : null}
+              {canPlanSchedule(role.id) ? (
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setNamesOpen(true)}>
+                  <Icon name="pencil" />
+                  Phase names
+                </button>
+              ) : null}
               {ready ? (
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => jumpToToday()}>
                   <Icon name="calendar-days" />
@@ -533,7 +547,7 @@ export default function MasterSchedule() {
           {load.status !== 'ready' ? null : !schedule.rows.length ? (
             <div className="ms-state">
               <Icon name="chart-gantt" />
-              <p><strong>No schedule yet.</strong> Plan the phases from Requirement to Hypercare, then submit baseline v1 for PM approval.</p>
+              <p><strong>No schedule yet.</strong> Plan the phases from {labels.Requirement} to {labels.Hypercare}, then submit baseline v1 for PM approval.</p>
               <p className="hint">Development items link to functions, so start from the Function List of {project.name}.</p>
               <a className="btn btn--primary btn--sm" href={`#/functions?project=${project.id}`}>
                 <Icon name="list-tree" />
@@ -588,7 +602,7 @@ export default function MasterSchedule() {
                       <TimelineHead range={range} />
                     </tr>
                   </thead>
-                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} dragger={dragger} />)}
+                  {schedule.phases.map(phase => <PhaseRows key={phase.name} phase={phase} range={range} showBaseline={showBaseline} showCritical={showCritical} names={names} labels={labels} dragger={dragger} />)}
                 </table>
                 {showLinks ? (
                   <DependencyLines
@@ -617,6 +631,8 @@ export default function MasterSchedule() {
           intro="The new dates come from the bar you moved. A PM approves them before they become the baseline."
         />
       ) : null}
+
+      <PhaseNames open={namesOpen} onClose={() => setNamesOpen(false)} project={project} labels={labels} />
 
       <BaselinePanel
         open={panelOpen}

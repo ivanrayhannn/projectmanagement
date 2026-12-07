@@ -1072,3 +1072,42 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
+
+/* Phase names panel: one field per phase, in phase order. */
+.pn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pn .hint {
+  margin: 0;
+}
+
+.pn__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pn__row {
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+
+.pn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pn__actions-end {
+  display: inline-flex;
+  gap: var(--space-2);
+}

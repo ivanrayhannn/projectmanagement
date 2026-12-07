@@ -82,3 +82,28 @@ export const SCHEDULE_REVISIONS = [
     changes: [],
   },
 ]
+
+// A project's own names for the phases (PRD Master Schedule; e.g. TMAP's "UR · User Requirement" for
+// Requirement). The seven phases and their order stay; only the names change. Stored as
+// [{ projectId, phase, label }] for renamed phases only, like the API's schedule_phase_names.
+export const PHASE_LABEL_MAX = 40
+
+/** The project's name for each phase: { [phase]: label }, standard names where none is set. */
+export function phaseLabels(names, projectId) {
+  const own = new Map((names ?? []).filter(n => n.projectId === projectId).map(n => [n.phase, n.label]))
+  return Object.fromEntries(SCHEDULE_PHASES.map(phase => [phase, own.get(phase) ?? phase]))
+}
+
+/** Problems with a draft of phase names ({ [phase]: label }), by phase. Empty when it can be saved. */
+export function phaseNameErrors(draft) {
+  const errors = {}
+  const seen = new Map()
+  for (const phase of SCHEDULE_PHASES) {
+    const label = (draft[phase] ?? '').trim()
+    if (!label) errors[phase] = 'Give the phase a name.'
+    else if (label.length > PHASE_LABEL_MAX) errors[phase] = `Keep it to ${PHASE_LABEL_MAX} characters.`
+    else if (seen.has(label.toLowerCase())) errors[phase] = `“${label}” is already the name of ${seen.get(label.toLowerCase())}.`
+    else seen.set(label.toLowerCase(), phase)
+  }
+  return errors
+}
