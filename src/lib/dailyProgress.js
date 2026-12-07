@@ -5,6 +5,9 @@ import { addDays, addWorkDays, subWorkDays, toDate } from './dates.js'
 
 const weekday = iso => toDate(iso).getUTCDay()
 
+/** A step's name inside a sentence: "finish", "user review", but "IS review". */
+export const stepName = step => (step.label.startsWith('IS') ? step.label : step.label.toLowerCase())
+
 /** Weekday (0 Sunday … 6 Saturday) of a project's weekly meeting. */
 export const meetingDayOf = projectId => MEETING_DAY[projectId] ?? 4
 
@@ -224,8 +227,8 @@ export function resultErrors(result) {
     const date = result[step.id]
     if (!date || i === 0) return
     const before = DOC_STEPS[i - 1]
-    if (!result[before.id]) errors[step.id] = `Record the ${before.label.toLowerCase()} first.`
-    else if (result[before.id] > date) errors[step.id] = `${step.label} cannot be before the ${before.label.toLowerCase()}.`
+    if (!result[before.id]) errors[step.id] = `Record the ${stepName(before)} first.`
+    else if (result[before.id] > date) errors[step.id] = `${step.label} cannot be before the ${stepName(before)}.`
   })
   return errors
 }
@@ -289,5 +292,33 @@ export function changeErrors(draft, entry, entries) {
   if (!Object.keys(errors).length && hours === entry.hours && progress === entry.progress && activity === entry.activity) {
     errors.hours = 'Nothing changes yet: change the hours, progress or activity.'
   }
+  return errors
+}
+
+/**
+ * Problems with a change asked for a locked result of a document function ({ step, to, reason }),
+ * by field. `to` is the corrected day, or '' when the step was not done after all.
+ */
+export function resultChangeErrors(fn, draft, today) {
+  const errors = {}
+  const step = DOC_STEPS.find(s => s.id === draft.step)
+  if (!step) errors.step = 'Choose the step to change.'
+  else {
+    const from = fn.result[step.id] ?? ''
+    if (!from || today <= editableUntil(from)) errors.step = 'Only a locked result needs approval; change an open one directly.'
+    else if (draft.to && draft.to > today) errors.to = 'Pick a day up to today.'
+    else if ((draft.to ?? '') === from) errors.to = 'Pick a different day, or mark the step as not done.'
+    else if (!draft.to && DOC_STEPS.slice(DOC_STEPS.indexOf(step) + 1).some(s => fn.result[s.id])) {
+      const later = DOC_STEPS.slice(DOC_STEPS.indexOf(step) + 1).find(s => fn.result[s.id])
+      errors.to = `The ${stepName(later)} is recorded, so the ${stepName(step)} cannot be undone.`
+    } else {
+      const order = resultErrors({ ...fn.result, [step.id]: draft.to || null })
+      const problem = order[step.id] ?? Object.values(order)[0]
+      if (problem) errors.to = problem
+    }
+  }
+  const reason = (draft.reason ?? '').trim()
+  if (!reason) errors.reason = 'Tell the PM why the result should change.'
+  else if (reason.length > REASON_MAX) errors.reason = `Keep it to ${REASON_MAX} characters.`
   return errors
 }

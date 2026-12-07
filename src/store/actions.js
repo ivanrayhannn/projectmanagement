@@ -725,6 +725,35 @@ export function withdrawEntryChange(id) {
   return true
 }
 
+/** Ask a PM to change a locked result of a document function: { step, to ('' = not done), reason }. */
+export function requestResultChange(planId, no, data) {
+  if (!canLogProgress()) {
+    toast(`As ${roleById[getRole()].label} you cannot ask for changes`, 'warning')
+    return false
+  }
+  const fn = getDb().docPlans.find(p => p.id === planId)?.functions.find(f => f.no === no)
+  if (!fn || fn.change) {
+    toast('A change for this function is already waiting for the PM', 'warning')
+    return false
+  }
+  const change = { step: data.step, from: fn.result[data.step], to: data.to || null, reason: data.reason.trim(), requestedAt: TODAY, requestedBy: CURRENT_MEMBER_ID }
+  updateDb(db => ({
+    ...db,
+    docPlans: db.docPlans.map(p => (p.id === planId ? { ...p, functions: p.functions.map(f => (f.no === no ? { ...f, change } : f)) } : p)),
+  }))
+  toast(`Change to ${fn.name} sent to the PM for approval`)
+  return true
+}
+
+/** Take back a waiting change request of a document function. */
+export function withdrawResultChange(planId, no) {
+  updateDb(db => ({
+    ...db,
+    docPlans: db.docPlans.map(p => (p.id === planId ? { ...p, functions: p.functions.map(f => (f.no === no ? { ...f, change: null } : f)) } : p)),
+  }))
+  toast('Change request withdrawn')
+}
+
 /** Record the result dates of one function of a document plan ({ start, finish, isReview, userReview }). */
 export function recordDocResult(planId, no, result) {
   if (!canLogProgress()) {

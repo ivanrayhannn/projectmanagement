@@ -4,9 +4,11 @@ import Tag from '../../components/ui/Tag.jsx'
 import { useRole } from '../../lib/permissions.js'
 import { canLogProgress } from '../../store/actions.js'
 import ResultForm from './ResultForm.jsx'
+import ResultChange from './ResultChange.jsx'
+import { withdrawResultChange } from '../../store/actions.js'
 import { DOC_STATUS, DOC_STEPS } from '../../data/dailyProgress.js'
 import { addDays, formatDate, formatShort, monthLabel, toDate, weekStart } from '../../lib/dates.js'
-import { docRollup, docStatus, finishesOn, lateSteps, marksOf, openDays, picSummary, planSpan, reportWeeks } from '../../lib/dailyProgress.js'
+import { docRollup, docStatus, editableUntil, finishesOn, lateSteps, marksOf, openDays, picSummary, planSpan, reportWeeks } from '../../lib/dailyProgress.js'
 
 const WINDOW_DAYS = 21
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -40,6 +42,8 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
   const canRecord = canLogProgress(role.id)
   // The Record progress panel: null when closed, else the function it opens on (or undefined).
   const [recording, setRecording] = useState(null)
+  // The change request modal for a locked result: { no, step }, or null.
+  const [asking, setAsking] = useState(null)
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(from, i))
 
   const statuses = new Map(plan.functions.map(f => [f.no, docStatus(f, asOf)]))
@@ -125,7 +129,7 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
               </tr>
             </thead>
             {shown.map(f => (
-              <FunctionRows key={f.no} fn={f} status={statuses.get(f.no)} days={days} asOf={asOf} cutoff={cutoff} onRecord={canRecord ? () => setRecording({ no: f.no }) : null} />
+              <FunctionRows key={f.no} fn={f} status={statuses.get(f.no)} days={days} asOf={asOf} cutoff={cutoff} onRecord={canRecord ? () => setRecording({ no: f.no }) : null} onWithdraw={canRecord ? () => withdrawResultChange(plan.id, f.no) : null} />
             ))}
             <tfoot>
               {['plan', 'result'].map(kind => (
@@ -144,7 +148,26 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
         {shown.length === 0 ? <p className="dp-empty hint">No functions for this PIC.</p> : null}
       </section>
 
-      <ResultForm open={recording !== null} onClose={() => setRecording(null)} plan={plan} phaseLabel={phaseLabel} today={asOf} initialNo={recording?.no} />
+      <ResultForm
+        open={recording !== null}
+        onClose={() => setRecording(null)}
+        plan={plan}
+        phaseLabel={phaseLabel}
+        today={asOf}
+        initialNo={recording?.no}
+        onAsk={(no, step) => {
+          setRecording(null)
+          setAsking({ no, step })
+        }}
+      />
+      <ResultChange
+        open={asking !== null}
+        onClose={() => setAsking(null)}
+        plan={plan}
+        fn={plan.functions.find(f => f.no === asking?.no) ?? null}
+        step={asking?.step}
+        today={asOf}
+      />
 
       <div className="dp-summaries">
         <section className="card" aria-labelledby="dp-rollup-title">
@@ -246,7 +269,7 @@ function dayClass(day, asOf, cutoff) {
   return ['dp-day', weekend && 'is-weekend', day === asOf && 'is-today', day === cutoff && 'is-cutoff'].filter(Boolean).join(' ')
 }
 
-function FunctionRows({ fn, status, days, asOf, cutoff, onRecord }) {
+function FunctionRows({ fn, status, days, asOf, cutoff, onRecord, onWithdraw }) {
   const marks = marksOf(fn)
   const late = new Set(lateSteps(fn, asOf).map(s => s.id))
   const meta = DOC_STATUS[status]
@@ -258,7 +281,7 @@ function FunctionRows({ fn, status, days, asOf, cutoff, onRecord }) {
             <th scope="rowgroup" rowSpan={2} className="dp-grid__fn">
               <span className="dp-fn__name">
                 <span className="dp-fn__no">{fn.no}</span>
-                {onRecord && status !== 'finished' ? (
+                {onRecord && (status !== 'finished' || DOC_STEPS.some(s => fn.result[s.id] && asOf <= editableUntil(fn.result[s.id]))) ? (
                   <button type="button" className="link-btn dp-fn__record" onClick={onRecord} title="Record progress">
                     {fn.name}
                     <span className="sr-only">, record progress</span>
@@ -270,6 +293,15 @@ function FunctionRows({ fn, status, days, asOf, cutoff, onRecord }) {
                 <Tag tone={meta.tone}>{meta.label}</Tag>
               </span>
               <span className="dp-fn__meta meta-text">Vendor {fn.vendorPic} · User {fn.userPic}</span>
+              {fn.change ? (
+                <span className="dp-fn__meta dp-fn__change">
+                  <Tag tone="warning" icon="hourglass">Change waiting</Tag>
+                  <span className="meta-text">
+                    {DOC_STEPS.find(s => s.id === fn.change.step)?.label} {formatShort(fn.change.from)} to {fn.change.to ? formatShort(fn.change.to) : 'not done'}
+                  </span>
+                  {onWithdraw ? <button type="button" className="link-btn" onClick={onWithdraw}>Withdraw<span className="sr-only"> the change request for {fn.name}</span></button> : null}
+                </span>
+              ) : null}
               {late.size ? <span className="dp-fn__meta meta-text dp-late">{DOC_STEPS.filter(s => late.has(s.id)).map(s => s.label).join(', ')} late</span> : null}
             </th>
           ) : null}

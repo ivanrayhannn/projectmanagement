@@ -746,3 +746,45 @@
   margin: 0;
   color: var(--color-text);
 }
+
+/* Change requests for UR/DR results */
+.dp-step-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dp-step__ask {
+  align-self: flex-end;
+}
+
+.dp-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  align-self: end;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.dp-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-warning);
+}
+
+.dp-fn__change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: 2px;
+}
+
+@media (pointer: coarse) {
+  .dp-fn__change .link-btn {
+    min-height: 44px;
+  }
+}
