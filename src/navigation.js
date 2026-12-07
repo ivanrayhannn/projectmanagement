@@ -25,6 +25,7 @@ export const NAV_GROUPS = [
       { route: '/resources', label: 'Resources', icon: 'gauge' },
       { route: '/daily', label: 'Daily Progress', icon: 'notebook-pen' },
       { route: '/board', label: 'Kanban Board', icon: 'columns-3' },
+      { route: '/backlog', label: 'Backlog & Sprint', icon: 'list-ordered' },
       { route: '/assignments', label: 'Assignment & My Tasks', icon: 'users-round' },
       { route: '/work-history', label: 'Work History', icon: 'history' },
     ],

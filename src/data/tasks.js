@@ -67,17 +67,17 @@ export const TASKS = [
     attachments: [{ name: 'CR-WhatsApp-intake-draft.pdf', kind: 'PDF' }],
   },
   {
-    id: 'TSK-214', title: 'ASN rejected by vendor when a carton count is zero', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 3, due: '2026-11-27', priority: 'Urgent', labels: ['EDI', 'Vendor'],
+    id: 'TSK-214', title: 'ASN rejected by vendor when a carton count is zero', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, sprint: 'SPR-EDI-6', points: 2, rank: 3, estimate: 3, due: '2026-11-27', priority: 'Urgent', labels: ['EDI', 'Vendor'],
     type: 'bug', reporter: 'ardy',
     description: 'The vendor gateway rejects an 856 whose pack level has a carton count of 0. Found while testing the segment map in TSK-210.',
     links: [{ type: 'relates', id: 'TSK-210' }],
   },
   {
-    id: 'TSK-213', title: 'Map HL loop levels (shipment, order, pack)', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 4, due: '2026-11-27', priority: 'High', labels: ['EDI'],
+    id: 'TSK-213', title: 'Map HL loop levels (shipment, order, pack)', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, sprint: 'SPR-EDI-6', estimate: 4, due: '2026-11-27', priority: 'High', labels: ['EDI'],
     type: 'subtask', parentId: 'TSK-210',
   },
   {
-    id: 'TSK-210', title: 'Map EDI 856 ASN segments to vendor spec', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, ticketId: 'FD-48139', estimate: 12, due: '2026-11-28', priority: 'High', labels: ['EDI', 'Vendor'],
+    id: 'TSK-210', title: 'Map EDI 856 ASN segments to vendor spec', status: 'progress', assignee: 'bayu', target: { type: 'project', id: 'edi' }, sprint: 'SPR-EDI-6', points: 8, rank: 1, ticketId: 'FD-48139', estimate: 12, due: '2026-11-28', priority: 'High', labels: ['EDI', 'Vendor'],
     type: 'task', reporter: 'jundi',
     links: [{ type: 'relates', id: 'TSK-214' }],
     acceptance: [
@@ -132,4 +132,19 @@ export const TASKS = [
   { id: 'TSK-201', title: 'Hypercare roster for ITSM go-live', status: 'done', assignee: 'rangga', target: { type: 'project', id: 'itsm' }, estimate: 3, due: '2026-11-19', priority: 'Low', labels: ['Hypercare'] },
   { id: 'TSK-200', title: 'Service catalogue screens — ITSM portal', status: 'open', assignee: 'ilham', target: { type: 'project', id: 'itsm' }, estimate: 14, due: '2026-12-05', priority: 'Medium', labels: ['UI'] },
   { id: 'TSK-199', title: 'Parallel run day-12 batch review', status: 'open', assignee: 'jundi', target: { type: 'project', id: 'core' }, estimate: 4, due: '2026-11-27', priority: 'High', labels: ['Parallel run'], functionId: 'f-core-07' },
+  // Backlog & Sprint (Module 7) items of the Vendor EDI Gateway: sprint 6 is running, sprint 7 is planned,
+  // the rest wait in the backlog in rank order.
+  { id: 'TSK-215', title: 'ASN batch upload from the warehouse system', status: 'progress', assignee: 'ilham', target: { type: 'project', id: 'edi' }, estimate: 10, due: '2026-11-27', priority: 'High', labels: ['EDI', 'ASN'], type: 'story', reporter: 'jundi', sprint: 'SPR-EDI-6', points: 5, rank: 2 },
+  { id: 'TSK-216', title: 'Show ASN status per shipment to the vendor', status: 'open', assignee: 'ilham', target: { type: 'project', id: 'edi' }, estimate: 8, due: '2026-11-27', priority: 'Medium', labels: ['EDI', 'UI'], type: 'story', reporter: 'jundi', sprint: 'SPR-EDI-6', points: 3, rank: 4 },
+  { id: 'TSK-217', title: 'SIT: ASN round trip with the vendor sandbox', status: 'open', assignee: 'ardy', target: { type: 'project', id: 'edi' }, estimate: 6, due: '2026-11-27', priority: 'High', labels: ['EDI', 'SIT'], type: 'task', reporter: 'rangga', sprint: 'SPR-EDI-6', points: 3, rank: 5 },
+  { id: 'TSK-218', title: 'Purchase order lookup by vendor PO number', status: 'done', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 6, due: '2026-11-20', priority: 'Medium', labels: ['EDI'], type: 'story', reporter: 'jundi', sprint: 'SPR-EDI-6', points: 3, rank: 6 },
+  { id: 'TSK-219', title: 'Resend a failed ASN from the error queue', status: 'done', assignee: 'ilham', target: { type: 'project', id: 'edi' }, estimate: 5, due: '2026-11-19', priority: 'Medium', labels: ['EDI'], type: 'story', reporter: 'jundi', sprint: 'SPR-EDI-6', points: 2, rank: 7 },
+  { id: 'TSK-220', title: 'Draft invoice 810 from a shipped ASN', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 14, due: '2026-12-11', priority: 'High', labels: ['EDI', 'Invoice'], type: 'story', reporter: 'jundi', sprint: 'SPR-EDI-7', points: 8, rank: 8 },
+  { id: 'TSK-221', title: 'Partner dashboard: documents sent and failed per day', status: 'open', assignee: 'ilham', target: { type: 'project', id: 'edi' }, estimate: 10, due: '2026-12-11', priority: 'Medium', labels: ['EDI', 'Dashboard'], type: 'story', reporter: 'rangga', sprint: 'SPR-EDI-7', points: 5, rank: 9 },
+  { id: 'TSK-222', title: 'SIT script: invoice 810 happy path and rejects', status: 'open', assignee: 'ardy', target: { type: 'project', id: 'edi' }, estimate: 6, due: '2026-12-11', priority: 'Medium', labels: ['EDI', 'SIT'], type: 'task', reporter: 'rangga', sprint: 'SPR-EDI-7', points: 3, rank: 10 },
+  { id: 'TSK-223', title: 'Vendor gets an email when an ASN is rejected', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 5, due: '2026-12-18', priority: 'Medium', labels: ['EDI', 'Notification'], type: 'story', reporter: 'jundi', points: 3, rank: 11 },
+  { id: 'TSK-224', title: 'Archive EDI documents older than 13 months', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 8, due: '2026-12-18', priority: 'Low', labels: ['EDI', 'Retention'], type: 'story', reporter: 'rangga', points: 5, rank: 12 },
+  { id: 'TSK-225', title: 'Map the 846 inventory advice for the second vendor', status: 'open', assignee: 'jundi', target: { type: 'project', id: 'edi' }, estimate: 12, due: '2026-12-18', priority: 'Medium', labels: ['EDI', 'Vendor'], type: 'story', reporter: 'rangga', points: 8, rank: 13 },
+  { id: 'TSK-226', title: 'Retry AS2 sends when the partner is offline', status: 'open', assignee: 'bayu', target: { type: 'project', id: 'edi' }, estimate: 6, due: '2026-12-18', priority: 'High', labels: ['EDI', 'AS2'], type: 'story', reporter: 'jundi', rank: 14 },
+  { id: 'TSK-227', title: 'Gateway audit trail export for the vendor audit', status: 'open', assignee: 'jundi', target: { type: 'project', id: 'edi' }, estimate: 4, due: '2026-12-18', priority: 'Low', labels: ['EDI', 'Audit'], type: 'task', reporter: 'rangga', rank: 15 },
 ]

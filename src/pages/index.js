@@ -12,6 +12,7 @@ const MasterSchedule = lazy(() => import('./master-schedule/MasterSchedule.jsx')
 const Resources = lazy(() => import('./resources/Resources.jsx'))
 const DailyProgress = lazy(() => import('./daily-progress/DailyProgress.jsx'))
 const TaskBoard = lazy(() => import('./task-board/TaskBoard.jsx'))
+const Backlog = lazy(() => import('./backlog/Backlog.jsx'))
 const Assignments = lazy(() => import('./assignments/Assignments.jsx'))
 const WorkHistory = lazy(() => import('./work-history/WorkHistory.jsx'))
 const MaintenanceAgreements = lazy(() => import('./maintenance/MaintenanceAgreements.jsx'))
@@ -33,6 +34,7 @@ export const PAGES = [
   { id: 'resources', title: 'Resources', route: '/resources', component: Resources },
   { id: 'daily-progress', title: 'Daily Progress', route: '/daily', component: DailyProgress },
   { id: 'task-board', title: 'Kanban Board', route: '/board', component: TaskBoard },
+  { id: 'backlog', title: 'Backlog & Sprint', route: '/backlog', component: Backlog },
   { id: 'assignments', title: 'Assignment & My Tasks', route: '/assignments', component: Assignments },
   { id: 'work-history', title: 'Work History', route: '/work-history', component: WorkHistory },
   { id: 'maintenance', title: 'Maintenance Agreements', route: '/maintenance', component: MaintenanceAgreements },

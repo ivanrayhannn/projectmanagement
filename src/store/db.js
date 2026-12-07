@@ -18,9 +18,10 @@ import { SCHEDULE_ITEMS, SCHEDULE_REVISIONS } from '../data/schedule.js'
 import { BOARD_COLUMNS } from '../data/kanban.js'
 import { DAILY_ENTRIES, DOC_PLANS } from '../data/dailyProgress.js'
 import { ALLOCATIONS, MANPOWER } from '../data/resources.js'
+import { SPRINTS } from '../data/sprints.js'
 
 // Bump the version when the seed shape changes, so old saves do not hide new demo data.
-const STORAGE_KEY = 'dxhub-prototype-v2'
+const STORAGE_KEY = 'dxhub-prototype-v3'
 
 function seed() {
   return structuredClone({
@@ -47,6 +48,7 @@ function seed() {
     dailyEntries: DAILY_ENTRIES,
     manpower: MANPOWER,
     allocations: ALLOCATIONS,
+    sprints: SPRINTS,
   })
 }
 
