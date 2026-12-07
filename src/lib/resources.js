@@ -278,3 +278,31 @@ export const LOAD_FILTERS = {
   full: { label: '80% and over', test: loads => loads.some(l => l && l.percent >= 80) },
   over: { label: 'Over 100%', test: loads => loads.some(l => l && l.percent > 100) },
 }
+
+// ---------- One heatmap cell: a person's week ----------
+
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+
+/**
+ * A person's week in detail: each weekday with its load (or the day off), and each assignment line
+ * that runs in the week with the work days it covers and the hours that makes. Null when the week
+ * has no work day. { ...weekLoad, monday, days: [{ date, name, load, off }], lines: [{ allocation,
+ * days, hours }] }
+ */
+export function weekDetail(allocations, member, monday, dayOffOf) {
+  const load = weekLoad(allocations, member, monday)
+  const days = WEEKDAY_NAMES.map((name, i) => {
+    const date = addDays(monday, i)
+    return { date, name, load: dayLoad(allocations, member.id, date), off: dayOffOf(date) }
+  })
+  if (!load) return { monday, days, lines: [], percent: null }
+  const work = days.filter(d => d.load != null).map(d => d.date)
+  const lines = load.items
+    .map(a => {
+      const covered = work.filter(d => a.from <= d && d <= a.to).length
+      return { allocation: a, days: covered, hours: Math.round((a.percent / 100) * member.hoursPerDay * covered * 10) / 10 }
+    })
+    .filter(l => l.days > 0)
+    .sort((x, y) => y.hours - x.hours || x.allocation.id.localeCompare(y.allocation.id))
+  return { ...load, monday, days, lines }
+}

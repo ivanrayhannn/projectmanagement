@@ -22,7 +22,7 @@ const hoursText = h => `${Number.isInteger(h) ? h : h.toFixed(1)} h`
  * quick ranges and Earlier/Later steps of the range's own length; "Show" keeps only people who
  * reach 80% or go over 100% in some week of the range (?load). The last row is the team average.
  */
-export default function Heatmap({ people: all, allocations, thisWeek, params, onOpenPerson }) {
+export default function Heatmap({ people: all, allocations, thisWeek, params, onOpenPerson, onOpenCell, openCell }) {
   const [sort, setSort] = useState('company')
   const range = heatRange(params.get('from'), params.get('to'), thisWeek)
   const weeks = range.weeks
@@ -57,7 +57,7 @@ export default function Heatmap({ people: all, allocations, thisWeek, params, on
       <div className="panel-head">
         <div className="panel-head__text">
           <h2 id="rs-heat-title" className="card-title">Weekly load</h2>
-          <span className="hint">Average load over each week's work days. Hover or focus a cell for the hours.</span>
+          <span className="hint">Average load over each week's work days. Select a cell to see the week day by day.</span>
         </div>
         <ul className="rs-legend" aria-label="Load bands">
           {Object.entries(LOAD_BANDS).map(([id, b]) => (
@@ -148,16 +148,18 @@ export default function Heatmap({ people: all, allocations, thisWeek, params, on
                   <CompanyBadge person={m} />
                 </th>
                 {loads.get(m.id).map((l, i) => (
-                  <td key={weeks[i]} tabIndex={l ? 0 : undefined}
-                    className={'num rs-heat' + (l ? ` rs-heat--${l.band}` : ' rs-heat--none') + (weeks[i] === thisWeek ? ' is-now' : '')}
+                  <td key={weeks[i]}
+                    className={'num rs-heat' + (l ? ` rs-heat--${l.band}` : ' rs-heat--none') + (weeks[i] === thisWeek ? ' is-now' : '') + (openCell === `${m.id}:${weeks[i]}` ? ' is-open' : '')}
                     title={l ? `${m.name}, week of ${formatShort(weeks[i])}: ${hoursText(l.hours)} of ${hoursText(l.capacity)} over ${l.days} work days${l.peak > l.percent ? `; peaks at ${l.peak}% on one day` : ''}` : 'No work days'}>
-                    {l ? (
-                      <>
-                        {l.band === 'over' ? <Icon name="triangle-alert" /> : null}
-                        {l.percent}%
-                        <span className="sr-only">, {LOAD_BANDS[l.band].text}, {hoursText(l.hours)} of {hoursText(l.capacity)}</span>
-                      </>
-                    ) : <><span aria-hidden="true">–</span><span className="sr-only">no work days</span></>}
+                    <button type="button" className="rs-cellbtn" onClick={() => onOpenCell(m.id, weeks[i])}
+                      aria-label={`${m.name}, week of ${formatShort(weeks[i])}: ${l ? `${l.percent}%, ${LOAD_BANDS[l.band].text}, ${hoursText(l.hours)} of ${hoursText(l.capacity)}` : 'no work days'}. Show the week.`}>
+                      {l ? (
+                        <>
+                          {l.band === 'over' ? <Icon name="triangle-alert" /> : null}
+                          {l.percent}%
+                        </>
+                      ) : <span aria-hidden="true">–</span>}
+                    </button>
                   </td>
                 ))}
               </tr>

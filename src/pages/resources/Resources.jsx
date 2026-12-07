@@ -15,6 +15,7 @@ import AllocationForm from './AllocationForm.jsx'
 import Heatmap from './Heatmap.jsx'
 import ManpowerForm from './ManpowerForm.jsx'
 import PersonPanel from './PersonPanel.jsx'
+import WeekPanel from './WeekPanel.jsx'
 import ManpowerTable from './ManpowerTable.jsx'
 import './resources.css'
 
@@ -51,6 +52,10 @@ export default function Resources() {
   const personParam = params.get('person')
   const load = useMockLoad(`resources:${projectId}:${company}:${org}:${role}`, mock)
   const openPerson = load.status === 'ready' ? manpower.find(m => m.id === personParam) ?? null : null
+  // The heatmap cell open in the week panel (?cell=person:monday); a date that is not a Monday is ignored.
+  const cellParam = params.get('cell')
+  const [cellId, cellMonday] = (cellParam ?? '').split(':')
+  const cellPerson = load.status === 'ready' && /^\d{4}-\d{2}-\d{2}$/.test(cellMonday ?? '') && weekStart(cellMonday) === cellMonday ? manpower.find(m => m.id === cellId) ?? null : null
 
   // Everyone the filters let through, inactive people included (the manpower table can show them);
   // the load tiles and heatmap count active people only.
@@ -227,7 +232,8 @@ export default function Resources() {
             </section>
 
             {people.length ? (
-              <Heatmap people={people} allocations={allocations} thisWeek={thisWeek} params={params} onOpenPerson={id => setHashParams({ person: id })} />
+              <Heatmap people={people} allocations={allocations} thisWeek={thisWeek} params={params} openCell={cellParam}
+                onOpenPerson={id => setHashParams({ person: id })} onOpenCell={(id, monday) => setHashParams({ cell: `${id}:${monday}` })} />
             ) : (
               <section className="card rs-state" aria-labelledby="rs-heat-title">
                 <Icon name="user-round-x" />
@@ -303,6 +309,9 @@ export default function Resources() {
                   </table>
                 </div>
               )}
+              <WeekPanel person={cellPerson} monday={cellPerson ? cellMonday : null} db={db} thisWeek={thisWeek} canManage={canManage}
+                onClose={() => setHashParams({ cell: null })} onWeek={monday => setHashParams({ cell: `${cellPerson.id}:${monday}` })}
+                onOpenPerson={id => setHashParams({ cell: null, person: id })} onEditAllocation={id => setAllocating(id)} />
               <PersonPanel person={openPerson} db={db} today={TODAY} canManage={canManage} onClose={() => setHashParams({ person: null })}
                 onAssign={id => { setAssignFor(id); setAllocating('new') }} onEditAllocation={id => setAllocating(id)} />
               <AllocationForm open={Boolean(allocating) && (allocating === 'new' || db.allocations.some(a => a.id === allocating))} onClose={() => { setAllocating(null); setAssignFor(null) }}
