@@ -3,49 +3,47 @@ import Icon from '../../components/ui/Icon.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import { addDays, formatDate, formatShort } from '../../lib/dates.js'
 import { dayOff } from '../../lib/dailyProgress.js'
-import { LOAD_BANDS, heatWeeks, loadBand, weekLoad } from '../../lib/resources.js'
+import { LOAD_BANDS, LOAD_FILTERS, QUICK_RANGES, RANGE_MAX_WEEKS, heatRange, loadBand, weekLoad } from '../../lib/resources.js'
 import { setHashParams } from '../../lib/useHashRoute.js'
 import { CompanyBadge } from './ManpowerTable.jsx'
 
-// By default the window starts two weeks before the current week.
-const WEEKS_BACK = 2
-const SPANS = [
-  { value: '8', label: '8 weeks' },
-  { value: '12', label: '12 weeks' },
-]
 const SORTS = [
   { value: 'company', label: 'Company and name' },
   { value: 'now', label: 'Load this week' },
   { value: 'peak', label: 'Highest week shown' },
 ]
-const STEP = 4
+const SHOW_OPTIONS = Object.entries(LOAD_FILTERS).map(([value, f]) => ({ value, label: f.label }))
 const hoursText = h => `${Number.isInteger(h) ? h : h.toFixed(1)} h`
-
-/** Monday `from` from the URL when it is a Monday, else the default window start. */
-export function heatWindow(params, thisWeek) {
-  const span = SPANS.some(s => s.value === params.get('weeks')) ? Number(params.get('weeks')) : 8
-  const raw = params.get('from')
-  const from = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && heatWeeks(raw, 1)[0] === raw ? raw : addDays(thisWeek, -7 * WEEKS_BACK)
-  return { span, from }
-}
 
 /**
  * Weekly load heatmap (PRD Module 4): one row per active person, one column per week, the average
  * load over the week's work days with its band colour (under 80% green, 80 to 100% yellow, over
- * 100% red) and the percent. The window moves by four weeks and spans 8 or 12 weeks (?from, ?weeks);
- * the last row is the average of the people shown.
+ * 100% red) and the percent. The weeks come from a range picker (?from, ?to; up to 26 weeks) with
+ * quick ranges and Earlier/Later steps of the range's own length; "Show" keeps only people who
+ * reach 80% or go over 100% in some week of the range (?load). The last row is the team average.
  */
-export default function Heatmap({ people, allocations, thisWeek, params, onOpenPerson }) {
+export default function Heatmap({ people: all, allocations, thisWeek, params, onOpenPerson }) {
   const [sort, setSort] = useState('company')
-  const { span, from } = heatWindow(params, thisWeek)
-  const weeks = heatWeeks(from, span)
-  const loads = new Map(people.map(m => [m.id, weeks.map(w => weekLoad(allocations, m, w))]))
+  const range = heatRange(params.get('from'), params.get('to'), thisWeek)
+  const weeks = range.weeks
+  const show = LOAD_FILTERS[params.get('load')] ? params.get('load') : 'all'
+  const loads = new Map(all.map(m => [m.id, weeks.map(w => weekLoad(allocations, m, w))]))
+  const people = all.filter(m => LOAD_FILTERS[show].test(loads.get(m.id)))
   const nowIndex = weeks.indexOf(thisWeek)
   const thisWeekLoad = m => weekLoad(allocations, m, thisWeek)?.percent ?? -1
   const peak = m => Math.max(-1, ...loads.get(m.id).map(l => l?.percent ?? -1))
   const rows = sort === 'company' ? people : [...people].sort((x, y) => (sort === 'now' ? thisWeekLoad(y) - thisWeekLoad(x) : peak(y) - peak(x)) || x.name.localeCompare(y.name))
-  const isDefault = from === addDays(thisWeek, -7 * WEEKS_BACK)
-  const move = weeksBy => setHashParams({ from: addDays(from, 7 * weeksBy) === addDays(thisWeek, -7 * WEEKS_BACK) ? null : addDays(from, 7 * weeksBy) })
+
+  const setRange = (from, to) => {
+    const next = heatRange(from, to, thisWeek)
+    setHashParams(next.isDefault ? { from: null, to: null } : { from: next.from, to: next.to })
+  }
+  const move = dir => setRange(addDays(range.from, dir * 7 * weeks.length), addDays(range.to, dir * 7 * weeks.length))
+  const quick = QUICK_RANGES.find(q => {
+    const r = q.range(thisWeek)
+    return r.from === range.from && r.to === range.to
+  })
+  const daysOffIn = monday => Array.from({ length: 5 }, (_, d) => dayOff(addDays(monday, d))).filter(Boolean)
 
   // Team row: average load and how many are over 100%, per week.
   const team = weeks.map((w, i) => {
@@ -54,8 +52,6 @@ export default function Heatmap({ people, allocations, thisWeek, params, onOpenP
     const percent = Math.round(ls.reduce((s, l) => s + l.percent, 0) / ls.length)
     return { percent, band: loadBand(percent), over: ls.filter(l => l.band === 'over').length }
   })
-  const daysOffIn = monday => Array.from({ length: 5 }, (_, d) => dayOff(addDays(monday, d))).filter(Boolean)
-
   return (
     <section className="card" aria-labelledby="rs-heat-title">
       <div className="panel-head">
@@ -74,27 +70,58 @@ export default function Heatmap({ people, allocations, thisWeek, params, onOpenP
       </div>
 
       <div className="rs-heatbar">
-        <div className="rs-heatbar__nav" role="group" aria-label="Weeks shown">
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => move(-STEP)} aria-label={`${STEP} weeks earlier`}>
-            <Icon name="arrow-left" />
-            Earlier
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => setHashParams({ from: null })} disabled={isDefault}>This week</button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => move(STEP)} aria-label={`${STEP} weeks later`}>
-            Later
-            <Icon name="arrow-right" />
-          </button>
-          <span className="hint" aria-live="polite">{formatDate(weeks[0])} to {formatDate(addDays(weeks.at(-1), 4))}</span>
+        <div className="rs-heatbar__range" role="group" aria-labelledby="rs-range-label">
+          <span id="rs-range-label" className="label-sm">Weeks</span>
+          <label className="rs-field">
+            <span className="sr-only">Quick range</span>
+            <select className="select-field" value={quick?.id ?? 'custom'} onChange={e => {
+              const q = QUICK_RANGES.find(x => x.id === e.target.value)
+              if (q) setRange(q.range(thisWeek).from, q.range(thisWeek).to)
+            }}>
+              {QUICK_RANGES.map(q => <option key={q.id} value={q.id}>{q.label}</option>)}
+              {quick ? null : <option value="custom">Custom: {weeks.length} {weeks.length === 1 ? 'week' : 'weeks'}</option>}
+            </select>
+          </label>
+          <label className="rs-field rs-field--date">
+            <span className="hint">From week of</span>
+            <input className="input rs-date" type="date" value={range.from} onChange={e => e.target.value && setRange(e.target.value, range.to)} aria-describedby="rs-range-note" />
+          </label>
+          <label className="rs-field rs-field--date">
+            <span className="hint">to week of</span>
+            <input className="input rs-date" type="date" value={range.to} onChange={e => e.target.value && setRange(range.from, e.target.value)} aria-describedby="rs-range-note" />
+          </label>
+          <span className="rs-heatbar__step">
+            <button type="button" className="icon-btn" onClick={() => move(-1)} aria-label={`${weeks.length} weeks earlier`} title={`${weeks.length} weeks earlier`}>
+              <Icon name="arrow-left" />
+            </button>
+            <button type="button" className="icon-btn" onClick={() => move(1)} aria-label={`${weeks.length} weeks later`} title={`${weeks.length} weeks later`}>
+              <Icon name="arrow-right" />
+            </button>
+          </span>
+          <span id="rs-range-note" className={range.cut ? 'field__error' : 'hint'} aria-live="polite">
+            {range.cut ? `Cut to ${RANGE_MAX_WEEKS} weeks, ${formatDate(range.from)} to ${formatDate(addDays(range.to, 4))}.` : `${formatDate(range.from)} to ${formatDate(addDays(range.to, 4))}; any day picks its week.`}
+          </span>
         </div>
-        <Segmented label="Weeks shown" options={SPANS} value={String(span)} onChange={value => setHashParams({ weeks: value === '8' ? null : value })} />
-        <label className="rs-field">
-          <span className="label-sm">Sort</span>
-          <select className="select-field" value={sort} onChange={e => setSort(e.target.value)}>
-            {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </label>
+        <div className="rs-heatbar__filters">
+          <Segmented label="Show" options={SHOW_OPTIONS} value={show} onChange={value => setHashParams({ load: value === 'all' ? null : value })} />
+          <label className="rs-field">
+            <span className="label-sm">Sort</span>
+            <select className="select-field" value={sort} onChange={e => setSort(e.target.value)}>
+              {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </label>
+          <span className="hint" aria-live="polite">{show === 'all' ? `${all.length} people` : `${people.length} of ${all.length} people`}</span>
+        </div>
       </div>
 
+      {people.length === 0 ? (
+        <div className="rs-state rs-heat-empty">
+          <Icon name="circle-check" />
+          <p className="rs-state__title">{show === 'over' ? 'Nobody goes over 100%' : 'Nobody reaches 80%'} from {formatShort(range.from)} to {formatShort(addDays(range.to, 4))}.</p>
+          <p className="hint">Of the {all.length} {all.length === 1 ? 'person' : 'people'} the page filters show. Try other weeks, or show everyone.</p>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setHashParams({ load: null })}>Show everyone</button>
+        </div>
+      ) : (
       <div className="table-scroll" tabIndex={0} aria-label="Weekly load per person">
         <table className="data-table rs-heatmap">
           <thead>
@@ -156,6 +183,7 @@ export default function Heatmap({ people, allocations, thisWeek, params, onOpenP
           </tfoot>
         </table>
       </div>
+      )}
     </section>
   )
 }

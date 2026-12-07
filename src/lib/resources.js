@@ -236,3 +236,45 @@ export function heldBy(db, personId, today) {
   ]
   return { ...byState, unplanned }
 }
+
+// ---------- Heatmap week range ----------
+
+export const RANGE_MAX_WEEKS = 26
+const isIsoDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+
+/** The default range: two weeks before the current week to five after it (8 weeks). */
+export const defaultRange = thisWeek => ({ from: addDays(thisWeek, -14), to: addDays(thisWeek, 35) })
+
+/**
+ * The weeks the heatmap shows, from the URL's `from` and `to` (any day picks its week's Monday).
+ * A missing or broken value falls back to the default; an end before the start swaps them, and a
+ * range over RANGE_MAX_WEEKS is cut at that length. { from, to, weeks, cut, isDefault }
+ */
+export function heatRange(fromParam, toParam, thisWeek) {
+  const base = defaultRange(thisWeek)
+  let from = isIsoDate(fromParam) ? weekStart(fromParam) : base.from
+  let to = isIsoDate(toParam) ? weekStart(toParam) : isIsoDate(fromParam) ? addDays(from, 49) : base.to
+  if (to < from) [from, to] = [to, from]
+  let count = Math.round((Date.parse(to) - Date.parse(from)) / 604800000) + 1
+  const cut = count > RANGE_MAX_WEEKS
+  if (cut) {
+    count = RANGE_MAX_WEEKS
+    to = addDays(from, 7 * (count - 1))
+  }
+  return { from, to, weeks: heatWeeks(from, count), cut, isDefault: from === base.from && to === base.to }
+}
+
+/** Ranges one click away, relative to the current week. */
+export const QUICK_RANGES = [
+  { id: 'around', label: 'Around this week (8 weeks)', range: w => defaultRange(w) },
+  { id: 'next4', label: 'Next 4 weeks', range: w => ({ from: w, to: addDays(w, 21) }) },
+  { id: 'next12', label: 'Next 12 weeks', range: w => ({ from: w, to: addDays(w, 77) }) },
+  { id: 'last8', label: 'Last 8 weeks', range: w => ({ from: addDays(w, -49), to: w }) },
+]
+
+/** Heatmap "Show" filter: who has at least one week in the band or above within the range. */
+export const LOAD_FILTERS = {
+  all: { label: 'Everyone', test: () => true },
+  full: { label: '80% and over', test: loads => loads.some(l => l && l.percent >= 80) },
+  over: { label: 'Over 100%', test: loads => loads.some(l => l && l.percent > 100) },
+}
