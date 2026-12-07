@@ -4,7 +4,7 @@ import { DOC_STEPS } from '../../data/dailyProgress.js'
 import { formatShort, toDate } from '../../lib/dates.js'
 import { editableUntil, openDays, resultErrors, stepName } from '../../lib/dailyProgress.js'
 import { recordDocResult } from '../../store/actions.js'
-import { SendButton, SendError, useSend } from './useSend.jsx'
+import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

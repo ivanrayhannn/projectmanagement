@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import Icon from '../../components/ui/Icon.jsx'
+import Icon from './Icon.jsx'
 import { mockMode, mockSend } from '../../lib/mockApi.js'
 import { useHashRoute } from '../../lib/useHashRoute.js'
 
 /**
- * Save state of a Daily Progress form until the backend exists: `run(apply)` waits for the mock
+ * Save state of a form until the backend exists: `run(apply)` waits for the mock
  * write, then applies the change to the store. While it waits, `sending` is true; when the write
  * fails, `error` holds why and the form keeps what was typed. ?mock=error fails the first attempt.
  */
@@ -47,7 +47,7 @@ export function SendButton({ send, label, busyLabel = 'Saving…', icon, classNa
 /** Why the last save failed; what was typed is kept, so saving again is enough. */
 export function SendError({ send, what = 'saved' }) {
   return (
-    <div className="dp-send-error field--wide" role="alert">
+    <div className="send-error field--wide" role="alert">
       {send.error ? (
         <>
           <Icon name="triangle-exclamation-point" />

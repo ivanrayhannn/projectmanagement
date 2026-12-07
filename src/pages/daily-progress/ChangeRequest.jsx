@@ -4,7 +4,7 @@ import { DAILY_TASKS } from '../../data/dailyProgress.js'
 import { formatShort } from '../../lib/dates.js'
 import { ACTIVITY_MAX, REASON_MAX, changeErrors, lockedSince } from '../../lib/dailyProgress.js'
 import { requestEntryChange } from '../../store/actions.js'
-import { SendButton, SendError, useSend } from './useSend.jsx'
+import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 
 const LABELS = { hours: 'hours', progress: 'progress', activity: 'what you did', reason: 'reason' }
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))

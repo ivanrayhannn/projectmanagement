@@ -483,3 +483,29 @@ button.link-chip:hover span:last-child {
     min-height: 44px;
   }
 }
+
+/* ---- Why a save failed (useSend) ---- */
+.send-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-danger-surface);
+  color: var(--color-text);
+}
+
+.send-error:empty {
+  display: none;
+}
+
+.send-error > iconify-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-danger);
+}
+
+.form [aria-busy='true'] {
+  cursor: progress;
+}

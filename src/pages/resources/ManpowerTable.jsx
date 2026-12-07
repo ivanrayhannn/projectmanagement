@@ -2,8 +2,13 @@ import { useMemo, useState } from 'react'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import Tag from '../../components/ui/Tag.jsx'
+import { SendButton, useSend } from '../../components/ui/useSend.jsx'
 import { COMPANY_TYPES } from '../../data/resources.js'
-import { LOAD_BANDS } from '../../lib/resources.js'
+import { formatShort } from '../../lib/dates.js'
+import { useRole } from '../../lib/permissions.js'
+import { LOAD_BANDS, isActive } from '../../lib/resources.js'
+import { canManageManpower, setManpowerActive } from '../../store/actions.js'
+import ManpowerForm from './ManpowerForm.jsx'
 
 /** Who a person works for: in-house (the DX team) or a vendor, with the company's name. */
 export function CompanyBadge({ person }) {
@@ -37,19 +42,39 @@ const SORTS = {
   load: (m, info) => info.load?.percent ?? -1,
 }
 
+/** Brings an inactive person back from their row; the button says so while it saves. */
+function ReactivateButton({ person }) {
+  const send = useSend(`manpower:reactivate:${person.id}`)
+  return (
+    <SendButton send={send} type="button" className="btn btn--ghost btn--sm" icon="user-round-check" label="Reactivate" busyLabel="Reactivating…"
+      onClick={() => send.run(() => setManpowerActive(person.id, true))} />
+  )
+}
+
 /**
  * Master manpower list (PRD Module 4): name, role, company (in-house or vendor), skills, hours per
- * day, and how busy each person is this week. Search covers name, role, company and skills.
+ * day, and how busy each person is this week. Search covers name, role, company and skills. A PM or
+ * admin adds, changes and deactivates people here; inactive people show only on request.
+ * `people` are the people the page filters let through, inactive ones included; `manpower` is
+ * everyone (for the duplicate name check).
  */
-export default function ManpowerTable({ people, info }) {
+export default function ManpowerTable({ people, info, manpower, allocations }) {
+  const role = useRole()
+  const canManage = canManageManpower(role.id)
   const [query, setQuery] = useState('')
   const [skill, setSkill] = useState('')
+  const [showInactive, setShowInactive] = useState(false)
   const [sort, setSort] = useState({ key: 'company', dir: 'asc' })
-  const skills = useMemo(() => [...new Set(people.flatMap(m => m.skills))].sort((x, y) => x.localeCompare(y)), [people])
+  // Which person the side panel edits: null when closed, 'new' to add someone.
+  const [editing, setEditing] = useState(null)
+  const inactive = people.filter(m => !isActive(m)).length
+  const listed = showInactive ? people : people.filter(isActive)
+  const current = people.filter(isActive)
+  const skills = useMemo(() => [...new Set(listed.flatMap(m => m.skills))].sort((x, y) => x.localeCompare(y)), [listed])
   const activeSkill = skills.includes(skill) ? skill : ''
 
   const q = query.trim().toLowerCase()
-  const rows = people
+  const rows = listed
     .filter(m => !activeSkill || m.skills.includes(activeSkill))
     .filter(m => !q || [m.name, m.role, m.company, COMPANY_TYPES[m.type].label, ...m.skills].some(t => t.toLowerCase().includes(q)))
     .sort((x, y) => {
@@ -59,12 +84,15 @@ export default function ManpowerTable({ people, info }) {
       return (sort.dir === 'asc' ? order : -order) || x.name.localeCompare(y.name)
     })
   const filtered = Boolean(q || activeSkill)
+  const editPerson = editing && editing !== 'new' ? manpower.find(m => m.id === editing) : null
   const onSort = key => setSort(s => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))
   const clear = () => {
     setQuery('')
     setSkill('')
   }
-  const vendors = new Set(people.filter(m => m.type === 'vendor').map(m => m.company))
+  const vendors = new Set(current.filter(m => m.type === 'vendor').map(m => m.company))
+  const inhouse = current.filter(m => m.type === 'inhouse').length
+  const columns = canManage ? 7 : 6
 
   return (
     <section className="card" aria-labelledby="rs-people-title">
@@ -72,9 +100,15 @@ export default function ManpowerTable({ people, info }) {
         <div className="panel-head__text">
           <h2 id="rs-people-title" className="card-title">Manpower</h2>
           <span className="hint">
-            {people.filter(m => m.type === 'inhouse').length} in-house and {people.length - people.filter(m => m.type === 'inhouse').length} from {vendors.size} {vendors.size === 1 ? 'vendor' : 'vendors'}, with what they can do and the hours they work per day.
+            {inhouse} in-house and {current.length - inhouse} from {vendors.size} {vendors.size === 1 ? 'vendor' : 'vendors'}, with what they can do and the hours they work per day.
           </span>
         </div>
+        {canManage ? (
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing('new')}>
+            <Icon name="user-round-plus" />
+            Add person
+          </button>
+        ) : null}
       </div>
 
       <div className="rs-tablebar" role="search" aria-label="Find people">
@@ -86,7 +120,13 @@ export default function ManpowerTable({ people, info }) {
           <option value="">All skills</option>
           {skills.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
-        <span className="hint" aria-live="polite">{filtered ? `${rows.length} of ${people.length} people` : `${people.length} people`}</span>
+        {inactive ? (
+          <label className="rs-check">
+            <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} />
+            Show inactive ({inactive})
+          </label>
+        ) : null}
+        <span className="hint" aria-live="polite">{filtered ? `${rows.length} of ${listed.length} people` : `${listed.length} people`}</span>
         {filtered ? (
           <button type="button" className="btn btn--ghost btn--sm" onClick={clear}>
             <Icon name="x" />
@@ -105,26 +145,34 @@ export default function ManpowerTable({ people, info }) {
               <SortHeader label="Capacity" sortKey="capacity" sort={sort} onSort={onSort} className="num" />
               <SortHeader label="Assignments" sortKey="assignments" sort={sort} onSort={onSort} className="num" />
               <SortHeader label="This week" sortKey="load" sort={sort} onSort={onSort} className="num" />
+              {canManage ? <th scope="col" className="label-sm"><span className="sr-only">Actions</span></th> : null}
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="rs-norows">
+                <td colSpan={columns} className="rs-norows">
                   No one matches {q ? `"${query.trim()}"` : ''}{q && activeSkill ? ' with ' : ''}{activeSkill ? `the skill ${activeSkill}` : ''}.{' '}
                   <button type="button" className="link-btn" onClick={clear}>Clear the search</button>
                 </td>
               </tr>
             ) : rows.map(m => {
               const { load, active, upcoming } = info.get(m.id)
+              const on = isActive(m)
               return (
-                <tr key={m.id}>
+                <tr key={m.id} className={on ? undefined : 'is-inactive'}>
                   <th scope="row">
                     <span className="rs-who">
                       <Avatar name={m.name} size="sm" />
                       <span>
                         <span className="rs-person">{m.name}</span>
                         <span className="meta-text">{m.role}</span>
+                        {on ? null : (
+                          <span className="rs-inactive" title={m.inactiveReason ?? undefined}>
+                            <Tag tone="neutral">Inactive</Tag>
+                            <span className="meta-text">since {formatShort(m.inactiveSince)}</span>
+                          </span>
+                        )}
                       </span>
                     </span>
                   </th>
@@ -149,12 +197,25 @@ export default function ManpowerTable({ people, info }) {
                       </Tag>
                     ) : '–'}
                   </td>
+                  {canManage ? (
+                    <td className="rs-actions">
+                      <span className="action-row">
+                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(m.id)} aria-label={`Edit ${m.name}`}>
+                          <Icon name="pencil" />
+                          Edit
+                        </button>
+                        {on ? null : <ReactivateButton person={m} />}
+                      </span>
+                    </td>
+                  ) : null}
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
+
+      <ManpowerForm open={Boolean(editing) && (editing === 'new' || Boolean(editPerson))} onClose={() => setEditing(null)} person={editPerson} manpower={manpower} allocations={allocations} />
     </section>
   )
 }

@@ -5,6 +5,7 @@ import { memberById, nextId } from '../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, workDays } from '../lib/dates.js'
 import { lockOf } from '../lib/dailyProgress.js'
+import { INHOUSE_COMPANY, manpowerId, parseSkills } from '../lib/resources.js'
 import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
 import { criteriaEntries, historyEntries, stamp, withHistory } from '../lib/taskHistory.js'
@@ -889,4 +890,55 @@ export function decideRebaseline(revisionId, status, note = '') {
     return { ...db, scheduleRevisions, scheduleItems }
   })
   toast(status === 'Approved' ? `Baseline v${revision.version} approved` : `Baseline v${revision.version} rejected`, status === 'Approved' ? 'positive' : 'warning')
+}
+
+// ---------- Manpower (PRD Module 4) ----------
+/** Who keeps the master manpower list: a PM or an admin. */
+export const canManageManpower = (role = getRole()) => role === 'admin' || role === 'pm'
+
+function mayManageManpower() {
+  if (canManageManpower()) return true
+  toast(`As ${roleById[getRole()].label} you cannot change the manpower list`, 'warning')
+  return false
+}
+
+/**
+ * Add a person, or change one when `data.id` is set: { id?, name, role, type, company, skills
+ * (comma separated text), hoursPerDay }. In-house people work for the DX team.
+ */
+export function saveManpower(data) {
+  if (!mayManageManpower()) return null
+  const db = getDb()
+  const current = data.id ? db.manpower.find(m => m.id === data.id) : null
+  const name = data.name.trim().replace(/\s+/g, ' ')
+  const fields = {
+    name,
+    role: data.role.trim(),
+    type: data.type,
+    company: data.type === 'inhouse' ? data.company.trim() || INHOUSE_COMPANY : data.company.trim(),
+    skills: parseSkills(data.skills),
+    hoursPerDay: Number(data.hoursPerDay),
+  }
+  const person = current
+    ? { ...current, ...fields }
+    : { id: manpowerId(name, db.manpower), ...fields, active: true, inactiveSince: null, inactiveReason: null }
+  updateDb(db => ({ ...db, manpower: current ? patchById(db.manpower, person.id, fields) : [...db.manpower, person] }))
+  toast(current ? `${name} updated` : `${name} added to manpower`)
+  return person
+}
+
+/**
+ * Deactivate a person who left or no longer works on projects (with an optional reason), or bring
+ * them back. Their assignments stay; an inactive person is hidden from the load heatmap.
+ */
+export function setManpowerActive(id, active, reason = '') {
+  if (!mayManageManpower()) return false
+  const person = getDb().manpower.find(m => m.id === id)
+  if (!person) return false
+  const patch = active
+    ? { active: true, inactiveSince: null, inactiveReason: null }
+    : { active: false, inactiveSince: TODAY, inactiveReason: reason.trim() || null }
+  updateDb(db => ({ ...db, manpower: patchById(db.manpower, id, patch) }))
+  toast(active ? `${person.name} is active again` : `${person.name} deactivated`, active ? 'positive' : 'warning')
+  return true
 }

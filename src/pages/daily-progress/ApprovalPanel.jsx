@@ -8,7 +8,7 @@ import { CURRENT_MEMBER_ID } from '../../data/team.js'
 import { formatShort } from '../../lib/dates.js'
 import { REASON_MAX } from '../../lib/dailyProgress.js'
 import { decideEntryChange, decideResultChange } from '../../store/actions.js'
-import { SendButton, SendError, useSend } from './useSend.jsx'
+import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))
 const personName = id => memberById[id]?.name ?? id

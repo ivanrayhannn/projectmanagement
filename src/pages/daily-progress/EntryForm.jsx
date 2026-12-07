@@ -6,7 +6,7 @@ import { memberById } from '../../data/lookup.js'
 import { formatShort, toDate } from '../../lib/dates.js'
 import { ACTIVITY_MAX, BLOCKER_MAX, editableUntil, entryErrors, lastOnTask, openDays } from '../../lib/dailyProgress.js'
 import { saveDailyEntry } from '../../store/actions.js'
-import { SendButton, SendError, useSend } from './useSend.jsx'
+import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const FIELDS = { date: 'day', taskId: 'task', hours: 'hours', progress: 'progress', activity: 'what you did', blocker: 'blocker' }

@@ -340,3 +340,136 @@
   text-align: center;
   color: var(--color-text-muted);
 }
+
+/* Manpower: add, edit, deactivate */
+.rs-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.rs-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.rs-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rs-actions .action-row {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.rs-people tr.is-inactive > * {
+  background: var(--color-surface-muted);
+}
+
+.rs-people tr.is-inactive .rs-person,
+.rs-people tr.is-inactive .rs-badge,
+.rs-people tr.is-inactive .rs-skills {
+  opacity: 0.72;
+}
+
+.rs-inactive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 2px;
+}
+
+.rs-formwrap {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rs-skillpreview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.rs-skills li.is-bad {
+  border-color: var(--color-danger);
+  color: var(--color-text-strong);
+}
+
+.rs-form__actions .rs-form__deactivate {
+  margin-right: auto;
+  color: var(--color-text);
+}
+
+.rs-form__deactivate iconify-icon {
+  color: var(--color-danger);
+}
+
+.rs-confirm {
+  padding: var(--space-4);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-md, 8px);
+}
+
+.rs-confirm__head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rs-confirm__head p {
+  margin: 0;
+}
+
+.rs-confirm__title {
+  margin: 0;
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-strong);
+}
+
+.rs-confirm__warn,
+.rs-inactive-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-surface, var(--color-surface-muted));
+  color: var(--color-text);
+}
+
+.rs-confirm__warn > iconify-icon,
+.rs-inactive-note > iconify-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.rs-inactive-note > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.rs-inactive-note p {
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .rs-check {
+    min-height: 44px;
+  }
+}
+
+.rs-form .segmented {
+  align-self: flex-start;
+}

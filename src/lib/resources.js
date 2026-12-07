@@ -53,3 +53,61 @@ export function allocationState(allocation, today) {
   if (allocation.from > today) return 'upcoming'
   return 'active'
 }
+
+// ---------- Master manpower: adding, changing and deactivating a person ----------
+
+export const NAME_MAX = 80
+export const SKILLS_MAX = 12
+export const SKILL_MAX = 30
+export const INHOUSE_COMPANY = 'DX Team'
+
+/** A person counts as active unless they were deactivated (older records have no `active`). */
+export const isActive = person => person.active !== false
+
+/** Skills typed as one comma separated line: trimmed, empty ones dropped, duplicates once. */
+export function parseSkills(text) {
+  const seen = new Set()
+  return text.split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(s => {
+    const key = s.toLowerCase()
+    if (!s || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+/**
+ * What is wrong with a manpower draft { id?, name, role, type, company, skills (text), hoursPerDay
+ * (text) }, by field. `manpower` is everyone already listed; a name may not repeat (case ignored).
+ */
+export function manpowerErrors(draft, manpower) {
+  const errors = {}
+  const name = draft.name.trim().replace(/\s+/g, ' ')
+  if (!name) errors.name = 'Enter the name.'
+  else if (name.length < 2) errors.name = 'At least 2 characters.'
+  else if (name.length > NAME_MAX) errors.name = `At most ${NAME_MAX} characters; now ${name.length}.`
+  else if (manpower.some(m => m.id !== draft.id && m.name.toLowerCase() === name.toLowerCase())) errors.name = 'Someone with this name is already listed.'
+
+  if (!draft.role.trim()) errors.role = 'Enter the role, like Backend Developer.'
+  if (draft.type !== 'inhouse' && draft.type !== 'vendor') errors.type = 'Choose in-house or vendor.'
+  if (draft.type === 'vendor' && !draft.company.trim()) errors.company = 'Enter the vendor company.'
+
+  const skills = parseSkills(draft.skills)
+  const long = skills.find(s => s.length > SKILL_MAX)
+  if (!skills.length) errors.skills = 'Enter at least one skill.'
+  else if (skills.length > SKILLS_MAX) errors.skills = `At most ${SKILLS_MAX} skills; now ${skills.length}.`
+  else if (long) errors.skills = `"${long.slice(0, 20)}…" is longer than ${SKILL_MAX} characters.`
+
+  const hours = draft.hoursPerDay === '' ? NaN : Number(draft.hoursPerDay)
+  if (draft.hoursPerDay === '') errors.hoursPerDay = 'Enter the hours per day.'
+  else if (!Number.isFinite(hours) || hours < 1 || hours > 12) errors.hoursPerDay = 'From 1 to 12 hours.'
+  else if (!Number.isInteger(hours * 2)) errors.hoursPerDay = 'Whole or half hours, like 7.5.'
+  return errors
+}
+
+/** An id from a name that is not taken yet: "Rina Kusuma" becomes "rina-kusuma" (or "rina-kusuma-2"). */
+export function manpowerId(name, manpower) {
+  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'person'
+  let id = base
+  for (let n = 2; manpower.some(m => m.id === id); n++) id = `${base}-${n}`
+  return id
+}

@@ -5,9 +5,13 @@ import Tag from '../../components/ui/Tag.jsx'
 import { COMPANY_TYPES } from '../../data/resources.js'
 import { TODAY, addDays, formatDate, formatShort, weekStart } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { LOAD_BANDS, allocationState, heatWeeks, weekLoad } from '../../lib/resources.js'
+import { LOAD_BANDS, allocationState, heatWeeks, isActive, weekLoad } from '../../lib/resources.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
+import { useState } from 'react'
+import { useRole } from '../../lib/permissions.js'
+import { canManageManpower } from '../../store/actions.js'
+import ManpowerForm from './ManpowerForm.jsx'
 import ManpowerTable, { CompanyBadge } from './ManpowerTable.jsx'
 import './resources.css'
 
@@ -25,6 +29,8 @@ const hoursText = h => `${Number.isInteger(h) ? h : h.toFixed(1)} h`
 /** Route "/resources": master manpower, who is assigned to what, and the weekly load heatmap. */
 export default function Resources() {
   const db = useDb()
+  const canManage = canManageManpower(useRole().id)
+  const [adding, setAdding] = useState(false)
   const { params } = useHashRoute()
   const mock = mockMode(params)
   const manpower = mock === 'empty' ? [] : db.manpower
@@ -34,20 +40,23 @@ export default function Resources() {
   const company = COMPANY_TYPES[params.get('company')] ? params.get('company') : 'all'
   const load = useMockLoad(`resources:${projectId}:${company}`, mock)
 
-  const people = manpower.filter(m => (company === 'all' || m.type === company) && (projectId === 'all' || allocations.some(a => a.person === m.id && a.projectId === projectId)))
+  // Everyone the filters let through, inactive people included (the manpower table can show them);
+  // the load tiles and heatmap count active people only.
+  const listed = manpower.filter(m => (company === 'all' || m.type === company) && (projectId === 'all' || allocations.some(a => a.person === m.id && a.projectId === projectId)))
+  const people = listed.filter(isActive)
   const weeks = heatWeeks(addDays(TODAY, -7 * WEEKS_BACK), WEEKS_SHOWN)
   const thisWeek = weekStart(TODAY)
-  const loads = new Map(people.map(m => [m.id, weeks.map(w => weekLoad(allocations, m, w))]))
+  const loads = new Map(listed.map(m => [m.id, weeks.map(w => weekLoad(allocations, m, w))]))
   const now = people.map(m => loads.get(m.id)[WEEKS_BACK]).filter(Boolean)
   const over = now.filter(l => l.band === 'over').length
   const full = now.filter(l => l.band === 'full').length
   const average = now.length ? Math.round(now.reduce((s, l) => s + l.percent, 0) / now.length) : 0
   const shownAllocations = allocations
-    .filter(a => people.some(m => m.id === a.person) && (projectId === 'all' || a.projectId === projectId))
-    .sort((x, y) => (x.person === y.person ? x.from.localeCompare(y.from) : people.findIndex(m => m.id === x.person) - people.findIndex(m => m.id === y.person)))
+    .filter(a => listed.some(m => m.id === a.person) && (projectId === 'all' || a.projectId === projectId))
+    .sort((x, y) => (x.person === y.person ? x.from.localeCompare(y.from) : listed.findIndex(m => m.id === x.person) - listed.findIndex(m => m.id === y.person)))
 
   // Per person: this week's load and how many assignments run now or start later (all projects).
-  const info = new Map(people.map(m => {
+  const info = new Map(listed.map(m => {
     const own = allocations.filter(a => a.person === m.id)
     return [m.id, {
       load: loads.get(m.id)[WEEKS_BACK],
@@ -101,7 +110,7 @@ export default function Resources() {
             </button>
           </div>
         ) : null}
-        {load.status !== 'ready' ? null : people.length === 0 ? (
+        {load.status !== 'ready' ? null : listed.length === 0 ? (
           <section className="card rs-state" aria-labelledby="rs-empty-title">
             <Icon name="users-round" />
             <h2 id="rs-empty-title" className="rs-state__title">{filtered && manpower.length ? 'No one matches these filters.' : 'No manpower yet.'}</h2>
@@ -112,7 +121,13 @@ export default function Resources() {
             </p>
             {filtered && manpower.length ? (
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setHashParams({ project: null, company: null })}>Show everyone</button>
+            ) : canManage ? (
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setAdding(true)}>
+                <Icon name="user-round-plus" />
+                Add person
+              </button>
             ) : null}
+            <ManpowerForm open={adding} onClose={() => setAdding(false)} manpower={db.manpower} allocations={db.allocations} />
           </section>
         ) : (
           <>
@@ -139,6 +154,7 @@ export default function Resources() {
               </div>
             </section>
 
+            {people.length ? (
             <section className="card" aria-labelledby="rs-heat-title">
               <div className="panel-head">
                 <div className="panel-head__text">
@@ -184,8 +200,15 @@ export default function Resources() {
                 </table>
               </div>
             </section>
+            ) : (
+              <section className="card rs-state" aria-labelledby="rs-heat-title">
+                <Icon name="user-round-x" />
+                <h2 id="rs-heat-title" className="rs-state__title">Everyone shown is inactive.</h2>
+                <p>Inactive people have no weekly load. Reactivate someone in the manpower list below, or change the filters.</p>
+              </section>
+            )}
 
-            <ManpowerTable people={people} info={info} />
+            <ManpowerTable people={listed} info={info} manpower={manpower} allocations={allocations} />
 
             <section className="card" aria-labelledby="rs-assign-title">
               <div className="panel-head">
@@ -216,7 +239,10 @@ export default function Resources() {
                         const state = allocationState(a, TODAY)
                         return (
                           <tr key={a.id}>
-                            <th scope="row">{manpower.find(m => m.id === a.person)?.name ?? a.person}</th>
+                            <th scope="row">
+                              {manpower.find(m => m.id === a.person)?.name ?? a.person}
+                              {listed.find(m => m.id === a.person && !isActive(m)) ? <span className="meta-text rs-sub">Inactive</span> : null}
+                            </th>
                             <td>{project ? project.code : a.projectId}</td>
                             <td>
                               <span className="rs-target">

@@ -4,7 +4,7 @@ import { DOC_STEPS } from '../../data/dailyProgress.js'
 import { formatShort } from '../../lib/dates.js'
 import { REASON_MAX, editableUntil, resultChangeErrors, stepName } from '../../lib/dailyProgress.js'
 import { requestResultChange } from '../../store/actions.js'
-import { SendButton, SendError, useSend } from './useSend.jsx'
+import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 
 /**
  * Modal to ask a PM to change a locked result of a UR/DR function: move the day a step was done, or
