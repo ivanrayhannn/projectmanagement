@@ -6,6 +6,7 @@ import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, workDays } from '../lib/dates.js'
 import { lockOf } from '../lib/dailyProgress.js'
 import { INHOUSE_COMPANY, manpowerId, parseSkills } from '../lib/resources.js'
+import { deleteBlockers } from '../lib/backlog.js'
 import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
 import { criteriaEntries, historyEntries, stamp, withHistory } from '../lib/taskHistory.js'
@@ -1035,3 +1036,75 @@ export function rankBacklog(ids, movedId, { silent = false } = {}) {
   return true
 }
 
+
+/**
+ * Add a backlog item or change one (Story, Task or Bug of a project). A new item goes to the top or
+ * the bottom of the backlog (`draft.place`), or into a sprint. Returns the item's id, or null.
+ */
+export function saveBacklogItem(draft, projectId) {
+  if (!mayManageBacklog()) return null
+  const db = getDb()
+  const fields = {
+    title: draft.title.trim(),
+    type: draft.type,
+    priority: draft.priority,
+    points: draft.points === '' ? undefined : Number(draft.points),
+    estimate: Number(draft.estimate),
+    due: draft.due,
+    assignee: draft.assignee,
+    sprint: draft.sprint || undefined,
+    description: draft.description.trim() || undefined,
+  }
+  if (draft.id) {
+    const before = db.tasks.find(t => t.id === draft.id)
+    if (!before) return null
+    const sprintName = id => db.sprints.find(s => s.id === id)?.name ?? 'Backlog'
+    const moved = (before.sprint ?? '') !== (fields.sprint ?? '')
+    const pointsChanged = (before.points ?? null) !== (fields.points ?? null)
+    if (!updateTask(draft.id, fields, `${draft.id} saved`)) return null
+    const extra = [
+      moved ? { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text: `Sprint ${sprintName(before.sprint)} → ${sprintName(fields.sprint)}` } : null,
+      pointsChanged ? { at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text: `Story points ${before.points ?? 'none'} → ${fields.points ?? 'none'}` } : null,
+    ].filter(Boolean)
+    if (extra.length) updateDb(d => ({ ...d, tasks: patchById(d.tasks, draft.id, t => withHistory(t, extra)) }))
+    return draft.id
+  }
+  const ranks = db.tasks.filter(t => t.target?.type === 'project' && t.target.id === projectId && t.rank != null).map(t => t.rank)
+  const rank = draft.place === 'top' ? Math.min(1, ...ranks) - 1 : Math.max(0, ...ranks) + 1
+  const task = {
+    id: nextId(db.tasks, 'TSK-'),
+    status: 'open',
+    target: { type: 'project', id: projectId },
+    labels: [],
+    reporter: CURRENT_MEMBER_ID,
+    rank,
+    ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
+    history: [{ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'status', text: `Created as Open in ${fields.sprint ? db.sprints.find(s => s.id === fields.sprint)?.name : 'the backlog'}` }],
+  }
+  updateDb(d => ({
+    ...d,
+    tasks: [task, ...d.tasks],
+    projects: patchById(d.projects, projectId, p => ({ tasks: p.tasks + 1 })),
+  }))
+  toast(`${task.id} added to ${fields.sprint ? db.sprints.find(s => s.id === fields.sprint)?.name : `the ${draft.place === 'top' ? 'top' : 'bottom'} of the backlog`}`)
+  return task.id
+}
+
+/** Delete a backlog item that has no work, sub-tasks or assignments on it (lib/backlog deleteBlockers). */
+export function deleteBacklogItem(id) {
+  if (!mayManageBacklog()) return false
+  const task = getDb().tasks.find(t => t.id === id)
+  if (!task) return false
+  const blockers = deleteBlockers(getDb(), task)
+  if (blockers.length) {
+    toast(`${id} cannot be deleted: ${blockers.join(', ')}`, 'warning')
+    return false
+  }
+  updateDb(d => ({
+    ...d,
+    tasks: d.tasks.filter(t => t.id !== id).map(t => (t.links?.some(l => l.id === id) ? { ...t, links: t.links.filter(l => l.id !== id) } : t)),
+    projects: task.target?.type === 'project' ? patchById(d.projects, task.target.id, p => ({ tasks: Math.max(0, p.tasks - 1) })) : d.projects,
+  }))
+  toast(`${id} deleted`, 'warning')
+  return true
+}

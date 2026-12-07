@@ -15,7 +15,7 @@ import ItemRow, { pointsText } from './ItemRow.jsx'
  * can be undone from the bar under the heading. Rank is the order of work; the priority tag is
  * the urgency the reporter gave, so the two can differ.
  */
-export default function BacklogList({ items, points }) {
+export default function BacklogList({ items, points, onEdit }) {
   const canManage = canManageBacklog(useRole().id)
   const [drag, setDrag] = useState(null)
   // Where a dragged row would land: { id, after }.
@@ -155,7 +155,7 @@ export default function BacklogList({ items, points }) {
       {items.length ? (
         <ol className={'bl-items bl-ranked' + (drag ? ' is-dragging' : '')} ref={list}>
           {items.map((t, i) => (
-            <ItemRow key={t.id} task={t} rank={i + 1}
+            <ItemRow key={t.id} task={t} rank={i + 1} onEdit={onEdit}
               className={[
                 drag === t.id && 'is-dragged',
                 moved?.id === t.id && 'is-moved',

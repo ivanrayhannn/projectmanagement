@@ -12,9 +12,10 @@ export const pointsText = n => `${n} ${n === 1 ? 'pt' : 'pts'}`
 /**
  * One backlog or sprint item: type, id and title (a link to the issue), priority, status,
  * assignee and story points. `lead` goes before the type (a drag handle), `tail` after the points
- * (a move menu); `rowProps` are spread on the <li> (drag events, data attributes).
+ * (a move menu); `rowProps` are spread on the <li> (drag events, data attributes). With `onEdit`
+ * the row gets an Edit button that opens the item's modal.
  */
-export default function ItemRow({ task, rank, showStatus = true, lead, tail, className = '', rowProps }) {
+export default function ItemRow({ task, rank, showStatus = true, lead, tail, className = '', rowProps, onEdit }) {
   const type = issueType(task)
   const status = statusOf[task.status]
   const member = memberById[task.assignee]
@@ -44,6 +45,11 @@ export default function ItemRow({ task, rank, showStatus = true, lead, tail, cla
           {task.points ?? '–'}
           <span className="sr-only">{task.points == null ? ' not estimated' : ' story points'}</span>
         </span>
+        {onEdit ? (
+          <button type="button" className="icon-btn bl-edit" onClick={() => onEdit(task.id)} aria-label={`Edit ${task.id}`} title="Edit">
+            <Icon name="pencil" />
+          </button>
+        ) : null}
         {tail}
       </span>
     </li>

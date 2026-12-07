@@ -498,3 +498,51 @@
   flex: 1 1 320px;
   min-width: 0;
 }
+
+/* Add / edit / delete an item */
+.bl-edit {
+  flex: none;
+}
+
+.bl-formwrap {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.bl-form__delete {
+  margin-right: auto;
+  color: var(--color-danger);
+}
+
+.bl-confirm {
+  padding: var(--space-4);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-md, 8px);
+}
+
+.bl-confirm__title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-strong);
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.bl-confirm p {
+  margin: 0;
+}
+
+.bl-confirm__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-surface, var(--color-surface-muted));
+  color: var(--color-text);
+}
+
+.bl-confirm__warn > iconify-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-warning);
+}

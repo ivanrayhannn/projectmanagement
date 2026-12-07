@@ -1,4 +1,5 @@
 // Backlog & Sprint (PRD Module 7): derived views over tasks and sprints. Front-end only.
+import { formatDate } from './dates.js'
 import { workDaysIn } from './dailyProgress.js'
 
 const byRank = (x, y) => (x.rank ?? Infinity) - (y.rank ?? Infinity) || x.id.localeCompare(y.id)
@@ -57,3 +58,58 @@ const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
 
 /** Backlog items ordered by priority, Urgent first; within one priority the current order stays. */
 export const byPriority = items => [...items].sort((x, y) => (PRIORITY_RANK[x.priority] ?? 4) - (PRIORITY_RANK[y.priority] ?? 4))
+
+// ---------- Add, edit and delete an item ----------
+export const ITEM_TYPES = ['story', 'task', 'bug']
+export const TITLE_MAX = 120
+export const DESCRIPTION_MAX = 2000
+export const ESTIMATE_MAX = 200
+const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low']
+const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '') && !Number.isNaN(Date.parse(v))
+
+/** Sprints an item can join: the project's active and planned sprints, in date order. */
+export const openSprints = (db, projectId) =>
+  db.sprints.filter(s => s.projectId === projectId && s.state !== 'closed').sort((x, y) => x.start.localeCompare(y.start))
+
+/**
+ * What is wrong with an item draft, by field: { title, type, priority, points, estimate, due,
+ * assignee, sprint }. Points '' means not estimated; a sprint '' means the backlog. `before` is the
+ * item as saved, when editing.
+ */
+export function itemErrors(draft, { db, projectId, team, scale, before }) {
+  const errors = {}
+  const title = draft.title.trim()
+  if (!title) errors.title = 'Give the item a title.'
+  else if (title.length > TITLE_MAX) errors.title = `At most ${TITLE_MAX} characters; now ${title.length}.`
+  if (!ITEM_TYPES.includes(draft.type)) errors.type = 'Pick Story, Task or Bug.'
+  if (!PRIORITIES.includes(draft.priority)) errors.priority = 'Pick a priority.'
+  if (draft.points !== '' && !scale.includes(Number(draft.points))) errors.points = `Use the scale: ${scale.join(', ')}.`
+  const estimate = Number(draft.estimate)
+  if (draft.estimate === '' || Number.isNaN(estimate)) errors.estimate = 'Enter the hours it takes.'
+  else if (estimate < 0.5 || estimate > ESTIMATE_MAX) errors.estimate = `Between 0.5 and ${ESTIMATE_MAX} hours.`
+  else if (Math.round(estimate * 2) !== estimate * 2) errors.estimate = 'Use steps of half an hour.'
+  if (!isDate(draft.due)) errors.due = 'Pick a due date.'
+  // An item already in a sprint with a later date keeps it until its sprint or date is changed.
+  else if (draft.sprint && !(before && before.sprint === draft.sprint && before.due === draft.due)) {
+    const sprint = db.sprints.find(s => s.id === draft.sprint)
+    if (sprint && draft.due > sprint.end) errors.due = `${sprint.name} ends ${formatDate(sprint.end)}; an item in it is due by then.`
+  }
+  if (!team.some(m => m.id === draft.assignee)) errors.assignee = 'Pick who works on it.'
+  if (draft.sprint && !openSprints(db, projectId).some(s => s.id === draft.sprint)) errors.sprint = 'That sprint is closed; pick another or the backlog.'
+  if (draft.description.trim().length > DESCRIPTION_MAX) errors.description = `At most ${DESCRIPTION_MAX} characters; now ${draft.description.trim().length}.`
+  return errors
+}
+
+/**
+ * Why an item cannot be deleted: work logged or reported on it, sub-tasks under it, or a resource
+ * assignment that names it. Such an item keeps its history; it can be closed instead.
+ */
+export function deleteBlockers(db, task) {
+  const count = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : null)
+  return [
+    count(db.worklogs.filter(w => w.taskId === task.id).length, 'timesheet entry', 'timesheet entries'),
+    count(db.dailyEntries.filter(e => e.taskId === task.id).length, 'daily progress entry', 'daily progress entries'),
+    count(db.tasks.filter(t => t.parentId === task.id).length, 'sub-task', 'sub-tasks'),
+    count(db.allocations.filter(a => a.target?.type === 'task' && a.target.id === task.id).length, 'resource assignment', 'resource assignments'),
+  ].filter(Boolean)
+}
