@@ -4,6 +4,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
 }
 
 .rs-field {
@@ -236,6 +237,12 @@
 @media (max-width: 560px) {
   .rs-field {
     flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .rs-field > .label-sm {
+    flex: none;
+    width: 64px;
   }
 
   .rs-field .select-field {
@@ -472,4 +479,65 @@
 
 .rs-form .segmented {
   align-self: flex-start;
+}
+
+/* Filters: count, clear, and the filters an empty result came from */
+.rs-filters__end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.rs-filters__note {
+  flex-basis: 100%;
+}
+
+.rs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.rs-chip:hover {
+  border-color: var(--color-accent);
+}
+
+.rs-chip:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.rs-chip__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .rs-chip {
+    min-height: 44px;
+  }
 }

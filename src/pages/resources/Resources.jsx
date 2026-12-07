@@ -5,7 +5,7 @@ import Tag from '../../components/ui/Tag.jsx'
 import { COMPANY_TYPES } from '../../data/resources.js'
 import { TODAY, addDays, formatDate, formatShort, weekStart } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { LOAD_BANDS, allocationState, heatWeeks, isActive, weekLoad } from '../../lib/resources.js'
+import { LOAD_BANDS, allocationState, companiesByType, filterManpower, heatWeeks, isActive, weekLoad } from '../../lib/resources.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
 import { useState } from 'react'
@@ -37,12 +37,18 @@ export default function Resources() {
   const allocations = mock === 'empty' ? [] : db.allocations
   const projects = db.projects.filter(p => db.allocations.some(a => a.projectId === p.id))
   const projectId = projects.some(p => p.id === params.get('project')) ? params.get('project') : 'all'
+  // `company` in the URL is the company type (in-house or vendor); `org` is one company by name.
   const company = COMPANY_TYPES[params.get('company')] ? params.get('company') : 'all'
-  const load = useMockLoad(`resources:${projectId}:${company}`, mock)
+  const companies = companiesByType(manpower)
+  const orgs = company === 'all' ? [...companies.inhouse, ...companies.vendor] : companies[company]
+  const org = orgs.includes(params.get('org')) ? params.get('org') : 'all'
+  const roles = [...new Set(manpower.map(m => m.role))].sort((x, y) => x.localeCompare(y))
+  const role = roles.includes(params.get('role')) ? params.get('role') : 'all'
+  const load = useMockLoad(`resources:${projectId}:${company}:${org}:${role}`, mock)
 
   // Everyone the filters let through, inactive people included (the manpower table can show them);
   // the load tiles and heatmap count active people only.
-  const listed = manpower.filter(m => (company === 'all' || m.type === company) && (projectId === 'all' || allocations.some(a => a.person === m.id && a.projectId === projectId)))
+  const listed = filterManpower(manpower, allocations, { projectId, type: company, company: org, role })
   const people = listed.filter(isActive)
   const weeks = heatWeeks(addDays(TODAY, -7 * WEEKS_BACK), WEEKS_SHOWN)
   const thisWeek = weekStart(TODAY)
@@ -73,7 +79,23 @@ export default function Resources() {
     const task = db.tasks.find(x => x.id === t.id)
     return { kind: 'Task', code: t.id, name: task?.title ?? 'Task not found' }
   }
-  const filtered = projectId !== 'all' || company !== 'all'
+  // The filters that are on, each with what removing it means; the empty state lists them.
+  const selectedProject = db.projects.find(p => p.id === projectId)
+  const activeFilters = [
+    projectId !== 'all' && { key: 'project', label: `Project ${selectedProject?.code ?? projectId}`, clear: { project: null } },
+    company !== 'all' && { key: 'company', label: COMPANY_TYPES[company].label, clear: { company: null } },
+    org !== 'all' && { key: 'org', label: org, clear: { org: null } },
+    role !== 'all' && { key: 'role', label: role, clear: { role: null } },
+  ].filter(Boolean)
+  const filtered = activeFilters.length > 0
+  const clearAll = () => setHashParams({ project: null, company: null, org: null, role: null })
+  // A filter that leaves people is worth suggesting: how many would show without each one.
+  const without = f => filterManpower(manpower, allocations, {
+    projectId: f.key === 'project' ? 'all' : projectId,
+    type: f.key === 'company' ? 'all' : company,
+    company: f.key === 'org' ? 'all' : org,
+    role: f.key === 'role' ? 'all' : role,
+  }).length
 
   return (
     <main className="page">
@@ -93,7 +115,36 @@ export default function Resources() {
               {projects.map(p => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
             </select>
           </label>
-          <Segmented label="Company" options={COMPANY_OPTIONS} value={company} onChange={value => setHashParams({ company: value === 'all' ? null : value })} />
+          <label className="rs-field">
+            <span className="label-sm">Role</span>
+            <select className="select-field" value={role} onChange={e => setHashParams({ role: e.target.value === 'all' ? null : e.target.value })}>
+              <option value="all">All roles</option>
+              {roles.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </label>
+          <Segmented label="Company type" options={COMPANY_OPTIONS} value={company} onChange={value => setHashParams({ company: value === 'all' ? null : value })} />
+          <label className="rs-field">
+            <span className="label-sm">Company</span>
+            <select className="select-field" value={org} onChange={e => setHashParams({ org: e.target.value === 'all' ? null : e.target.value })}>
+              <option value="all">{company === 'vendor' ? 'All vendors' : 'All companies'}</option>
+              {Object.entries(companies).filter(([type, list]) => (company === 'all' || company === type) && list.length).map(([type, list]) => (
+                <optgroup key={type} label={COMPANY_TYPES[type].label}>
+                  {list.map(c => <option key={c} value={c}>{c}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <div className="rs-filters__end">
+            <span className="hint" aria-live="polite">
+              {load.status === 'ready' && manpower.length ? (filtered ? `${listed.length} of ${manpower.length} people` : `${manpower.length} people`) : ''}
+            </span>
+            {filtered ? (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={clearAll}>
+                <Icon name="x" />
+                Clear filters
+              </button>
+            ) : null}
+          </div>
           <p className="hint rs-filters__note">
             Load always counts every project a person is on, so an overload shows even when one project is selected.
           </p>
@@ -112,15 +163,31 @@ export default function Resources() {
         ) : null}
         {load.status !== 'ready' ? null : listed.length === 0 ? (
           <section className="card rs-state" aria-labelledby="rs-empty-title">
-            <Icon name="users-round" />
+            <Icon name={filtered && manpower.length ? 'filter' : 'users-round'} />
             <h2 id="rs-empty-title" className="rs-state__title">{filtered && manpower.length ? 'No one matches these filters.' : 'No manpower yet.'}</h2>
             <p>
               {filtered && manpower.length
-                ? 'Nobody of this company type is assigned to the selected project. Show everyone, or pick another project.'
-                : 'Add the in-house and vendor people who work on projects, with their role, skills and hours per day, to plan their assignments and see their load.'}
+                ? 'Nobody fits all of the filters below together. Remove one to widen the list.'
+                : canManage
+                  ? 'Add the in-house and vendor people who work on projects, with their role, skills and hours per day, to plan their assignments and see their load.'
+                  : 'A PM or an admin adds the in-house and vendor people who work on projects. Their load shows here once they are listed.'}
             </p>
             {filtered && manpower.length ? (
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setHashParams({ project: null, company: null })}>Show everyone</button>
+              <>
+                <ul className="rs-chips" aria-label="Filters on">
+                  {activeFilters.map(f => (
+                    <li key={f.key}>
+                      <button type="button" className="rs-chip" onClick={() => setHashParams(f.clear)} aria-label={`Remove filter ${f.label}, shows ${without(f)} ${without(f) === 1 ? 'person' : 'people'}`}>
+                        {f.label}
+                        <span className="rs-chip__count">{without(f)}</span>
+                        <Icon name="x" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="hint">The number on each filter is how many people show without it.</p>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={clearAll}>Show everyone</button>
+              </>
             ) : canManage ? (
               <button type="button" className="btn btn--primary btn--sm" onClick={() => setAdding(true)}>
                 <Icon name="user-round-plus" />

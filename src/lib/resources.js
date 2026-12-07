@@ -111,3 +111,25 @@ export function manpowerId(name, manpower) {
   for (let n = 2; manpower.some(m => m.id === id); n++) id = `${base}-${n}`
   return id
 }
+
+// ---------- Page filters ----------
+
+/**
+ * People who pass the Resources page filters { projectId, type, company, role } ('all' = any):
+ * on a project (they have an assignment on it), in-house or vendor, of one company, with one role.
+ * Inactive people are kept; the page decides where to show them.
+ */
+export function filterManpower(manpower, allocations, { projectId = 'all', type = 'all', company = 'all', role = 'all' }) {
+  return manpower.filter(m =>
+    (type === 'all' || m.type === type)
+    && (company === 'all' || m.company === company)
+    && (role === 'all' || m.role === role)
+    && (projectId === 'all' || allocations.some(a => a.person === m.id && a.projectId === projectId)))
+}
+
+/** Companies of the listed people by type, each sorted by name: { inhouse: [], vendor: [] }. */
+export function companiesByType(manpower) {
+  const out = { inhouse: new Set(), vendor: new Set() }
+  manpower.forEach(m => out[m.type]?.add(m.company))
+  return Object.fromEntries(Object.entries(out).map(([type, set]) => [type, [...set].sort((x, y) => x.localeCompare(y))]))
+}
