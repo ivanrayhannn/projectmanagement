@@ -788,3 +788,154 @@
     min-height: 44px;
   }
 }
+
+/* Approvals */
+.dp-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-count.is-waiting {
+  background: var(--color-warning);
+  color: #1c1b1b;
+}
+
+.dp-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dp-approvals__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.dp-approvals__empty iconify-icon {
+  color: var(--color-positive);
+}
+
+.dp-approvals__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.dp-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dp-card__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-body-md);
+  font-weight: var(--weight-medium, 500);
+}
+
+.dp-card__reason {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.dp-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.dp-diff {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.dp-diff__row {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.dp-diff dt {
+  color: var(--color-text-faint);
+  font-size: var(--text-body-sm);
+}
+
+.dp-diff dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+}
+
+.dp-diff del {
+  color: var(--color-text-muted);
+  text-decoration-color: var(--color-danger);
+}
+
+.dp-diff ins {
+  color: var(--color-text-strong);
+  text-decoration: none;
+  background: var(--color-positive-surface);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-compact);
+}
+
+.dp-diff dd iconify-icon {
+  color: var(--color-text-faint);
+}
+
+.dp-decided h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-faint);
+}
+
+.dp-decided ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dp-decided li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-text);
+}

@@ -12,6 +12,9 @@ import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
 import DailyLog from './DailyLog.jsx'
 import DocumentPlan from './DocumentPlan.jsx'
+import ApprovalPanel, { pendingChanges } from './ApprovalPanel.jsx'
+import { useRole } from '../../lib/permissions.js'
+import { canApproveProgress } from '../../store/actions.js'
 import './daily-progress.css'
 
 // Phases reported as a document plan (UR, DR); the others use the daily log.
@@ -48,6 +51,10 @@ export default function DailyProgress() {
   const cutoff = reportCutoff(TODAY, meetingDay)
   const load = useMockLoad(`daily:${project?.id}:${view}`, mock)
 
+  const role = useRole()
+  const canApprove = canApproveProgress(role.id)
+  const [approvalsOpen, setApprovalsOpen] = useState(false)
+  const waiting = pendingChanges(entries, plans)
   const heading = useRef(null)
   const [retried, setRetried] = useState(false)
   const retry = () => {
@@ -96,6 +103,13 @@ export default function DailyProgress() {
                 </select>
               </label>
               <Segmented label="View" options={viewOptions} value={view} onChange={value => setHashParams({ view: value })} />
+              {canApprove && load.status === 'ready' ? (
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setApprovalsOpen(true)}>
+                  <Icon name="badge-check" />
+                  Approvals
+                  <span className={'dp-count' + (waiting.length ? ' is-waiting' : '')}>{waiting.length}<span className="sr-only"> waiting</span></span>
+                </button>
+              ) : null}
             </div>
           </div>
         </section>
@@ -139,6 +153,8 @@ export default function DailyProgress() {
           <DocumentPlan key={plan.id} plan={plan} asOf={TODAY} cutoff={cutoff} meetingDay={meetingDay} phaseLabel={labels[view]} />
         )}
       </div>
+
+      <ApprovalPanel open={approvalsOpen} onClose={() => setApprovalsOpen(false)} project={project} entries={entries} plans={plans} labels={labels} isAdmin={role.id === 'admin'} />
     </main>
   )
 }

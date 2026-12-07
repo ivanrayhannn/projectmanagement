@@ -754,6 +754,57 @@ export function withdrawResultChange(planId, no) {
   toast('Change request withdrawn')
 }
 
+/** Who decides on changes to locked progress: a PM or an admin. */
+export const canApproveProgress = (role = getRole()) => role === 'admin' || role === 'pm'
+
+// A decision is refused for a viewer or member, and for a PM deciding on their own request.
+function mayDecide(requestedBy) {
+  if (!canApproveProgress()) {
+    toast(`As ${roleById[getRole()].label} you cannot approve changes`, 'warning')
+    return false
+  }
+  if (requestedBy === CURRENT_MEMBER_ID && getRole() !== 'admin') {
+    toast('You asked for this change; another PM or an admin decides on it', 'warning')
+    return false
+  }
+  return true
+}
+
+/**
+ * Approve or reject the change waiting on a daily entry. Approving writes the new values; either way
+ * the request and the decision stay in the entry's history.
+ */
+export function decideEntryChange(id, decision, note = '') {
+  const entry = getDb().dailyEntries.find(e => e.id === id)
+  if (!entry?.change || !mayDecide(entry.change.requestedBy)) return false
+  const record = { at: TODAY, by: CURRENT_MEMBER_ID, decision, note: note.trim(), change: entry.change, was: { hours: entry.hours, progress: entry.progress, activity: entry.activity } }
+  const values = decision === 'approved' ? { hours: entry.change.hours, progress: entry.change.progress, activity: entry.change.activity ?? entry.activity } : {}
+  updateDb(db => ({ ...db, dailyEntries: patchById(db.dailyEntries, id, e => ({ ...values, change: null, history: [...(e.history ?? []), record] })) }))
+  toast(`Change to ${id} ${decision}`, decision === 'approved' ? 'positive' : 'warning')
+  return true
+}
+
+/** Approve or reject the change waiting on a UR/DR function's result. */
+export function decideResultChange(planId, no, decision, note = '') {
+  const fn = getDb().docPlans.find(p => p.id === planId)?.functions.find(f => f.no === no)
+  if (!fn?.change || !mayDecide(fn.change.requestedBy)) return false
+  const record = { at: TODAY, by: CURRENT_MEMBER_ID, decision, note: note.trim(), change: fn.change }
+  updateDb(db => ({
+    ...db,
+    docPlans: db.docPlans.map(p => (p.id !== planId ? p : {
+      ...p,
+      functions: p.functions.map(f => (f.no !== no ? f : {
+        ...f,
+        result: decision === 'approved' ? { ...f.result, [f.change.step]: f.change.to } : f.result,
+        change: null,
+        history: [...(f.history ?? []), record],
+      })),
+    })),
+  }))
+  toast(`Change to ${fn.name} ${decision}`, decision === 'approved' ? 'positive' : 'warning')
+  return true
+}
+
 /** Record the result dates of one function of a document plan ({ start, finish, isReview, userReview }). */
 export function recordDocResult(planId, no, result) {
   if (!canLogProgress()) {

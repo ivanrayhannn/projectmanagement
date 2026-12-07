@@ -32,7 +32,8 @@ export const DOC_STATUS = {
 export const MEETING_DAY = { crm: 4, edi: 4 }
 
 const steps = (start, finish, isReview, userReview) => ({ start, finish, isReview, userReview })
-const doc = (no, code, name, effort, vendorPic, userPic, plan, result) => ({ no, code, name, effort, vendorPic, userPic, plan, result })
+// change: a request to change a locked result, waiting for a PM ({ step, from, to, reason, requestedAt, requestedBy }).
+const doc = (no, code, name, effort, vendorPic, userPic, plan, result) => ({ no, code, name, effort, vendorPic, userPic, plan, result, change: null })
 
 export const DOC_PLANS = [
   {
@@ -53,9 +54,13 @@ export const DOC_PLANS = [
       doc(4, 'EDI-BAT-01', 'Vendor master sync batch', 2, 'Nadia Putri', 'Jundi Aulia',
         steps('2026-11-12', '2026-11-13', '2026-11-25', '2026-12-02'),
         steps('2026-11-12', '2026-11-13', '2026-11-24', null)),
-      doc(5, 'EDI-SCR-01', 'Carton label screen', 3, 'Yoga Pratama', 'Dewi Larasati',
-        steps('2026-11-16', '2026-11-19', '2026-11-25', '2026-12-02'),
-        steps('2026-11-16', '2026-11-19', '2026-11-25', null)),
+      {
+        ...doc(5, 'EDI-SCR-01', 'Carton label screen', 3, 'Yoga Pratama', 'Dewi Larasati',
+          steps('2026-11-16', '2026-11-19', '2026-11-25', '2026-12-02'),
+          steps('2026-11-16', '2026-11-19', '2026-11-25', null)),
+        // A locked result the vendor asks to move: the UISS was signed off a day later than recorded.
+        change: { step: 'finish', from: '2026-11-19', to: '2026-11-20', reason: 'The 19th was the draft; the UISS was signed off on the 20th', requestedAt: '2026-11-25', requestedBy: 'Yoga Pratama' },
+      },
       doc(6, 'EDI-SCR-02', 'ASN error inquiry screen', 2, 'Yoga Pratama', 'Dewi Larasati',
         steps('2026-11-20', '2026-11-23', '2026-12-02', '2026-12-09'),
         steps('2026-11-23', null, null, null)),
