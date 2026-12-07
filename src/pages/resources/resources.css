@@ -541,3 +541,63 @@
     min-height: 44px;
   }
 }
+
+/* Assign people: one row per person with their share of the day */
+.rs-people-rows {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rs-people-rows > legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.rs-prow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 32px;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.rs-prow__remove {
+  margin-top: 4px;
+}
+
+.rs-pct {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.rs-pct .input {
+  min-width: 0;
+  text-align: right;
+}
+
+.rs-prow__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .rs-prow {
+    grid-template-columns: minmax(0, 1fr) 104px 44px;
+  }
+
+  .rs-prow__remove {
+    margin-top: 0;
+  }
+}
+
+.rs-assign tbody td:nth-child(2) {
+  white-space: nowrap;
+}

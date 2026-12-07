@@ -1,6 +1,6 @@
 // Manpower load (PRD Module 4): how much of each person's work days their allocations take, per
 // day and per week, on the work calendar (weekends and days off do not count).
-import { addDays, weekStart } from './dates.js'
+import { addDays, formatShort, weekStart } from './dates.js'
 import { isWorkDay, workDaysIn } from './dailyProgress.js'
 
 /** Heatmap bands of the PRD: under 80% green, 80 to 100% yellow, over 100% red. */
@@ -132,4 +132,67 @@ export function companiesByType(manpower) {
   const out = { inhouse: new Set(), vendor: new Set() }
   manpower.forEach(m => out[m.type]?.add(m.company))
   return Object.fromEntries(Object.entries(out).map(([type, set]) => [type, [...set].sort((x, y) => x.localeCompare(y))]))
+}
+
+// ---------- Assigning people to a function or task ----------
+
+export const NOTE_MAX = 200
+export const PEOPLE_MAX = 8
+
+/**
+ * What a person can be assigned to in a project: its functions that are not done (grouped by
+ * module) and its open tasks. { functions: [{ module, items }], tasks: [] }
+ */
+export function assignableTargets(db, projectId) {
+  const modules = db.modules.filter(m => m.projectId === projectId).sort((x, y) => (x.order ?? 0) - (y.order ?? 0))
+  const fns = db.functions.filter(f => f.projectId === projectId && f.status !== 'done')
+  return {
+    functions: modules.map(m => ({ module: m, items: fns.filter(f => f.moduleId === m.id) })).filter(g => g.items.length),
+    tasks: db.tasks.filter(t => t.target?.type === 'project' && t.target.id === projectId && t.status !== 'done'),
+  }
+}
+
+/**
+ * What is wrong with an assignment draft, by field: { projectId, targetType, targetId, from, to,
+ * note, rows: [{ person, percent }] }. Row errors come as `row:<index>:person|percent`. `editing`
+ * is the allocation being changed (it may keep its past dates and an inactive person).
+ */
+export function allocationErrors(draft, { db, today, editing = null }) {
+  const errors = {}
+  if (!draft.projectId) errors.projectId = 'Choose the project.'
+  if (!draft.targetId) errors.targetId = `Choose the ${draft.targetType === 'task' ? 'task' : 'function'}.`
+  else if (draft.projectId) {
+    const { functions, tasks } = assignableTargets(db, draft.projectId)
+    const ids = draft.targetType === 'task' ? tasks.map(t => t.id) : functions.flatMap(g => g.items.map(f => f.id))
+    const kept = editing && editing.target.type === draft.targetType && editing.target.id === draft.targetId
+    if (!ids.includes(draft.targetId) && !kept) errors.targetId = 'Not open in this project; choose another.'
+  }
+
+  if (!draft.from) errors.from = 'Choose the start date.'
+  if (!draft.to) errors.to = 'Choose the end date.'
+  else if (draft.from && draft.to < draft.from) errors.to = 'Ends before it starts.'
+  else if (!editing && draft.to < today) errors.to = 'Already over; choose a later end.'
+  else if (draft.from && !workDaysIn(draft.from, draft.to).length) errors.to = 'No work day in this period.'
+  if (draft.note.trim().length > NOTE_MAX) errors.note = `At most ${NOTE_MAX} characters; now ${draft.note.trim().length}.`
+
+  if (!draft.rows.length) errors.rows = 'Add at least one person.'
+  const seen = new Set()
+  draft.rows.forEach((row, i) => {
+    if (!row.person) errors[`row:${i}:person`] = 'Choose a person.'
+    else if (seen.has(row.person)) errors[`row:${i}:person`] = 'Already in the list.'
+    else {
+      seen.add(row.person)
+      const person = db.manpower.find(m => m.id === row.person)
+      if (person?.active === false && editing?.person !== row.person) errors[`row:${i}:person`] = `${person.name} is inactive.`
+      else if (!errors.from && !errors.to && !errors.targetId) {
+        const clash = db.allocations.find(a => a.id !== editing?.id && a.person === row.person && a.target.type === draft.targetType
+          && a.target.id === draft.targetId && a.from <= draft.to && draft.from <= a.to)
+        if (clash) errors[`row:${i}:person`] = `Already on it from ${formatShort(clash.from)} to ${formatShort(clash.to)} (${clash.id}).`
+      }
+    }
+    const pct = row.percent === '' ? NaN : Number(row.percent)
+    if (row.percent === '') errors[`row:${i}:percent`] = 'Enter the share.'
+    else if (!Number.isInteger(pct) || pct < 5 || pct > 100) errors[`row:${i}:percent`] = 'Whole number, 5 to 100.'
+  })
+  return errors
 }

@@ -11,6 +11,7 @@ import { useDb } from '../../store/db.js'
 import { useState } from 'react'
 import { useRole } from '../../lib/permissions.js'
 import { canManageManpower } from '../../store/actions.js'
+import AllocationForm from './AllocationForm.jsx'
 import ManpowerForm from './ManpowerForm.jsx'
 import ManpowerTable, { CompanyBadge } from './ManpowerTable.jsx'
 import './resources.css'
@@ -31,6 +32,8 @@ export default function Resources() {
   const db = useDb()
   const canManage = canManageManpower(useRole().id)
   const [adding, setAdding] = useState(false)
+  // Which assignment the side panel edits: null when closed, 'new' to assign people.
+  const [allocating, setAllocating] = useState(null)
   const { params } = useHashRoute()
   const mock = mockMode(params)
   const manpower = mock === 'empty' ? [] : db.manpower
@@ -283,6 +286,12 @@ export default function Resources() {
                   <h2 id="rs-assign-title" className="card-title">Assignments</h2>
                   <span className="hint">Each line takes a share of the person's work days from its start to its end.</span>
                 </div>
+                {canManage ? (
+                  <button type="button" className="btn btn--primary btn--sm" onClick={() => setAllocating('new')}>
+                    <Icon name="plus" />
+                    Assign people
+                  </button>
+                ) : null}
               </div>
               {shownAllocations.length === 0 ? (
                 <p className="rs-empty hint">No assignments for the people shown.</p>
@@ -297,6 +306,7 @@ export default function Resources() {
                         <th scope="col" className="label-sm num">Allocation</th>
                         <th scope="col" className="label-sm">Period</th>
                         <th scope="col" className="label-sm">State</th>
+                        {canManage ? <th scope="col" className="label-sm"><span className="sr-only">Actions</span></th> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -320,6 +330,14 @@ export default function Resources() {
                             <td className="num">{a.percent}%</td>
                             <td className="rs-period">{formatDate(a.from)} to {formatDate(a.to)}</td>
                             <td><Tag tone={STATES[state].tone}>{STATES[state].label}</Tag></td>
+                            {canManage ? (
+                              <td className="rs-actions">
+                                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAllocating(a.id)} aria-label={`Edit ${a.id}`}>
+                                  <Icon name="pencil" />
+                                  Edit
+                                </button>
+                              </td>
+                            ) : null}
                           </tr>
                         )
                       })}
@@ -327,6 +345,8 @@ export default function Resources() {
                   </table>
                 </div>
               )}
+              <AllocationForm open={Boolean(allocating) && (allocating === 'new' || db.allocations.some(a => a.id === allocating))} onClose={() => setAllocating(null)}
+                allocation={allocating && allocating !== 'new' ? db.allocations.find(a => a.id === allocating) : null} projectId={projectId} db={db} today={TODAY} />
             </section>
           </>
         )}

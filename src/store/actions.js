@@ -942,3 +942,56 @@ export function setManpowerActive(id, active, reason = '') {
   toast(active ? `${person.name} is active again` : `${person.name} deactivated`, active ? 'positive' : 'warning')
   return true
 }
+
+/**
+ * Assign people to a function or task: one allocation per person, { projectId, targetType,
+ * targetId, from, to, note, rows: [{ person, percent }] }.
+ */
+export function assignPeople(data) {
+  if (!mayManageManpower()) return null
+  const db = getDb()
+  const made = []
+  for (const row of data.rows) {
+    made.push({
+      id: nextId([...db.allocations, ...made], 'AL-', 3),
+      person: row.person,
+      projectId: data.projectId,
+      target: { type: data.targetType, id: data.targetId },
+      percent: Number(row.percent),
+      from: data.from,
+      to: data.to,
+      ...(data.note.trim() ? { note: data.note.trim() } : {}),
+    })
+  }
+  updateDb(db => ({ ...db, allocations: [...db.allocations, ...made] }))
+  const who = made.length === 1 ? db.manpower.find(m => m.id === made[0].person)?.name ?? made[0].person : `${made.length} people`
+  const target = data.targetType === 'task' ? data.targetId : db.functions.find(f => f.id === data.targetId)?.code ?? data.targetId
+  toast(`${who} assigned to ${target}`)
+  return made
+}
+
+/** Change one allocation: the same fields as assignPeople with a single row. */
+export function updateAllocation(id, data) {
+  if (!mayManageManpower()) return null
+  const row = data.rows[0]
+  const patch = {
+    person: row.person,
+    projectId: data.projectId,
+    target: { type: data.targetType, id: data.targetId },
+    percent: Number(row.percent),
+    from: data.from,
+    to: data.to,
+    note: data.note.trim() || undefined,
+  }
+  updateDb(db => ({ ...db, allocations: patchById(db.allocations, id, patch) }))
+  toast(`${id} updated`)
+  return { id, ...patch }
+}
+
+/** Take an allocation off; the person's load drops for its period. */
+export function removeAllocation(id) {
+  if (!mayManageManpower()) return false
+  updateDb(db => ({ ...db, allocations: db.allocations.filter(a => a.id !== id) }))
+  toast(`${id} removed`, 'warning')
+  return true
+}
