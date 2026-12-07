@@ -169,6 +169,12 @@ function AllocationFields({ allocation, projectId, person, db, today, onDone }) 
 
         <fieldset className="field--wide rs-people-rows" aria-describedby="al-note-rows">
           <legend className="field__label">People and share of their day</legend>
+          {people.length === 0 ? (
+            <p className="rs-confirm__warn" role="note">
+              <Icon name="triangle-alert" />
+              <span>Nobody is active in the manpower list. Add a person or reactivate someone first.</span>
+            </p>
+          ) : null}
           {draft.rows.map((row, i) => (
             <div key={row.key} className="rs-prow">
               <label className={'field rs-prow__person' + (errors[`row:${i}:person`] ? ' field--invalid' : '')}>

@@ -46,8 +46,11 @@ const SORTS = {
 function ReactivateButton({ person }) {
   const send = useSend(`manpower:reactivate:${person.id}`)
   return (
-    <SendButton send={send} type="button" className="btn btn--ghost btn--sm" icon="user-round-check" label="Reactivate" busyLabel="Reactivating…"
-      onClick={() => send.run(() => setManpowerActive(person.id, true))} />
+    <>
+      <SendButton send={send} type="button" className="btn btn--ghost btn--sm" icon="user-round-check" label={send.error ? 'Try again' : 'Reactivate'} busyLabel="Reactivating…"
+        onClick={() => send.run(() => setManpowerActive(person.id, true))} />
+      {send.error ? <span className="field__error rs-rowerror" role="alert">Not reactivated. {send.error}</span> : null}
+    </>
   )
 }
 

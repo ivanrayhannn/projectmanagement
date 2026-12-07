@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
@@ -8,7 +8,7 @@ import { TODAY, formatDate, weekStart } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { allocationState, companiesByType, filterManpower, isActive, overloadAhead, weekLoad } from '../../lib/resources.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
-import { useDb } from '../../store/db.js'
+import { toast, useDb } from '../../store/db.js'
 import { useRole } from '../../lib/permissions.js'
 import { canManageManpower } from '../../store/actions.js'
 import AllocationForm from './AllocationForm.jsx'
@@ -56,6 +56,12 @@ export default function Resources() {
   const cellParam = params.get('cell')
   const [cellId, cellMonday] = (cellParam ?? '').split(':')
   const cellPerson = load.status === 'ready' && /^\d{4}-\d{2}-\d{2}$/.test(cellMonday ?? '') && weekStart(cellMonday) === cellMonday ? manpower.find(m => m.id === cellId) ?? null : null
+  const unknownLink = load.status === 'ready' && ((personParam && !openPerson) || (cellParam && !cellPerson))
+  useEffect(() => {
+    if (!unknownLink) return
+    setHashParams({ person: null, cell: null })
+    toast('That link points to no one in the manpower list, or to a day that is not a Monday', 'warning')
+  }, [unknownLink])
 
   // Everyone the filters let through, inactive people included (the manpower table can show them);
   // the load tiles and heatmap count active people only.
@@ -165,7 +171,7 @@ export default function Resources() {
         {load.status === 'error' ? (
           <div className="card rs-state rs-state--error" role="alert">
             <Icon name="triangle-exclamation-point" />
-            <p><strong>Resources could not be loaded.</strong> {load.error}</p>
+            <p><strong>Resources could not be loaded.</strong> {load.error} Your filters are kept; try again.</p>
             <button type="button" className="btn btn--primary btn--sm" onClick={load.retry}>
               <Icon name="rotate-ccw" />
               Retry
@@ -227,7 +233,7 @@ export default function Resources() {
               </div>
               <div className="rs-stat">
                 <span className="label-sm">Average load</span>
-                <span className="rs-stat__value">{average}%</span>
+                <span className="rs-stat__value">{now.length ? `${average}%` : '–'}</span>
                 <span className="hint">this week, of the people shown</span>
               </div>
             </section>
@@ -259,7 +265,19 @@ export default function Resources() {
                 ) : null}
               </div>
               {shownAllocations.length === 0 ? (
-                <p className="rs-empty hint">No assignments for the people shown.</p>
+                <div className="rs-empty rs-empty--assign">
+                  <p className="hint">
+                    {projectId !== 'all'
+                      ? `No assignments on ${selectedProject?.code ?? 'this project'} for the people shown.`
+                      : 'No assignments for the people shown yet. An assignment gives a person a share of their work days on a function or task, and fills the heatmap.'}
+                  </p>
+                  {canManage ? (
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAllocating('new')}>
+                      <Icon name="plus" />
+                      Assign people
+                    </button>
+                  ) : null}
+                </div>
               ) : (
                 <div className="table-scroll" tabIndex={0} aria-label="Assignments">
                   <table className="data-table rs-assign">
@@ -317,25 +335,30 @@ export default function Resources() {
                   </table>
                 </div>
               )}
-              <WeekPanel person={cellPerson} monday={cellPerson ? cellMonday : null} db={db} thisWeek={thisWeek} canManage={canManage}
-                onClose={() => setHashParams({ cell: null })} onWeek={monday => setHashParams({ cell: `${cellPerson.id}:${monday}` })}
-                onOpenPerson={id => setHashParams({ cell: null, person: id })} onEditAllocation={id => setAllocating(id)} />
-              <PersonPanel person={openPerson} db={db} today={TODAY} canManage={canManage} onClose={() => setHashParams({ person: null })}
-                onAssign={id => { setAssignFor(id); setAllocating('new') }} onEditAllocation={id => setAllocating(id)} />
-              <AllocationForm open={Boolean(allocating) && (allocating === 'new' || db.allocations.some(a => a.id === allocating))} onClose={() => { setAllocating(null); setAssignFor(null) }}
-                allocation={allocating && allocating !== 'new' ? db.allocations.find(a => a.id === allocating) : null} projectId={projectId} person={assignFor} db={db} today={TODAY} />
             </section>
           </>
         )}
+        {load.status === 'ready' ? (
+          <>
+            <WeekPanel person={cellPerson} monday={cellPerson ? cellMonday : null} db={db} thisWeek={thisWeek} canManage={canManage}
+              onClose={() => setHashParams({ cell: null })} onWeek={monday => setHashParams({ cell: `${cellPerson.id}:${monday}` })}
+              onOpenPerson={id => setHashParams({ cell: null, person: id })} onEditAllocation={id => setAllocating(id)} />
+            <PersonPanel person={openPerson} db={db} today={TODAY} canManage={canManage} onClose={() => setHashParams({ person: null })}
+              onAssign={id => { setAssignFor(id); setAllocating('new') }} onEditAllocation={id => setAllocating(id)} />
+            <AllocationForm open={Boolean(allocating) && (allocating === 'new' || db.allocations.some(a => a.id === allocating))} onClose={() => { setAllocating(null); setAssignFor(null) }}
+              allocation={allocating && allocating !== 'new' ? db.allocations.find(a => a.id === allocating) : null} projectId={projectId} person={assignFor} db={db} today={TODAY} />
+          </>
+        ) : null}
       </div>
     </main>
   )
 }
 
-/** Placeholder in the shape of the page while it loads: load tiles, then the heatmap. */
+/** Placeholder in the shape of the page while it loads: load tiles, the heatmap grid, the people list. */
 function Skeleton() {
+  const cells = 8
   return (
-    <div className="rs-skeleton" aria-busy="true" aria-label="Loading resources">
+    <div className="rs-skeleton" role="status" aria-busy="true" aria-label="Loading resources">
       <div className="rs-stats" aria-hidden="true">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="rs-stat">
@@ -345,14 +368,36 @@ function Skeleton() {
           </div>
         ))}
       </div>
-      <div className="card rs-skeleton__rows" aria-hidden="true">
-        {Array.from({ length: 7 }, (_, i) => (
+      <div className="card rs-skeleton__card" aria-hidden="true">
+        <div className="rs-skeleton__head">
+          <span className="skeleton" style={{ width: 120, height: 14 }}></span>
+          <span className="skeleton" style={{ width: 280, height: 10 }}></span>
+        </div>
+        <div className="rs-skeleton__grid" style={{ '--cells': cells }}>
+          {Array.from({ length: 6 }, (_, r) => (
+            <div key={r} className="rs-skeleton__gridrow">
+              <span className="rs-skeleton__who">
+                <span className="skeleton" style={{ width: 120 + (r % 3) * 16, height: 12 }}></span>
+                <span className="skeleton" style={{ width: 90, height: 10 }}></span>
+              </span>
+              {Array.from({ length: cells }, (_, c) => <span key={c} className="skeleton rs-skeleton__cell"></span>)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="card rs-skeleton__card" aria-hidden="true">
+        <div className="rs-skeleton__head">
+          <span className="skeleton" style={{ width: 100, height: 14 }}></span>
+          <span className="skeleton" style={{ width: 320, height: 10 }}></span>
+        </div>
+        {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="rs-skeleton__row">
             <span className="skeleton" style={{ width: 160, height: 12 }}></span>
             <span className="skeleton" style={{ width: `${40 + (i % 3) * 15}%`, height: 12 }}></span>
           </div>
         ))}
       </div>
+      <span className="sr-only">Loading manpower and load…</span>
     </div>
   )
 }

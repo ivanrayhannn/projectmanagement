@@ -1131,3 +1131,68 @@
 .rs-people .rs-overnote {
   white-space: nowrap;
 }
+
+/* States */
+.rs-skeleton__card {
+  overflow: hidden;
+}
+
+.rs-skeleton__head {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.rs-skeleton__grid {
+  display: grid;
+}
+
+.rs-skeleton__gridrow {
+  display: grid;
+  grid-template-columns: 220px repeat(var(--cells), minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+
+.rs-skeleton__who {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rs-skeleton__cell {
+  height: 40px;
+  border-radius: var(--radius-compact);
+}
+
+.rs-empty--assign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rs-empty--assign p {
+  max-width: 70ch;
+  margin: 0;
+}
+
+.rs-rowerror {
+  display: block;
+  max-width: 200px;
+  margin-top: 4px;
+  white-space: normal;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .rs-skeleton__gridrow {
+    grid-template-columns: 120px repeat(3, minmax(0, 1fr));
+  }
+
+  .rs-skeleton__cell:nth-child(n + 5) {
+    display: none;
+  }
+}
