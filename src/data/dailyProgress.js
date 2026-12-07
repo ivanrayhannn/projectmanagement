@@ -149,7 +149,7 @@ const entry = (id, date, member, taskId, hours, progress, activity, extra = {}) 
 
 /**
  * Daily entries. progress: the task's % after the work. change: a request to change an entry after
- * H+1, waiting for a PM ({ hours, progress, reason, requestedAt }).
+ * H+1, waiting for a PM ({ hours, progress, activity, reason, requestedAt, requestedBy }).
  */
 export const DAILY_ENTRIES = [
   entry('DP-501', '2026-11-19', 'bayu', 'CRM-T-118', 6, 40, 'Approval rules endpoint and unit tests'),
@@ -166,7 +166,7 @@ export const DAILY_ENTRIES = [
   entry('DP-512', '2026-11-23', 'ardy', 'CRM-T-127', 4, 25, 'Logged 6 defects from SIT cycle 1'),
   entry('DP-513', '2026-11-23', 'rangga', 'TSK-206', 2, 40, 'Escalated sandbox access to procurement', { blocker: 'Waiting for the vendor contract addendum' }),
   entry('DP-514', '2026-11-24', 'bayu', 'CRM-T-118', 5, 80, 'Fixed rounding in approval limits', {
-    change: { hours: 7, progress: 80, reason: 'Forgot 2 h of code review on the same task', requestedAt: '2026-11-26' },
+    change: { hours: 7, progress: 80, activity: 'Fixed rounding in approval limits, and code review', reason: 'Forgot 2 h of code review on the same task', requestedAt: '2026-11-26', requestedBy: 'bayu' },
   }),
   entry('DP-515', '2026-11-24', 'ilham', 'CRM-T-121', 6, 75, 'Keyboard moves between stages'),
   entry('DP-516', '2026-11-24', 'jundi', 'CRM-T-124', 6, 90, 'Scoring rules signed off by Sales'),

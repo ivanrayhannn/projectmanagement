@@ -4,10 +4,11 @@ import Icon from '../../components/ui/Icon.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { DAILY_TASKS } from '../../data/dailyProgress.js'
 import { addDays, formatDate, formatShort, shiftWorkDays, toDate } from '../../lib/dates.js'
-import { editableUntil, lockOf, openDays, teamDay, weeklyRecap, workDaysIn } from '../../lib/dailyProgress.js'
+import { editableUntil, lockOf, lockedSince, openDays, teamDay, weeklyRecap, workDaysIn } from '../../lib/dailyProgress.js'
 import { useRole } from '../../lib/permissions.js'
 import { CURRENT_MEMBER_ID } from '../../data/team.js'
-import { canLogProgress } from '../../store/actions.js'
+import { canLogProgress, withdrawEntryChange } from '../../store/actions.js'
+import ChangeRequest from './ChangeRequest.jsx'
 import EntryForm from './EntryForm.jsx'
 import TeamStatus from './TeamStatus.jsx'
 
@@ -31,7 +32,10 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
   const canLog = canLogProgress(role.id) && team.some(m => m.id === CURRENT_MEMBER_ID)
   // The entry form: null when closed, { entry } to edit one, {} for a new entry.
   const [form, setForm] = useState(null)
-  const editable = e => canLog && e.member === CURRENT_MEMBER_ID && lockOf(e, today) === 'open'
+  // The change request panel for a locked entry: its id, or null.
+  const [asking, setAsking] = useState(null)
+  const own = e => canLog && e.member === CURRENT_MEMBER_ID
+  const dayOpen = today <= editableUntil(date)
   const rows = teamDay(entries, team, date)
   const filled = rows.filter(r => r.entries.length)
   const weekDays = workDaysIn(addDays(cutoff, -6), cutoff)
@@ -101,6 +105,12 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
           </div>
         </div>
 
+        <p className={'dp-daylock' + (dayOpen ? '' : ' is-locked')}>
+          <Icon name={dayOpen ? 'pencil' : 'lock'} />
+          {dayOpen
+            ? `Entries of ${formatShort(date)} can be logged and changed until the end of ${formatShort(editableUntil(date))}.`
+            : `Entries of ${formatShort(date)} are locked since ${formatShort(lockedSince(date))}. To change one, ask the PM; the request and the decision are kept in the activity log.`}
+        </p>
         <div className="table-scroll" tabIndex={0} aria-label={`Entries on ${formatDate(date)}`}>
           <table className="data-table dp-entries">
             <thead>
@@ -117,7 +127,7 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
               <tbody key={r.member.id} className="dp-person">
                 {r.entries.length ? (
                   r.entries.map((e, i) => (
-                    <EntryRow key={e.id} entry={e} person={i === 0 ? r : null} span={r.entries.length} today={today} labels={labels} onEdit={editable(e) ? () => setForm({ entry: e }) : null} />
+                    <EntryRow key={e.id} entry={e} person={i === 0 ? r : null} span={r.entries.length} today={today} labels={labels} own={own(e)} onEdit={() => setForm({ entry: e })} onAsk={() => setAsking(e.id)} />
                   ))
                 ) : (
                   <tr className="dp-missing">
@@ -141,6 +151,8 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
           </table>
         </div>
       </section>
+
+      <ChangeRequest open={asking !== null} onClose={() => setAsking(null)} project={project} entry={entries.find(e => e.id === asking) ?? null} entries={entries} />
 
       <EntryForm
         open={form !== null}
@@ -221,12 +233,13 @@ function Person({ row, span = 1 }) {
   )
 }
 
-function EntryRow({ entry, person, span, today, labels, onEdit }) {
+function EntryRow({ entry, person, span, today, labels, own, onEdit, onAsk }) {
   const task = taskById[entry.taskId]
   const lock = lockOf(entry, today)
   const meta = LOCK[lock]
+  const change = entry.change
   return (
-    <tr>
+    <tr className={lock === 'locked' ? 'is-locked' : undefined}>
       {person ? <Person row={person} span={span} /> : null}
       <td>
         <span className="dp-task">
@@ -246,9 +259,14 @@ function EntryRow({ entry, person, span, today, labels, onEdit }) {
               <span><span className="sr-only">Blocker: </span>{entry.blocker}</span>
             </span>
           ) : null}
-          {entry.change ? (
-            <span className="meta-text">
-              Asked to change to {hoursText(entry.change.hours)}: {entry.change.reason}
+          {change ? (
+            <span className="dp-change">
+              <span className="dp-change__head">
+                Asked on {formatShort(change.requestedAt)}: {hoursText(change.hours)}, {change.progress}%
+                {change.hours !== entry.hours ? <span className="meta-text"> (was {hoursText(entry.hours)})</span> : null}
+              </span>
+              {change.activity && change.activity !== entry.activity ? <span>“{change.activity}”</span> : null}
+              <span className="meta-text">Reason: {change.reason}</span>
             </span>
           ) : null}
         </span>
@@ -256,11 +274,25 @@ function EntryRow({ entry, person, span, today, labels, onEdit }) {
       <td>
         <span className="dp-lock">
           <Tag tone={meta.tone} icon={meta.icon}>{meta.label}</Tag>
-          {lock === 'open' ? <span className="meta-text">until {formatShort(editableUntil(entry.date))}</span> : null}
-          {onEdit ? (
+          <span className="meta-text">
+            {lock === 'open' ? `until ${formatShort(editableUntil(entry.date))}` : lock === 'locked' ? `since ${formatShort(lockedSince(entry.date))}` : 'for PM approval'}
+          </span>
+          {own && lock === 'open' ? (
             <button type="button" className="btn btn--ghost btn--sm" onClick={onEdit} aria-label={`Edit ${entry.id}, ${entry.taskId}`}>
               <Icon name="pencil" />
               Edit
+            </button>
+          ) : null}
+          {own && lock === 'locked' ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onAsk} aria-label={`Ask to change ${entry.id}, ${entry.taskId}`}>
+              <Icon name="file-diff" />
+              Ask to change
+            </button>
+          ) : null}
+          {own && lock === 'pending' ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => withdrawEntryChange(entry.id)} aria-label={`Withdraw the change request for ${entry.id}`}>
+              <Icon name="rotate-ccw" />
+              Withdraw
             </button>
           ) : null}
         </span>

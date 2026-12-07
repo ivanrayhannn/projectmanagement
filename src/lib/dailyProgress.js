@@ -255,3 +255,39 @@ export function lastWorkDays(until, count) {
   for (let d = subWorkDays(until, 0); days.length < count; d = subWorkDays(addDays(d, -1), 0)) days.unshift(d)
   return days
 }
+
+// ---------- Locked entries (after H+1) ----------
+
+export const REASON_MAX = 300
+
+/** First day an entry is locked: the day after its H+1. */
+export const lockedSince = date => addDays(editableUntil(date), 1)
+
+/**
+ * Problems with a change asked for a locked entry ({ hours, progress, activity, reason }), by field.
+ * The day's hours stay within 24 with the person's other entries, and something must change.
+ */
+export function changeErrors(draft, entry, entries) {
+  const errors = {}
+  const hours = Number(draft.hours)
+  if (draft.hours === '' || Number.isNaN(hours)) errors.hours = 'Enter the hours.'
+  else if (hours <= 0) errors.hours = 'Enter more than 0 hours.'
+  else if (Math.round(hours * 4) !== hours * 4) errors.hours = 'Use quarter hours, like 1.25 or 2.5.'
+  else {
+    const day = entries.filter(e => e.id !== entry.id && e.member === entry.member && e.date === entry.date).reduce((s, e) => s + e.hours, 0) + hours
+    if (day > DAY_HOURS_MAX) errors.hours = `That makes ${day} h on one day; ${DAY_HOURS_MAX} h is the most.`
+  }
+  const progress = Number(draft.progress)
+  if (draft.progress === '' || Number.isNaN(progress)) errors.progress = 'Enter the progress.'
+  else if (!Number.isInteger(progress) || progress < 0 || progress > 100) errors.progress = 'Use a whole number from 0 to 100.'
+  const activity = (draft.activity ?? '').trim()
+  if (!activity) errors.activity = 'Say what you did.'
+  else if (activity.length > ACTIVITY_MAX) errors.activity = `Keep it to ${ACTIVITY_MAX} characters.`
+  const reason = (draft.reason ?? '').trim()
+  if (!reason) errors.reason = 'Tell the PM why the entry should change.'
+  else if (reason.length > REASON_MAX) errors.reason = `Keep it to ${REASON_MAX} characters.`
+  if (!Object.keys(errors).length && hours === entry.hours && progress === entry.progress && activity === entry.activity) {
+    errors.hours = 'Nothing changes yet: change the hours, progress or activity.'
+  }
+  return errors
+}

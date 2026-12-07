@@ -6,7 +6,7 @@ import { canLogProgress } from '../../store/actions.js'
 import ResultForm from './ResultForm.jsx'
 import { DOC_STATUS, DOC_STEPS } from '../../data/dailyProgress.js'
 import { addDays, formatDate, formatShort, monthLabel, toDate, weekStart } from '../../lib/dates.js'
-import { docRollup, docStatus, finishesOn, lateSteps, marksOf, picSummary, planSpan, reportWeeks } from '../../lib/dailyProgress.js'
+import { docRollup, docStatus, finishesOn, lateSteps, marksOf, openDays, picSummary, planSpan, reportWeeks } from '../../lib/dailyProgress.js'
 
 const WINDOW_DAYS = 21
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -102,7 +102,7 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
           </div>
         </div>
 
-        <Legend />
+        <Legend openFrom={openDays(asOf)[0]} />
 
         <div className="table-scroll dp-grid-scroll" tabIndex={0} aria-label={`${phaseLabel} daily plan, ${formatShort(days[0])} to ${formatShort(days[days.length - 1])}`}>
           <table className="dp-grid">
@@ -299,7 +299,7 @@ function FunctionRows({ fn, status, days, asOf, cutoff, onRecord }) {
   )
 }
 
-function Legend() {
+function Legend({ openFrom }) {
   return (
     <ul className="dp-legend" aria-label="Marks">
       <li><span className="dp-mark dp-mark--plan">SP</span><span className="dp-mark dp-mark--plan">P</span><span className="dp-mark dp-mark--plan">SPP</span>Start, finish, both on one day (plan)</li>
@@ -308,6 +308,7 @@ function Legend() {
       <li><span className="dp-mark dp-mark--plan">RP</span><span className="dp-mark dp-mark--result">RR</span>User review</li>
       <li><span className="dp-mark dp-mark--plan is-late">P</span>Planned, not done yet</li>
       <li><span className="dp-legend__cutoff" aria-hidden="true"></span>Weekly report cutoff</li>
+      <li><Icon name="lock" />Results before {formatShort(openFrom)} are locked (H+1); a change needs PM approval</li>
     </ul>
   )
 }

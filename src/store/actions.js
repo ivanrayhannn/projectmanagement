@@ -692,6 +692,39 @@ export function saveDailyEntry(data) {
   return entry
 }
 
+/** Ask a PM to change a locked entry: { hours, progress, activity, reason }. The entry waits as pending. */
+export function requestEntryChange(id, data) {
+  const entry = getDb().dailyEntries.find(e => e.id === id)
+  if (!canLogProgress() || entry?.member !== CURRENT_MEMBER_ID) {
+    toast('Only the person who logged an entry can ask to change it', 'warning')
+    return false
+  }
+  if (lockOf(entry, TODAY) !== 'locked') {
+    toast(lockOf(entry, TODAY) === 'open' ? `${id} is still open; edit it directly` : `A change to ${id} is already waiting`, 'warning')
+    return false
+  }
+  const change = {
+    hours: Number(data.hours),
+    progress: Number(data.progress),
+    activity: data.activity.trim(),
+    reason: data.reason.trim(),
+    requestedAt: TODAY,
+    requestedBy: CURRENT_MEMBER_ID,
+  }
+  updateDb(db => ({ ...db, dailyEntries: patchById(db.dailyEntries, id, { change }) }))
+  toast(`Change to ${id} sent to the PM for approval`)
+  return true
+}
+
+/** Take back a change request that is still waiting. */
+export function withdrawEntryChange(id) {
+  const entry = getDb().dailyEntries.find(e => e.id === id)
+  if (!entry?.change || entry.member !== CURRENT_MEMBER_ID) return false
+  updateDb(db => ({ ...db, dailyEntries: patchById(db.dailyEntries, id, { change: null }) }))
+  toast(`Change request for ${id} withdrawn`)
+  return true
+}
+
 /** Record the result dates of one function of a document plan ({ start, finish, isReview, userReview }). */
 export function recordDocResult(planId, no, result) {
   if (!canLogProgress()) {
