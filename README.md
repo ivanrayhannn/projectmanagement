@@ -122,6 +122,7 @@ in `server/db/schema/` and each change becomes a SQL migration in `server/db/mig
 | `gantt_items` | the Master Schedule: work items and milestones per phase (Requirement to Hypercare), baseline and actual dates, predecessor with FS/SS/FF, link to a function or task, baseline version |
 | `schedule_revisions` | baseline revisions v1, v2, … per project: reason, the dates each item moves from and to, who asked, and who approved or rejected it and when |
 | `holidays` | days off for the work-day calendar: national holidays and company leave days, or a project's own days off |
+| `schedule_phase_names` | a project's own names for the seven schedule phases (e.g. TMAP's UR, DR, PU …); phases without a row keep their standard name |
 | `task_acceptance_criteria` | an issue's acceptance criteria as an ordered checklist, with who met each one and when |
 | `task_links` | links between issues (blocks, relates to, duplicates), one row per pair, across projects too |
 | `comments` | discussion on an issue, with the people @mentioned |
@@ -432,6 +433,18 @@ under 15 characters; no item picked once a baseline exists (the first baseline m
 nothing); an item from another project; an end before its start; a milestone longer than a day;
 dates equal to the current baseline; a rejection without a note. Keys follow the body, e.g.
 `changes.0.to`.
+
+### Phase names: `/api/projects/{id}/schedule/phases`
+
+The seven phases and their order are fixed (Requirement, Design, Development, SIT, UAT, Go-Live,
+Hypercare); what a project calls them is its own, e.g. "UR · User Requirement" and "DR · Design
+Requirement" in TMAP. The schedule's `phases` carry it as `label` next to `name`.
+
+- `GET`: `{ project, phases }`, each `{ phase, label, renamed }` in order.
+- `PUT` with `{ changedBy, phases: [{ phase, label }] }`: a phase left out keeps its name, and its
+  standard name puts it back. Only a PM of the project. Up to 40 characters, unique in the project
+  ignoring case (`422` on `phases.{i}.label`). Logged on the project as "Phase names: Requirement
+  renamed to UR · User Requirement".
 
 ### `PATCH /api/projects/{id}/schedule/items/{itemId}`
 

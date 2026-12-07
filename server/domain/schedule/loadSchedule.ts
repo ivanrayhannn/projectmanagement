@@ -1,3 +1,4 @@
+import { phaseNames } from './phaseNames'
 import { and, asc, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
@@ -63,6 +64,8 @@ export type GanttTimeline = {
   holidays: { date: string; name: string; projectOnly: boolean }[]
   phases: {
     name: ScheduleItem['phase']
+    // What the project calls the phase (schedule_phase_names), its standard name otherwise.
+    label: string
     start: string
     end: string
     days: number
@@ -171,6 +174,7 @@ export async function loadGanttTimeline(db: Db | Tx, projectId: string, query: S
     critical: r.critical,
   })
 
+  const labels = new Map((await phaseNames(db, projectId)).map(p => [p.phase, p.label]))
   const approved = revisions.find(r => r.status === 'Approved')
   const pending = revisions.find(r => r.status === 'Pending')
   const critical = schedule.rows.filter(r => r.critical)
@@ -196,7 +200,7 @@ export async function loadGanttTimeline(db: Db | Tx, projectId: string, query: S
         current: { start: currentStart, end: currentEnd },
       },
       holidays: daysOff.filter(h => h.date <= lastDate).map(h => ({ date: h.date, name: h.name, projectOnly: h.projectId !== null })),
-      phases: phases.map(p => ({ ...p, items: p.items.map(row) })),
+      phases: phases.map(p => ({ ...p, label: labels.get(p.name) ?? p.name, items: p.items.map(row) })),
       links: schedule.links,
     },
   }

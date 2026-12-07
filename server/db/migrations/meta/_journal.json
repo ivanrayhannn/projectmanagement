@@ -57,6 +57,13 @@
       "when": 1796589792073,
       "tag": "0007_board_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796607738588,
+      "tag": "0008_schedule_phase_names",
+      "breakpoints": true
     }
   ]
 }

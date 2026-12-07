@@ -139,3 +139,26 @@ export const holidays = pgTable(
     check('holidays_national_company_wide', sql`not ${t.isNational} or ${t.projectId} is null`),
   ],
 )
+
+export const PHASE_LABEL_MAX = 40
+
+/**
+ * A project's own names for the schedule phases (e.g. TMAP's UR, DR, PU … for Requirement, Design,
+ * Development …). The phases stay the same seven, in the same order; only what they are called
+ * changes. A phase without a row keeps its standard name.
+ */
+export const schedulePhaseNames = pgTable(
+  'schedule_phase_names',
+  {
+    id: id(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    phase: schedulePhase('phase').notNull(),
+    label: varchar('label', { length: PHASE_LABEL_MAX }).notNull(),
+    ...timestamps,
+  },
+  t => [
+    uniqueIndex('schedule_phase_names_phase_uq').on(t.projectId, t.phase),
+    uniqueIndex('schedule_phase_names_label_uq').on(t.projectId, sql`lower(${t.label})`),
+    check('schedule_phase_names_label_present', sql`btrim(${t.label}) <> '' and ${t.label} = btrim(${t.label})`),
+  ],
+)
