@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import MoveMenu from '../../components/ui/MoveMenu.jsx'
+import { byPriority } from '../../lib/backlog.js'
 import { useRole } from '../../lib/permissions.js'
 import { canManageBacklog, rankBacklog } from '../../store/actions.js'
 import ItemRow, { pointsText } from './ItemRow.jsx'
@@ -8,8 +9,11 @@ import ItemRow, { pointsText } from './ItemRow.jsx'
 /**
  * The backlog in priority order (PRD Module 7): rank 1 is the next item to plan into a sprint.
  * A PM or admin changes the order by dragging a row by its handle, or with the row's menu (to the
- * top, up one, down one, to the bottom), which also works by keyboard and touch. Rank is the order
- * of work; the priority tag is the urgency the reporter gave, so the two can differ.
+ * top, up one, down one, to the bottom), which also works by keyboard and touch. On the menu button,
+ * Alt with the up or down arrow moves one place, Alt with Home or End to the top or bottom.
+ * "Order by priority" ranks Urgent first and keeps the order within a priority. The last change
+ * can be undone from the bar under the heading. Rank is the order of work; the priority tag is
+ * the urgency the reporter gave, so the two can differ.
  */
 export default function BacklogList({ items, points }) {
   const canManage = canManageBacklog(useRole().id)
@@ -17,6 +21,8 @@ export default function BacklogList({ items, points }) {
   // Where a dragged row would land: { id, after }.
   const [drop, setDrop] = useState(null)
   const [moved, setMoved] = useState(null)
+  // The last change, to undo it: { text, before (ids in the old order), id }.
+  const [last, setLast] = useState(null)
   const list = useRef(null)
   const ids = items.map(t => t.id)
 
@@ -28,12 +34,48 @@ export default function BacklogList({ items, points }) {
     return () => clearTimeout(timer)
   }, [moved])
 
+  // An undo kept for items no longer in the backlog (planned into a sprint, done) would reorder
+  // the wrong list, so it lapses when the backlog's items change.
+  const itemsKey = [...ids].sort().join()
+  useEffect(() => setLast(null), [itemsKey])
+
+  const reorder = (order, change, focusId) => {
+    if (order.join() === ids.join()) return false
+    if (!rankBacklog(order, change.id, { silent: true })) return false
+    setLast({ ...change, before: ids })
+    setMoved(focusId === undefined ? null : { id: change.id, focus: focusId })
+    return true
+  }
+
   const move = (id, to, focus = true) => {
     const rest = ids.filter(x => x !== id)
     const at = Math.max(0, Math.min(rest.length, to))
     const order = [...rest.slice(0, at), id, ...rest.slice(at)]
-    if (order.join() === ids.join()) return
-    if (rankBacklog(order, id)) setMoved({ id, focus })
+    reorder(order, { id, text: `${id} moved from rank ${ids.indexOf(id) + 1} to ${at + 1}.` }, focus)
+  }
+
+  const prioritized = byPriority(items).map(t => t.id)
+  const inPriorityOrder = prioritized.join() === ids.join()
+  const orderByPriority = () => {
+    const shifted = prioritized.filter((id, i) => ids[i] !== id).length
+    reorder(prioritized, { id: null, text: `Ordered by priority: ${shifted} of ${ids.length} items changed rank.` })
+  }
+
+  const undo = () => {
+    if (!last) return
+    if (rankBacklog(last.before, null, { silent: true })) {
+      setMoved(last.id ? { id: last.id, focus: false } : null)
+      setLast({ text: 'Change undone.', undone: true })
+    }
+  }
+
+  // Alt with an arrow, Home or End on a row's menu button moves the row without opening the menu.
+  const keyMove = (id, i) => event => {
+    if (!event.altKey) return
+    const to = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: ids.length - 1 }[event.key]
+    if (to == null) return
+    event.preventDefault()
+    if (to >= 0 && to < ids.length && to !== i) move(id, to)
   }
 
   const targetsFor = i => [
@@ -82,12 +124,33 @@ export default function BacklogList({ items, points }) {
           <h2 id="bl-backlog-title" className="card-title">Backlog</h2>
           <span className="bl-count">{items.length}</span>
         </div>
-        <span className="hint">
+        <span className="hint bl-section__hint">
           {canManage
-            ? 'Rank 1 goes into the next sprint first. Drag a row by its handle, or use its menu, to change the order.'
+            ? 'Rank 1 goes into the next sprint first. Drag a row by its handle or use its menu; on the menu button, Alt with an arrow key moves it too.'
             : 'Rank 1 goes into the next sprint first. Only a PM or admin changes the order.'}
         </span>
         <span className="bl-points">{pointsText(points)}</span>
+        {canManage && items.length > 1 ? (
+          <button type="button" className="btn btn--secondary btn--sm bl-prio" onClick={orderByPriority} disabled={inPriorityOrder}
+            title={inPriorityOrder ? 'Already in priority order' : 'Urgent first, then High, Medium and Low; the order within a priority stays'}>
+            <Icon name="list-ordered" />
+            Order by priority
+          </button>
+        ) : null}
+      </div>
+      <div className="bl-undo" aria-live="polite">
+        {last ? (
+          <p className="bl-undo__bar">
+            <Icon name={last.undone ? 'rotate-ccw' : 'circle-check'} />
+            <span>{last.text}</span>
+            {last.undone ? null : (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={undo}>Undo</button>
+            )}
+            <button type="button" className="icon-btn bl-undo__close" onClick={() => setLast(null)} aria-label="Dismiss">
+              <Icon name="x" />
+            </button>
+          </p>
+        ) : null}
       </div>
       {items.length ? (
         <ol className={'bl-items bl-ranked' + (drag ? ' is-dragging' : '')} ref={list}>
@@ -103,6 +166,7 @@ export default function BacklogList({ items, points }) {
               tail={canManage && items.length > 1 ? (
                 <MoveMenu task={t} targets={targetsFor(i)} onMove={where => onMenu(t.id, i, where)}
                   icon="arrow-up-down" heading="Move in the backlog" className="bl-move"
+                  onButtonKeyDown={keyMove(t.id, i)} keyShortcuts="Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End"
                   label={`Change the rank of ${t.id}, now ${i + 1} of ${items.length}`} />
               ) : null}
             />

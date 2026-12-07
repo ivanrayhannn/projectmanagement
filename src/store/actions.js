@@ -1019,9 +1019,9 @@ function mayManageBacklog() {
 /**
  * New backlog order. `ids` are the backlog items in their new order; they take the ranks they held
  * between them, so items in a sprint keep theirs. Items without a rank get ranks after the last one.
- * `movedId` names the item the person moved, for the toast.
+ * `movedId` names the item the person moved, for the toast; `silent` leaves the toast to the caller.
  */
-export function rankBacklog(ids, movedId) {
+export function rankBacklog(ids, movedId, { silent = false } = {}) {
   if (!mayManageBacklog()) return false
   const db = getDb()
   const items = ids.map(id => db.tasks.find(t => t.id === id)).filter(Boolean)
@@ -1031,6 +1031,7 @@ export function rankBacklog(ids, movedId) {
   const next = new Map(items.map((t, i) => [t.id, ranks[i]]))
   updateDb(d => ({ ...d, tasks: d.tasks.map(t => (next.has(t.id) && next.get(t.id) !== t.rank ? { ...t, rank: next.get(t.id) } : t)) }))
   const at = ids.indexOf(movedId)
-  if (at >= 0) toast(`${movedId} is now ${at + 1} of ${ids.length} in the backlog`)
+  if (at >= 0 && !silent) toast(`${movedId} is now ${at + 1} of ${ids.length} in the backlog`)
   return true
 }
+

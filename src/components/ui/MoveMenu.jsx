@@ -7,7 +7,7 @@ import Icon from './Icon.jsx'
  * The list opens in the top layer (Popover API), so the board's scroll box cannot clip it; it closes
  * on Esc or a click outside. Arrow keys move between the choices.
  */
-export default function MoveMenu({ task, targets, onMove, icon = 'arrow-right', label, heading = 'Move to', className = 'task-card__move' }) {
+export default function MoveMenu({ task, targets, onMove, icon = 'arrow-right', label, heading = 'Move to', className = 'task-card__move', onButtonKeyDown, keyShortcuts }) {
   const button = useRef(null)
   const list = useRef(null)
   const id = useId()
@@ -59,6 +59,8 @@ export default function MoveMenu({ task, targets, onMove, icon = 'arrow-right', 
         aria-label={label ?? `Move ${task.id} to another column`}
         title={`${heading}…`}
         onClick={open}
+        onKeyDown={onButtonKeyDown}
+        aria-keyshortcuts={keyShortcuts}
       >
         <Icon name={icon} />
       </button>

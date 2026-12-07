@@ -52,3 +52,8 @@ export function sprintDays(sprint, today) {
   const days = workDaysIn(sprint.start, sprint.end)
   return { total: days.length, left: days.filter(d => d >= today).length }
 }
+
+const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
+
+/** Backlog items ordered by priority, Urgent first; within one priority the current order stays. */
+export const byPriority = items => [...items].sort((x, y) => (PRIORITY_RANK[x.priority] ?? 4) - (PRIORITY_RANK[y.priority] ?? 4))

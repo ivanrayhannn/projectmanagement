@@ -461,3 +461,40 @@
     transition: none;
   }
 }
+
+/* Undo bar and Order by priority */
+.bl-undo:empty {
+  display: none;
+}
+
+.bl-undo__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border);
+  background: var(--color-info-surface);
+  color: var(--color-text-strong);
+  font-size: var(--text-body-sm);
+}
+
+.bl-undo__bar > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.bl-undo__close {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  .bl-prio {
+    margin-left: 0;
+  }
+}
+
+.bl-section__hint {
+  flex: 1 1 320px;
+  min-width: 0;
+}
