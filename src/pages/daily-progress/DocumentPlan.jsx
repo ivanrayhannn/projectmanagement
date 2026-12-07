@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import Tag from '../../components/ui/Tag.jsx'
+import { useRole } from '../../lib/permissions.js'
+import { canLogProgress } from '../../store/actions.js'
+import ResultForm from './ResultForm.jsx'
 import { DOC_STATUS, DOC_STEPS } from '../../data/dailyProgress.js'
 import { addDays, formatDate, formatShort, monthLabel, toDate, weekStart } from '../../lib/dates.js'
 import { docRollup, docStatus, finishesOn, lateSteps, marksOf, picSummary, planSpan, reportWeeks } from '../../lib/dailyProgress.js'
@@ -33,6 +36,10 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
   const anchor = asOf < span.start ? span.start : asOf > span.end ? span.end : asOf
   const [from, setFrom] = useState(() => addDays(weekStart(anchor), -7))
   const [pic, setPic] = useState('all')
+  const role = useRole()
+  const canRecord = canLogProgress(role.id)
+  // The Record progress panel: null when closed, else the function it opens on (or undefined).
+  const [recording, setRecording] = useState(null)
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(from, i))
 
   const statuses = new Map(plan.functions.map(f => [f.no, docStatus(f, asOf)]))
@@ -65,6 +72,12 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
             </span>
           </div>
           <div className="wrap-row">
+            {canRecord ? (
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setRecording({})}>
+                <Icon name="circle-check" />
+                Record progress
+              </button>
+            ) : null}
             <label className="dp-field">
               <span className="label-sm">Vendor PIC</span>
               <select className="select-field" value={pic} onChange={e => setPic(e.target.value)}>
@@ -112,7 +125,7 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
               </tr>
             </thead>
             {shown.map(f => (
-              <FunctionRows key={f.no} fn={f} status={statuses.get(f.no)} days={days} asOf={asOf} cutoff={cutoff} />
+              <FunctionRows key={f.no} fn={f} status={statuses.get(f.no)} days={days} asOf={asOf} cutoff={cutoff} onRecord={canRecord ? () => setRecording({ no: f.no }) : null} />
             ))}
             <tfoot>
               {['plan', 'result'].map(kind => (
@@ -130,6 +143,8 @@ export default function DocumentPlan({ plan, asOf, cutoff, meetingDay, phaseLabe
         </div>
         {shown.length === 0 ? <p className="dp-empty hint">No functions for this PIC.</p> : null}
       </section>
+
+      <ResultForm open={recording !== null} onClose={() => setRecording(null)} plan={plan} phaseLabel={phaseLabel} today={asOf} initialNo={recording?.no} />
 
       <div className="dp-summaries">
         <section className="card" aria-labelledby="dp-rollup-title">
@@ -231,7 +246,7 @@ function dayClass(day, asOf, cutoff) {
   return ['dp-day', weekend && 'is-weekend', day === asOf && 'is-today', day === cutoff && 'is-cutoff'].filter(Boolean).join(' ')
 }
 
-function FunctionRows({ fn, status, days, asOf, cutoff }) {
+function FunctionRows({ fn, status, days, asOf, cutoff, onRecord }) {
   const marks = marksOf(fn)
   const late = new Set(lateSteps(fn, asOf).map(s => s.id))
   const meta = DOC_STATUS[status]
@@ -243,7 +258,12 @@ function FunctionRows({ fn, status, days, asOf, cutoff }) {
             <th scope="rowgroup" rowSpan={2} className="dp-grid__fn">
               <span className="dp-fn__name">
                 <span className="dp-fn__no">{fn.no}</span>
-                {fn.name}
+                {onRecord && status !== 'finished' ? (
+                  <button type="button" className="link-btn dp-fn__record" onClick={onRecord} title="Record progress">
+                    {fn.name}
+                    <span className="sr-only">, record progress</span>
+                  </button>
+                ) : fn.name}
               </span>
               <span className="dp-fn__status">
                 <span className="meta-text">{fn.code} · {fn.effort} {fn.effort === 1 ? 'day' : 'days'}</span>

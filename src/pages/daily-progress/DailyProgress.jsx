@@ -126,6 +126,7 @@ export default function DailyProgress() {
           </div>
         ) : view === 'log' ? (
           <DailyLog
+            project={project}
             entries={entries}
             team={team}
             date={date}

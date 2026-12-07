@@ -1,7 +1,7 @@
 // Rules of the Daily Progress page (data/dailyProgress.js): the marks and status of a document
 // function, the counts of the summaries, the weekly report period and the H+1 lock of an entry.
 import { DOC_STEPS, MEETING_DAY } from '../data/dailyProgress.js'
-import { addDays, addWorkDays, toDate } from './dates.js'
+import { addDays, addWorkDays, subWorkDays, toDate } from './dates.js'
 
 const weekday = iso => toDate(iso).getUTCDay()
 
@@ -168,4 +168,64 @@ export function workDaysIn(from, to) {
   const days = []
   for (let d = from; d <= to; d = addDays(d, 1)) if (weekday(d) % 6 !== 0) days.push(d)
   return days
+}
+
+// ---------- Input (Log progress, Record progress) ----------
+
+export const ACTIVITY_MAX = 500
+export const BLOCKER_MAX = 300
+export const DAY_HOURS_MAX = 24
+
+/** Days an entry can still be made or changed on `today` without approval: the work day before, and today. */
+export function openDays(today) {
+  return [subWorkDays(addDays(today, -1), 0), today].filter((d, i, all) => all.indexOf(d) === i && today <= editableUntil(d))
+}
+
+/**
+ * Problems with a daily entry draft ({ id?, member, date, taskId, hours, progress, activity, blocker }),
+ * by field; empty when it can be saved. `entries` are the project's entries, the draft's own included.
+ */
+export function entryErrors(draft, entries, today) {
+  const errors = {}
+  const others = entries.filter(e => e.id !== draft.id && e.member === draft.member && e.date === draft.date)
+  if (!draft.date || draft.date > today || today > editableUntil(draft.date)) errors.date = 'Pick today or the work day before; older days need PM approval.'
+  if (!draft.taskId) errors.taskId = 'Choose the task you worked on.'
+  else if (others.some(e => e.taskId === draft.taskId)) errors.taskId = 'You already logged this task on that day; edit that entry instead.'
+  const hours = Number(draft.hours)
+  if (draft.hours === '' || draft.hours == null || Number.isNaN(hours)) errors.hours = 'Enter the hours you spent.'
+  else if (hours <= 0) errors.hours = 'Enter more than 0 hours.'
+  else if (Math.round(hours * 4) !== hours * 4) errors.hours = 'Use quarter hours, like 1.25 or 2.5.'
+  else {
+    const day = others.reduce((s, e) => s + e.hours, 0) + hours
+    if (day > DAY_HOURS_MAX) errors.hours = `That makes ${day} h on one day; ${DAY_HOURS_MAX} h is the most.`
+  }
+  const progress = Number(draft.progress)
+  if (draft.progress === '' || draft.progress == null || Number.isNaN(progress)) errors.progress = 'Enter the task’s progress after this work.'
+  else if (!Number.isInteger(progress) || progress < 0 || progress > 100) errors.progress = 'Use a whole number from 0 to 100.'
+  const activity = (draft.activity ?? '').trim()
+  if (!activity) errors.activity = 'Say what you did.'
+  else if (activity.length > ACTIVITY_MAX) errors.activity = `Keep it to ${ACTIVITY_MAX} characters.`
+  if ((draft.blocker ?? '').trim().length > BLOCKER_MAX) errors.blocker = `Keep it to ${BLOCKER_MAX} characters.`
+  return errors
+}
+
+/** The last entry on a task before `date` (for "last logged 80% on 24 Nov"), or null. */
+export function lastOnTask(entries, taskId, date, exceptId) {
+  return entries.filter(e => e.taskId === taskId && e.id !== exceptId && e.date <= date).sort((a, b) => (a.date < b.date ? 1 : -1))[0] ?? null
+}
+
+/**
+ * Problems with the result dates of a function ({ start, finish, isReview, userReview }), by step:
+ * a step needs the steps before it, on the same day or earlier.
+ */
+export function resultErrors(result) {
+  const errors = {}
+  DOC_STEPS.forEach((step, i) => {
+    const date = result[step.id]
+    if (!date || i === 0) return
+    const before = DOC_STEPS[i - 1]
+    if (!result[before.id]) errors[step.id] = `Record the ${before.label.toLowerCase()} first.`
+    else if (result[before.id] > date) errors[step.id] = `${step.label} cannot be before the ${before.label.toLowerCase()}.`
+  })
+  return errors
 }

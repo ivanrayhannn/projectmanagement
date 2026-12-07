@@ -4,6 +4,7 @@ import { getDb, updateDb, toast } from './db.js'
 import { memberById, nextId } from '../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, workDays } from '../lib/dates.js'
+import { lockOf } from '../lib/dailyProgress.js'
 import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
 import { criteriaEntries, historyEntries, stamp, withHistory } from '../lib/taskHistory.js'
@@ -653,6 +654,57 @@ export function importFunctions(projectId, summary) {
   const n = { new: rows.filter(r => r.action === 'new').length, update: rows.filter(r => r.action === 'update').length }
   toast(`Imported ${n.new} new and ${n.update} updated ${n.new + n.update === 1 ? 'function' : 'functions'}`)
   return n
+}
+
+// ---------- Daily Progress ----------
+/** Who may log daily progress and record document results: everyone but a viewer. */
+export const canLogProgress = (role = getRole()) => role !== 'viewer'
+
+/**
+ * Save a daily entry: a new one, or a change to one still open (H+1). The caller has checked it
+ * with entryErrors. Returns the entry, or null when refused.
+ */
+export function saveDailyEntry(data) {
+  if (!canLogProgress()) {
+    toast(`As ${roleById[getRole()].label} you cannot log progress`, 'warning')
+    return null
+  }
+  const db = getDb()
+  const current = data.id ? db.dailyEntries.find(e => e.id === data.id) : null
+  if (current && lockOf(current, TODAY) !== 'open') {
+    toast(`${current.id} is locked; ask the PM to change it`, 'warning')
+    return null
+  }
+  const fields = {
+    date: data.date,
+    member: data.member,
+    taskId: data.taskId,
+    hours: Number(data.hours),
+    progress: Number(data.progress),
+    activity: data.activity.trim(),
+    blocker: data.blocker?.trim() || null,
+  }
+  const entry = current
+    ? { ...current, ...fields }
+    : { id: nextId(db.dailyEntries, 'DP-', 3), projectId: data.projectId, change: null, ...fields }
+  updateDb(db => ({ ...db, dailyEntries: current ? patchById(db.dailyEntries, entry.id, fields) : [...db.dailyEntries, entry] }))
+  toast(current ? `${entry.id} updated` : `${entry.hours} h logged on ${entry.taskId}`)
+  return entry
+}
+
+/** Record the result dates of one function of a document plan ({ start, finish, isReview, userReview }). */
+export function recordDocResult(planId, no, result) {
+  if (!canLogProgress()) {
+    toast(`As ${roleById[getRole()].label} you cannot record progress`, 'warning')
+    return false
+  }
+  updateDb(db => ({
+    ...db,
+    docPlans: db.docPlans.map(p => (p.id === planId ? { ...p, functions: p.functions.map(f => (f.no === no ? { ...f, result: { ...f.result, ...result } } : f)) } : p)),
+  }))
+  const fn = getDb().docPlans.find(p => p.id === planId)?.functions.find(f => f.no === no)
+  toast(`Progress recorded for ${fn?.name ?? 'the function'}`)
+  return true
 }
 
 // ---------- Master Schedule: phase names ----------

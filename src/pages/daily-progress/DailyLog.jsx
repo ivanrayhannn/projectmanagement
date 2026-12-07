@@ -1,9 +1,14 @@
+import { useState } from 'react'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { DAILY_TASKS } from '../../data/dailyProgress.js'
 import { addDays, formatDate, formatShort, shiftWorkDays, toDate } from '../../lib/dates.js'
-import { editableUntil, lockOf, teamDay, weeklyRecap, workDaysIn } from '../../lib/dailyProgress.js'
+import { editableUntil, lockOf, openDays, teamDay, weeklyRecap, workDaysIn } from '../../lib/dailyProgress.js'
+import { useRole } from '../../lib/permissions.js'
+import { CURRENT_MEMBER_ID } from '../../data/team.js'
+import { canLogProgress } from '../../store/actions.js'
+import EntryForm from './EntryForm.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))
@@ -20,7 +25,12 @@ const hoursText = h => `${Number.isInteger(h) ? h : h.toFixed(1)} h`
  * Daily log of the phases after Design: what each person did per day and task (hours, progress,
  * blocker), who has not logged yet, and the report week's hours. `date` is the day shown.
  */
-export default function DailyLog({ entries, team, date, today, cutoff, labels, onDate }) {
+export default function DailyLog({ project, entries, team, date, today, cutoff, labels, onDate }) {
+  const role = useRole()
+  const canLog = canLogProgress(role.id) && team.some(m => m.id === CURRENT_MEMBER_ID)
+  // The entry form: null when closed, { entry } to edit one, {} for a new entry.
+  const [form, setForm] = useState(null)
+  const editable = e => canLog && e.member === CURRENT_MEMBER_ID && lockOf(e, today) === 'open'
   const rows = teamDay(entries, team, date)
   const filled = rows.filter(r => r.entries.length)
   const weekDays = workDaysIn(addDays(cutoff, -6), cutoff)
@@ -64,6 +74,13 @@ export default function DailyLog({ entries, team, date, today, cutoff, labels, o
               An entry can be changed until the next work day (H+1). After that a change needs PM approval and is kept in the activity log.
             </span>
           </div>
+          <div className="wrap-row">
+          {canLog ? (
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => setForm({})}>
+              <Icon name="plus" />
+              Log progress
+            </button>
+          ) : null}
           <div className="dp-pager" role="group" aria-label="Day shown">
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => onDate(shiftWorkDays(date, -1))}>
               <Icon name="arrow-left" />
@@ -77,6 +94,7 @@ export default function DailyLog({ entries, team, date, today, cutoff, labels, o
               Next day
               <Icon name="arrow-right" />
             </button>
+          </div>
           </div>
         </div>
 
@@ -96,7 +114,7 @@ export default function DailyLog({ entries, team, date, today, cutoff, labels, o
               <tbody key={r.member.id} className="dp-person">
                 {r.entries.length ? (
                   r.entries.map((e, i) => (
-                    <EntryRow key={e.id} entry={e} person={i === 0 ? r : null} span={r.entries.length} today={today} labels={labels} />
+                    <EntryRow key={e.id} entry={e} person={i === 0 ? r : null} span={r.entries.length} today={today} labels={labels} onEdit={editable(e) ? () => setForm({ entry: e }) : null} />
                   ))
                 ) : (
                   <tr className="dp-missing">
@@ -106,6 +124,12 @@ export default function DailyLog({ entries, team, date, today, cutoff, labels, o
                         <Icon name="clock" />
                         {isToday ? 'Not logged yet today' : `Nothing logged on ${formatShort(date)}`}
                       </span>
+                      {canLog && r.member.id === CURRENT_MEMBER_ID && openDays(today).includes(date) ? (
+                        <button type="button" className="btn btn--secondary btn--sm dp-missing__action" onClick={() => setForm({})}>
+                          <Icon name="plus" />
+                          Log your day
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 )}
@@ -114,6 +138,18 @@ export default function DailyLog({ entries, team, date, today, cutoff, labels, o
           </table>
         </div>
       </section>
+
+      <EntryForm
+        open={form !== null}
+        onClose={() => setForm(null)}
+        project={project}
+        member={CURRENT_MEMBER_ID}
+        entry={form?.entry ?? null}
+        date={date}
+        entries={entries}
+        today={today}
+        labels={labels}
+      />
 
       <section className="card" aria-labelledby="dp-week-title">
         <div className="panel-head">
@@ -182,7 +218,7 @@ function Person({ row, span = 1 }) {
   )
 }
 
-function EntryRow({ entry, person, span, today, labels }) {
+function EntryRow({ entry, person, span, today, labels, onEdit }) {
   const task = taskById[entry.taskId]
   const lock = lockOf(entry, today)
   const meta = LOCK[lock]
@@ -218,6 +254,12 @@ function EntryRow({ entry, person, span, today, labels }) {
         <span className="dp-lock">
           <Tag tone={meta.tone} icon={meta.icon}>{meta.label}</Tag>
           {lock === 'open' ? <span className="meta-text">until {formatShort(editableUntil(entry.date))}</span> : null}
+          {onEdit ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onEdit} aria-label={`Edit ${entry.id}, ${entry.taskId}`}>
+              <Icon name="pencil" />
+              Edit
+            </button>
+          ) : null}
         </span>
       </td>
     </tr>
