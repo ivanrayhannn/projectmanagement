@@ -1,9 +1,35 @@
 // Rules of the Daily Progress page (data/dailyProgress.js): the marks and status of a document
 // function, the counts of the summaries, the weekly report period and the H+1 lock of an entry.
 import { DOC_STEPS, MEETING_DAY } from '../data/dailyProgress.js'
-import { addDays, addWorkDays, subWorkDays, toDate } from './dates.js'
+import { DAYS_OFF } from '../data/calendar.js'
+import { addDays, toDate } from './dates.js'
 
 const weekday = iso => toDate(iso).getUTCDay()
+
+// ---------- Work calendar ----------
+// Work days skip Saturdays, Sundays and the company's days off (data/calendar.js). The H+1 window,
+// the "who has logged" days and the weekly recap all count work days on this calendar.
+const daysOff = new Map(DAYS_OFF.map(d => [d.date, d]))
+
+/** The day off on a date ({ date, name, kind }), or null. */
+export const dayOff = date => daysOff.get(date) ?? null
+
+/** Whether people are expected to work on a date. */
+export const isWorkDay = date => weekday(date) % 6 !== 0 && !daysOff.has(date)
+
+/** The first work day after `date`. */
+export function nextWorkDay(date) {
+  let d = addDays(date, 1)
+  while (!isWorkDay(d)) d = addDays(d, 1)
+  return d
+}
+
+/** The last work day before `date`. */
+export function previousWorkDay(date) {
+  let d = addDays(date, -1)
+  while (!isWorkDay(d)) d = addDays(d, -1)
+  return d
+}
 
 /** A step's name inside a sentence: "finish", "user review", but "IS review". */
 export const stepName = step => (step.label.startsWith('IS') ? step.label : step.label.toLowerCase())
@@ -135,7 +161,7 @@ export function picSummary(plan, cutoff, asOf) {
 // ---------- Daily log (Development to Hypercare) ----------
 
 /** Last day an entry can be changed without approval: the next work day after it (H+1). */
-export const editableUntil = date => addWorkDays(addDays(date, 1), 0)
+export const editableUntil = date => nextWorkDay(date)
 
 /** Lock of an entry on `today`: open (H+1), pending (a change waits for a PM) or locked. */
 export function lockOf(entry, today) {
@@ -166,10 +192,17 @@ export function weeklyRecap(entries, team, days) {
   })
 }
 
-/** Work days (Monday to Friday) from `from` to `to`. */
+/** Work days from `from` to `to`, on the work calendar. */
 export function workDaysIn(from, to) {
   const days = []
-  for (let d = from; d <= to; d = addDays(d, 1)) if (weekday(d) % 6 !== 0) days.push(d)
+  for (let d = from; d <= to; d = addDays(d, 1)) if (isWorkDay(d)) days.push(d)
+  return days
+}
+
+/** Every day from `from` to `to`, with what it is: { date, work, off (day off or null), weekend }. */
+export function calendarDays(from, to) {
+  const days = []
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push({ date: d, work: isWorkDay(d), off: dayOff(d), weekend: weekday(d) % 6 === 0 })
   return days
 }
 
@@ -181,7 +214,7 @@ export const DAY_HOURS_MAX = 24
 
 /** Days an entry can still be made or changed on `today` without approval: the work day before, and today. */
 export function openDays(today) {
-  return [subWorkDays(addDays(today, -1), 0), today].filter((d, i, all) => all.indexOf(d) === i && today <= editableUntil(d))
+  return [previousWorkDay(today), today].filter((d, i, all) => all.indexOf(d) === i && today <= editableUntil(d))
 }
 
 /**
@@ -250,13 +283,6 @@ export function fillStatus(entries, team, days, today) {
   }))
   const perDay = days.map((date, i) => ({ date, logged: rows.filter(r => r.cells[i].state === 'logged').length }))
   return { rows, perDay }
-}
-
-/** The `count` work days up to and including `until`. */
-export function lastWorkDays(until, count) {
-  const days = []
-  for (let d = subWorkDays(until, 0); days.length < count; d = subWorkDays(addDays(d, -1), 0)) days.unshift(d)
-  return days
 }
 
 // ---------- Locked entries (after H+1) ----------

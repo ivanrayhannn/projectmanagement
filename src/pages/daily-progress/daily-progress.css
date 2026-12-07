@@ -939,3 +939,25 @@
   gap: var(--space-1) var(--space-2);
   color: var(--color-text);
 }
+
+/* Weekly recap on the work calendar: days off are shown but not counted. */
+.dp-recap .dp-off {
+  background: var(--color-surface-muted);
+  color: var(--color-text-faint);
+}
+
+.dp-off__name {
+  display: block;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dp-recap .is-today {
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+}
+
+.dp-recap td {
+  white-space: nowrap;
+}

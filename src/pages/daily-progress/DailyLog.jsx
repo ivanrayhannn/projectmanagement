@@ -3,14 +3,15 @@ import Avatar from '../../components/ui/Avatar.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { DAILY_TASKS } from '../../data/dailyProgress.js'
-import { addDays, formatDate, formatShort, shiftWorkDays, toDate } from '../../lib/dates.js'
-import { editableUntil, lockOf, lockedSince, openDays, teamDay, weeklyRecap, workDaysIn } from '../../lib/dailyProgress.js'
+import { addDays, formatDate, formatShort, toDate } from '../../lib/dates.js'
+import { editableUntil, lockOf, lockedSince, nextWorkDay, openDays, previousWorkDay, teamDay, workDaysIn } from '../../lib/dailyProgress.js'
 import { useRole } from '../../lib/permissions.js'
 import { CURRENT_MEMBER_ID } from '../../data/team.js'
 import { canLogProgress, withdrawEntryChange } from '../../store/actions.js'
 import ChangeRequest from './ChangeRequest.jsx'
 import EntryForm from './EntryForm.jsx'
 import TeamStatus from './TeamStatus.jsx'
+import WeeklyRecap from './WeeklyRecap.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))
@@ -39,7 +40,6 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
   const rows = teamDay(entries, team, date)
   const filled = rows.filter(r => r.entries.length)
   const weekDays = workDaysIn(addDays(cutoff, -6), cutoff)
-  const recap = weeklyRecap(entries, team, weekDays)
   const waiting = entries.filter(e => e.change)
   const openBlockers = entries.filter(e => e.blocker && weekDays.concat(today).includes(e.date))
   const isToday = date === today
@@ -89,7 +89,7 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
             </button>
           ) : null}
           <div className="dp-pager" role="group" aria-label="Day shown">
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => onDate(shiftWorkDays(date, -1))}>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => onDate(previousWorkDay(date))}>
               <Icon name="arrow-left" />
               Previous day
             </button>
@@ -97,7 +97,7 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
               <Icon name="calendar-days" />
               Today
             </button>
-            <button type="button" className="btn btn--secondary btn--sm" disabled={date >= today} onClick={() => onDate(shiftWorkDays(date, 1))}>
+            <button type="button" className="btn btn--secondary btn--sm" disabled={date >= today} onClick={() => onDate(nextWorkDay(date) > today ? today : nextWorkDay(date))}>
               Next day
               <Icon name="arrow-right" />
             </button>
@@ -166,55 +166,7 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
         labels={labels}
       />
 
-      <section className="card" aria-labelledby="dp-week-title">
-        <div className="panel-head">
-          <div className="panel-head__text">
-            <h2 id="dp-week-title" className="card-title">Report week, {formatDate(addDays(cutoff, -6))} to {formatDate(cutoff)}</h2>
-            <span className="hint">Hours per work day up to the day before the weekly meeting, for the weekly report.</span>
-          </div>
-        </div>
-        <div className="table-scroll" tabIndex={0} aria-label="Hours in the report week">
-          <table className="data-table dp-recap">
-            <thead>
-              <tr>
-                <th scope="col" className="label-sm">Person</th>
-                {weekDays.map(d => (
-                  <th key={d} scope="col" className="label-sm num">{WEEKDAYS[toDate(d).getUTCDay()]} {toDate(d).getUTCDate()}</th>
-                ))}
-                <th scope="col" className="label-sm num">Total</th>
-                <th scope="col" className="label-sm num">Days logged</th>
-                <th scope="col" className="label-sm num">Blockers</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recap.map(r => (
-                <tr key={r.member.id}>
-                  <th scope="row">{r.member.name}</th>
-                  {r.perDay.map((h, i) => (
-                    <td key={weekDays[i]} className={'num' + (h ? '' : ' dp-gap')}>
-                      {h ? hoursText(h) : <><span aria-hidden="true">–</span><span className="sr-only">nothing logged</span></>}
-                    </td>
-                  ))}
-                  <td className="num strong">{hoursText(r.total)}</td>
-                  <td className={'num' + (r.filled < weekDays.length ? ' dp-late' : '')}>{r.filled} of {weekDays.length}</td>
-                  <td className="num">{r.blockers}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="dp-total">
-                <th scope="row">Team</th>
-                {weekDays.map((d, i) => (
-                  <td key={d} className="num">{hoursText(recap.reduce((s, r) => s + r.perDay[i], 0))}</td>
-                ))}
-                <td className="num strong">{hoursText(recap.reduce((s, r) => s + r.total, 0))}</td>
-                <td className="num">{recap.reduce((s, r) => s + r.filled, 0)} of {weekDays.length * recap.length}</td>
-                <td className="num">{recap.reduce((s, r) => s + r.blockers, 0)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
+      <WeeklyRecap entries={entries} team={team} cutoff={cutoff} today={today} />
     </div>
   )
 }
