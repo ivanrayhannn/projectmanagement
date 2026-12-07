@@ -8,7 +8,7 @@ import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 import { memberById } from '../../data/lookup.js'
 import { issueType } from '../../data/tasks.js'
 import { SPRINT_GOAL_MAX, averageVelocity, newSprintDraft, planSummary, pointsOf, projectItems, sprintErrors } from '../../lib/backlog.js'
-import { TODAY, formatDate, formatShort } from '../../lib/dates.js'
+import { TODAY, formatDate } from '../../lib/dates.js'
 import { LOAD_BANDS } from '../../lib/resources.js'
 import { saveSprintPlan } from '../../store/actions.js'
 import { pointsText } from './ItemRow.jsx'
@@ -144,7 +144,7 @@ function PlanFields({ sprint, db, projectId, onDone }) {
             <p className="bl-plan__warn"><Icon name="triangle-alert" /><span>{summary.points - velocity} points more than the team usually completes. Take something out, or agree the stretch with the team.</span></p>
           ) : null}
           {summary.unestimated ? <p className="hint">{plural(summary.unestimated, 'item')} not estimated; the total leaves {summary.unestimated === 1 ? 'it' : 'them'} out.</p> : null}
-          {summary.lateDue ? <p className="hint">{plural(summary.lateDue, 'item')} due after {formatShort(draft.end)} will be due on the last day of the sprint.</p> : null}
+          {summary.lateDue ? <p className="hint">{plural(summary.lateDue, 'item')} due after {formatDate(draft.end)} will be due on the last day of the sprint.</p> : null}
         </div>
 
         {candidates.length ? (

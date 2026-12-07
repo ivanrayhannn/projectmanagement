@@ -4,7 +4,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { SPRINT_STATES } from '../../data/sprints.js'
-import { TODAY, formatShort } from '../../lib/dates.js'
+import { TODAY, formatDate } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { openSprints, sprintBoard, sprintDays, sprintProjects } from '../../lib/backlog.js'
 import MoveMenu from '../../components/ui/MoveMenu.jsx'
@@ -76,7 +76,7 @@ export default function Backlog() {
       ...openSprints(db, projectId).filter(s => s.id !== task.sprint).map(s => ({
         status: `sprint:${s.id}`,
         label: `To ${s.name}`,
-        note: s.state === 'active' ? 'Running now; adds to its scope' : `Planned, starts ${formatShort(s.start)}`,
+        note: s.state === 'active' ? 'Running now; adds to its scope' : `Planned, starts ${formatDate(s.start)}`,
       })),
       ...(task.sprint ? [{ status: 'backlog', label: 'Back to the backlog', note: 'Keeps its rank' }] : []),
     ]),
@@ -157,7 +157,7 @@ function SprintStats({ board }) {
       <div className="bl-stat bl-stat--brand">
         <span className="label-sm">Active sprint</span>
         <span className="bl-stat__value">{active ? active.sprint.name : 'None'}</span>
-        <span className="meta-text">{active ? `${plural(days.left, 'work day')} left of ${days.total}` : board.planned.length ? `${board.planned[0].sprint.name} starts ${formatShort(board.planned[0].sprint.start)}` : 'No sprint planned yet'}</span>
+        <span className="meta-text">{active ? `${plural(days.left, 'work day')} left of ${days.total}` : board.planned.length ? `${board.planned[0].sprint.name} starts ${formatDate(board.planned[0].sprint.start)}` : 'No sprint planned yet'}</span>
       </div>
       <div className="bl-stat">
         <span className="label-sm">Sprint points done</span>
@@ -201,7 +201,7 @@ function BacklogView({ board, onEdit, onPlan, moves }) {
             {board.closed.map(({ sprint, points, done }) => (
               <li key={sprint.id} className="bl-closed__item">
                 <span className="bl-closed__name">{sprint.name}</span>
-                <span className="meta-text">{formatShort(sprint.start)} to {formatShort(sprint.end)}</span>
+                <span className="meta-text">{formatDate(sprint.start)} to {formatDate(sprint.end)}</span>
                 <span className="bl-closed__goal">{sprint.goal}</span>
                 <span className="bl-points">{done} of {pointsText(points)}{sprint.carried ? ` · ${plural(sprint.carried, 'item')} carried` : ''}</span>
                 {sprint.review ? <p className="bl-closed__review"><span className="label-sm">Review</span> {sprint.review}</p> : null}
@@ -253,7 +253,7 @@ function SprintCard({ row, onEdit, onPlan, moves }) {
           <Tag tone={state.tone}>{state.label}</Tag>
           <span className="bl-count">{items.length}</span>
         </div>
-        <span className="meta-text">{formatShort(sprint.start)} to {formatShort(sprint.end)}</span>
+        <span className="meta-text">{formatDate(sprint.start)} to {formatDate(sprint.end)}</span>
         <span className="bl-points">{sprint.state === 'active' ? `${done} of ${pointsText(points)} done` : pointsText(points)}</span>
         {onPlan && sprint.state === 'planned' ? (
           <button type="button" className="btn btn--secondary btn--sm" onClick={() => onPlan(sprint.id)}>

@@ -9,7 +9,7 @@ import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 import { memberById } from '../../data/lookup.js'
 import { TASK_STATUSES } from '../../data/tasks.js'
 import { averageVelocity, newSprintDraft, pointsOf, sprintDays, sprintErrors } from '../../lib/backlog.js'
-import { TODAY, formatDate, formatShort } from '../../lib/dates.js'
+import { TODAY, formatDate } from '../../lib/dates.js'
 import { doneBlockedText, doneBlockers } from '../../lib/doneRules.js'
 import { canEdit } from '../../lib/permissions.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
@@ -48,13 +48,19 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
           <Icon name="calendar" />
           <p className="bl-state__title">No sprint is running.</p>
           <p className="hint">
-            {next ? `${next.sprint.name} is planned for ${formatShort(next.sprint.start)} to ${formatShort(next.sprint.end)}, with ${plural(next.items.length, 'item')} and ${pointsText(next.points)}.` : 'Plan a sprint from the backlog first.'}
+            {next ? `${next.sprint.name} is planned for ${formatDate(next.sprint.start)} to ${formatDate(next.sprint.end)}, with ${plural(next.items.length, 'item')} and ${pointsText(next.points)}.` : 'Plan a sprint from the backlog first.'}
           </p>
           <div className="layout-cluster">
             {next && canManage ? (
               <button type="button" className="btn btn--primary btn--sm" onClick={() => setConfirm('start')}>
                 <Icon name="play" />
                 Start {next.sprint.name}
+              </button>
+            ) : null}
+            {!next && canManage ? (
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setHashParams({ view: null, plan: 'new' })}>
+                <Icon name="calendar-range" />
+                Plan a sprint
               </button>
             ) : null}
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => setHashParams({ view: null })}>Open the backlog</button>
@@ -131,7 +137,7 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
             <h2 id="bl-current-title" className="card-title">{sprint.name}</h2>
             <Tag tone="info">Active</Tag>
           </div>
-          <span className="meta-text">{formatShort(sprint.start)} to {formatShort(sprint.end)} · {days.left ? `${plural(days.left, 'work day')} left of ${days.total}` : 'Last work day has passed'}</span>
+          <span className="meta-text">{formatDate(sprint.start)} to {formatDate(sprint.end)} · {days.left ? `${plural(days.left, 'work day')} left of ${days.total}` : 'Last work day has passed'}</span>
           {canManage ? (
             <button type="button" className="btn btn--secondary btn--sm bl-current__complete" onClick={() => setConfirm('complete')}>
               <Icon name="circle-check" />
@@ -283,7 +289,7 @@ function CompleteBody({ row, planned, db, projectId, onClose }) {
   const committed = sprint.committed ?? pointsOf(items)
   const left = sprintDays(sprint, TODAY).left
   const options = [
-    ...planned.map(r => ({ value: r.sprint.id, label: `${r.sprint.name} (planned, ${formatShort(r.sprint.start)})` })),
+    ...planned.map(r => ({ value: r.sprint.id, label: `${r.sprint.name} (planned, ${formatDate(r.sprint.start)})` })),
     { value: 'new', label: `${next.name.trim() || 'A new sprint'} (new)` },
     { value: '', label: 'The backlog' },
   ]

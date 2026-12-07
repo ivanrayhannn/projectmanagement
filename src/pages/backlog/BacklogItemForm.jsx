@@ -7,7 +7,7 @@ import { POINT_SCALE } from '../../data/sprints.js'
 import { ISSUE_TYPES } from '../../data/tasks.js'
 import { TEAM } from '../../data/team.js'
 import { DESCRIPTION_MAX, ESTIMATE_MAX, ITEM_TYPES, TITLE_MAX, deleteBlockers, itemErrors, openSprints } from '../../lib/backlog.js'
-import { TODAY, addDays, formatShort } from '../../lib/dates.js'
+import { TODAY, addDays, formatDate } from '../../lib/dates.js'
 import { deleteBacklogItem, saveBacklogItem } from '../../store/actions.js'
 
 const TYPE_OPTIONS = ITEM_TYPES.map(id => ({ value: id, label: ISSUE_TYPES.find(t => t.id === id).label }))
@@ -124,7 +124,7 @@ function ItemFields({ item, db, projectId, onDone }) {
             <option value="">Backlog</option>
             {sprints.map(s => <option key={s.id} value={s.id}>{s.name} ({s.state === 'active' ? 'running' : 'planned'})</option>)}
           </select>
-        ), closedSprint ? `Was in ${closedSprint.name}, which is closed` : sprint ? `${formatShort(sprint.start)} to ${formatShort(sprint.end)}. Goal: ${sprint.goal}` : 'Waits in the backlog until a sprint takes it')}
+        ), closedSprint ? `Was in ${closedSprint.name}, which is closed` : sprint ? `${formatDate(sprint.start)} to ${formatDate(sprint.end)}. Goal: ${sprint.goal}` : 'Waits in the backlog until a sprint takes it')}
 
         {!item && !draft.sprint ? (
           <div className="field">
@@ -147,7 +147,7 @@ function ItemFields({ item, db, projectId, onDone }) {
 
         {field('due', 'Due date', (
           <input className="input" type="date" value={draft.due} onChange={e => change('due', e.target.value)} {...props('due')} />
-        ), sprint ? `By the end of ${sprint.name}, ${formatShort(sprint.end)}` : 'When it is needed by')}
+        ), sprint ? `By the end of ${sprint.name}, ${formatDate(sprint.end)}` : 'When it is needed by')}
 
         {field('description', 'Description (optional)', (
           <textarea className="input" rows={4} value={draft.description} onChange={e => change('description', e.target.value)} {...props('description')} />

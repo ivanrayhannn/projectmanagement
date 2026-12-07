@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { burndown } from '../../lib/backlog.js'
-import { TODAY, formatShort } from '../../lib/dates.js'
+import { TODAY, formatDate, formatShort } from '../../lib/dates.js'
 import { niceStep, useWidth } from './chart.js'
 import { pointsText } from './ItemRow.jsx'
 
@@ -25,7 +25,7 @@ export default function BurndownChart({ db, sprint }) {
     return (
       <section className="card bl-burn" aria-labelledby="bl-burn-title">
         <h2 id="bl-burn-title" className="card-title">Burndown</h2>
-        <p className="hint">The chart starts on {formatShort(sprint.start)}, the sprint's first work day.</p>
+        <p className="hint">The chart starts on {formatDate(sprint.start)}, the sprint's first work day.</p>
       </section>
     )
   }
@@ -65,8 +65,8 @@ export default function BurndownChart({ db, sprint }) {
   }
 
   const describe = r => (r.future
-    ? `${formatShort(r.day)}: still to come. Ideal ${r.ideal} points left.`
-    : `${formatShort(r.day)}: ${pointsText(r.remaining)} left of ${r.scope}, ideal ${r.ideal}. ${r.done} done.`)
+    ? `${formatDate(r.day)}: still to come. Ideal ${r.ideal} points left.`
+    : `${formatDate(r.day)}: ${pointsText(r.remaining)} left of ${r.scope}, ideal ${r.ideal}. ${r.done} done.`)
   const behind = latest.remaining - latest.ideal
   const status = behind > 0 ? `${pointsText(Math.round(behind * 10) / 10)} behind the ideal line` : behind < 0 ? `${pointsText(Math.round(-behind * 10) / 10)} ahead of the ideal line` : 'on the ideal line'
   const tipLeft = row ? Math.min(Math.max(x(shown), 90), width - 90) : 0
@@ -76,7 +76,7 @@ export default function BurndownChart({ db, sprint }) {
       <div className="bl-burn__head">
         <h2 id="bl-burn-title" className="card-title">Burndown</h2>
         <span className="meta-text">
-          {formatShort(latest.day)}: <strong className="bl-burn__now">{pointsText(latest.remaining)} left</strong> · {status}
+          {formatDate(latest.day)}: <strong className="bl-burn__now">{pointsText(latest.remaining)} left</strong> · {status}
         </span>
       </div>
 
@@ -134,7 +134,7 @@ export default function BurndownChart({ db, sprint }) {
 
         {row ? (
           <div className="bl-burn__tip" style={{ left: tipLeft }} aria-hidden="true">
-            <strong>{formatShort(row.day)}</strong>
+            <strong>{formatDate(row.day)}</strong>
             {row.future ? <span>Still to come</span> : (
               <>
                 <span><i className="bl-burn__swatch" />{pointsText(row.remaining)} left</span>
@@ -160,7 +160,7 @@ export default function BurndownChart({ db, sprint }) {
             <tbody>
               {rows.map(r => (
                 <tr key={r.day}>
-                  <th scope="row">{formatShort(r.day)}</th>
+                  <th scope="row">{formatDate(r.day)}</th>
                   <td>{r.future ? '–' : r.scope}</td>
                   <td>{r.future ? '–' : r.done}</td>
                   <td>{r.future ? '–' : r.remaining}</td>

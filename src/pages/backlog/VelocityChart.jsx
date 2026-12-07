@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { formatShort } from '../../lib/dates.js'
+import { formatDate } from '../../lib/dates.js'
 import { niceStep, useWidth } from './chart.js'
 import { pointsText } from './ItemRow.jsx'
 
@@ -30,7 +30,14 @@ export default function VelocityChart({ closed }) {
   const recent = closed.slice(0, 3)
   const average = recent.length ? Math.round(recent.reduce((s, r) => s + r.done, 0) / recent.length) : null
 
-  if (!rows.length) return null
+  if (!rows.length) {
+    return (
+      <section className="card bl-burn bl-velocity" aria-labelledby="bl-velocity-title">
+        <h2 id="bl-velocity-title" className="card-title">Velocity</h2>
+        <p className="hint">Shows once the first sprint closes: points committed against points completed, sprint by sprint. Until then, plan by the team's hours.</p>
+      </section>
+    )
+  }
 
   const n = rows.length
   const max = Math.max(1, ...rows.map(r => Math.max(r.points, r.done)))
@@ -62,7 +69,7 @@ export default function VelocityChart({ closed }) {
     else return
     event.preventDefault()
   }
-  const describe = r => `${r.sprint.name}, ${formatShort(r.sprint.start)} to ${formatShort(r.sprint.end)}: ${r.done} of ${pointsText(r.points)} completed (${share(r)}%).`
+  const describe = r => `${r.sprint.name}, ${formatDate(r.sprint.start)} to ${formatDate(r.sprint.end)}: ${r.done} of ${pointsText(r.points)} completed (${share(r)}%).`
   // Beside the hovered sprint, not over its bars: on the right when it fits, else on the left.
   const TIP_W = 180
   const tipLeft = row ? (center(active) + band / 2 + 8 + TIP_W <= width ? center(active) + band / 2 + 8 : Math.max(0, center(active) - band / 2 - 8 - TIP_W)) : 0
@@ -119,7 +126,7 @@ export default function VelocityChart({ closed }) {
         {row ? (
           <div className="bl-burn__tip" style={{ left: tipLeft, width: TIP_W, transform: 'none' }} aria-hidden="true">
             <strong>{row.sprint.name}</strong>
-            <span className="meta-text">{formatShort(row.sprint.start)} to {formatShort(row.sprint.end)}</span>
+            <span className="meta-text">{formatDate(row.sprint.start)} to {formatDate(row.sprint.end)}</span>
             <span><i className="bl-burn__swatch" />{row.done} completed</span>
             <span><i className="bl-burn__swatch bl-burn__swatch--neutral" />{row.points} committed</span>
             <span className="meta-text">{share(row)}% of the commitment{row.sprint.carried ? `, ${row.sprint.carried} ${row.sprint.carried === 1 ? 'item' : 'items'} carried` : ''}</span>
@@ -140,7 +147,7 @@ export default function VelocityChart({ closed }) {
               {all.map(r => (
                 <tr key={r.sprint.id}>
                   <th scope="row">{r.sprint.name}</th>
-                  <td>{formatShort(r.sprint.start)} to {formatShort(r.sprint.end)}</td>
+                  <td>{formatDate(r.sprint.start)} to {formatDate(r.sprint.end)}</td>
                   <td>{r.points}</td>
                   <td>{r.done}</td>
                   <td>{share(r)}%</td>
