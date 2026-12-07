@@ -1156,3 +1156,38 @@ export function saveSprintPlan(draft, projectId, itemIds) {
   toast(draft.id ? `${name} saved${moved ? `; ${moved} ${moved === 1 ? 'item' : 'items'} moved` : ''}` : `${name} planned with ${itemIds.length} ${itemIds.length === 1 ? 'item' : 'items'}`)
   return id
 }
+
+/**
+ * Move an item between the backlog and a sprint, or from one sprint to another (`sprintId` null
+ * for the backlog). Only open sprints take items, and a Done item stays where it was finished. An
+ * item due after its new sprint's last day becomes due on it. Returns true when moved.
+ */
+export function moveToSprint(id, sprintId) {
+  if (!canManageBacklog()) {
+    toast(`As ${roleById[getRole()].label} you cannot move items between sprints`, 'warning')
+    return false
+  }
+  const db = getDb()
+  const task = db.tasks.find(t => t.id === id)
+  if (!task) return false
+  const from = db.sprints.find(s => s.id === task.sprint)
+  const to = sprintId ? db.sprints.find(s => s.id === sprintId) : null
+  if ((task.sprint ?? null) === (sprintId ?? null)) return false
+  if (task.status === 'done') {
+    toast(`${id} is Done; it stays in ${from?.name ?? 'the backlog'}`, 'warning')
+    return false
+  }
+  if (sprintId && (!to || to.state === 'closed')) {
+    toast(`${to?.name ?? 'That sprint'} is closed and takes no more items`, 'warning')
+    return false
+  }
+  const due = to && task.due > to.end ? to.end : task.due
+  const entries = [{ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text: `Sprint ${from?.name ?? 'Backlog'} → ${to?.name ?? 'Backlog'}` }]
+  if (due !== task.due) entries.push({ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text: `Due date moved to ${formatDate(due)}, the last day of ${to.name}` })
+  updateDb(d => ({ ...d, tasks: patchById(d.tasks, id, t => withHistory({ ...t, sprint: sprintId || undefined, due }, entries)) }))
+  const pts = task.points != null ? ` (${task.points} ${task.points === 1 ? 'pt' : 'pts'})` : ''
+  if (to?.state === 'active') toast(`${id} added to ${to.name}, which is running: its scope grows${pts}`, 'warning')
+  else if (from?.state === 'active') toast(`${id} taken out of ${from.name}, which is running${pts}`, 'warning')
+  else toast(`${id} moved to ${to?.name ?? 'the backlog'}`)
+  return true
+}

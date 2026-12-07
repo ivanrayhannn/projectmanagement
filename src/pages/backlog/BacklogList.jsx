@@ -5,6 +5,10 @@ import { byPriority } from '../../lib/backlog.js'
 import { useRole } from '../../lib/permissions.js'
 import { canManageBacklog, rankBacklog } from '../../store/actions.js'
 import ItemRow, { pointsText } from './ItemRow.jsx'
+import { draggedItem, isItemDrag, startItemDrag } from './dnd.js'
+
+// Menu choices that change the rank; the others move the item into a sprint.
+const RANK_KEYS = new Set(['top', 'up', 'down', 'bottom'])
 
 /**
  * The backlog in priority order (PRD Module 7): rank 1 is the next item to plan into a sprint.
@@ -15,7 +19,7 @@ import ItemRow, { pointsText } from './ItemRow.jsx'
  * can be undone from the bar under the heading. Rank is the order of work; the priority tag is
  * the urgency the reporter gave, so the two can differ.
  */
-export default function BacklogList({ items, points, onEdit }) {
+export default function BacklogList({ items, points, onEdit, moves }) {
   const canManage = canManageBacklog(useRole().id)
   const [drag, setDrag] = useState(null)
   // Where a dragged row would land: { id, after }.
@@ -25,6 +29,14 @@ export default function BacklogList({ items, points, onEdit }) {
   const [last, setLast] = useState(null)
   const list = useRef(null)
   const ids = items.map(t => t.id)
+
+  // A row dragged into a sprint leaves this list before its dragend arrives, so forget it here.
+  const dragGone = Boolean(drag && !ids.includes(drag))
+  useEffect(() => {
+    if (!dragGone) return
+    setDrag(null)
+    setDrop(null)
+  }, [dragGone])
 
   // Keep focus on the moved row's menu button, and fade its highlight after a moment.
   useEffect(() => {
@@ -84,18 +96,48 @@ export default function BacklogList({ items, points, onEdit }) {
     i < ids.length - 1 && { status: 'down', label: 'Down one', note: `Rank ${i + 2}` },
     i < ids.length - 1 && { status: 'bottom', label: 'To the bottom', note: `Rank ${ids.length}` },
   ].filter(Boolean)
-  const onMenu = (id, i, where) => move(id, { top: 0, up: i - 1, down: i + 1, bottom: ids.length - 1 }[where])
+  const onMenu = (id, i, where) => (RANK_KEYS.has(where)
+    ? move(id, { top: 0, up: i - 1, down: i + 1, bottom: ids.length - 1 }[where])
+    : moves?.move(id, where))
+
+  // An item dragged in from a sprint joins the backlog at the drop point (`at`, or the end).
+  const [outsideOver, setOutsideOver] = useState(false)
+  const takeIn = (id, at = ids.length) => {
+    if (!moves || !moves.move(id, 'backlog')) return
+    const order = [...ids.slice(0, at), id, ...ids.slice(at)]
+    rankBacklog(order, id, { silent: true })
+    setMoved({ id, focus: false })
+  }
+  const sectionDrop = canManage && moves ? {
+    onDragOver: event => {
+      if ((drag && ids.includes(drag)) || !isItemDrag(event)) return
+      event.preventDefault()
+      if (!outsideOver) setOutsideOver(true)
+    },
+    onDragLeave: event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) {
+        setOutsideOver(false)
+        setDrop(null)
+      }
+    },
+    onDrop: event => {
+      event.preventDefault()
+      setOutsideOver(false)
+      setDrop(null)
+      const id = draggedItem(event)
+      if (id && !ids.includes(id)) takeIn(id)
+    },
+  } : {}
 
   const rowDrag = (task, i) => (canManage ? {
     'data-id': task.id,
     draggable: true,
     onDragStart: event => {
-      event.dataTransfer.effectAllowed = 'move'
-      event.dataTransfer.setData('text/plain', task.id)
+      startItemDrag(event, task.id)
       setDrag(task.id)
     },
     onDragOver: event => {
-      if (!drag) return
+      if (!isItemDrag(event) || (!moves && !drag)) return
       event.preventDefault()
       const box = event.currentTarget.getBoundingClientRect()
       const after = event.clientY > box.top + box.height / 2
@@ -103,13 +145,19 @@ export default function BacklogList({ items, points, onEdit }) {
     },
     onDrop: event => {
       event.preventDefault()
-      if (drag && drop) {
-        const rest = ids.filter(x => x !== drag)
-        const at = rest.indexOf(drop.id) + (drop.after ? 1 : 0)
-        move(drag, at, false)
+      event.stopPropagation()
+      // The drop point comes from the event itself: the last dragover may not have rendered yet.
+      const box = event.currentTarget.getBoundingClientRect()
+      const after = event.clientY > box.top + box.height / 2
+      const id = draggedItem(event)
+      if (id && ids.includes(id)) {
+        if (id !== task.id) move(id, ids.filter(x => x !== id).indexOf(task.id) + (after ? 1 : 0), false)
+      } else if (id) {
+        takeIn(id, ids.indexOf(task.id) + (after ? 1 : 0))
       }
       setDrag(null)
       setDrop(null)
+      setOutsideOver(false)
     },
     onDragEnd: () => {
       setDrag(null)
@@ -118,7 +166,7 @@ export default function BacklogList({ items, points, onEdit }) {
   } : { 'data-id': task.id })
 
   return (
-    <section className="card bl-section" aria-labelledby="bl-backlog-title">
+    <section className={'card bl-section' + (outsideOver ? ' is-drop-zone' : '')} aria-labelledby="bl-backlog-title" {...sectionDrop}>
       <div className="bl-section__head">
         <div className="bl-section__title">
           <h2 id="bl-backlog-title" className="card-title">Backlog</h2>
@@ -163,11 +211,11 @@ export default function BacklogList({ items, points, onEdit }) {
               ].filter(Boolean).join(' ')}
               rowProps={rowDrag(t, i)}
               lead={canManage ? <span className="bl-grip" aria-hidden="true" title="Drag to reorder"><Icon name="grip-vertical" /></span> : null}
-              tail={canManage && items.length > 1 ? (
-                <MoveMenu task={t} targets={targetsFor(i)} onMove={where => onMenu(t.id, i, where)}
-                  icon="arrow-up-down" heading="Move in the backlog" className="bl-move"
+              tail={canManage && (items.length > 1 || moves?.targets(t).length) ? (
+                <MoveMenu task={t} targets={[...targetsFor(i), ...(moves ? moves.targets(t) : [])]} onMove={where => onMenu(t.id, i, where)}
+                  icon="arrow-up-down" heading="Move" className="bl-move"
                   onButtonKeyDown={keyMove(t.id, i)} keyShortcuts="Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End"
-                  label={`Change the rank of ${t.id}, now ${i + 1} of ${items.length}`} />
+                  label={`Move ${t.id}: rank ${i + 1} of ${items.length}, or into a sprint`} />
               ) : null}
             />
           ))}

@@ -686,3 +686,9 @@
     height: 22px;
   }
 }
+
+/* A sprint card or the backlog while an item is dragged over it */
+.bl-section.is-drop-zone {
+  outline: 2px dashed var(--color-info);
+  outline-offset: 2px;
+}

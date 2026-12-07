@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
@@ -8,10 +8,12 @@ import { SPRINT_STATES } from '../../data/sprints.js'
 import { TASK_STATUSES } from '../../data/tasks.js'
 import { TODAY, formatShort } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { sprintBoard, sprintDays, sprintProjects } from '../../lib/backlog.js'
+import { openSprints, sprintBoard, sprintDays, sprintProjects } from '../../lib/backlog.js'
+import MoveMenu from '../../components/ui/MoveMenu.jsx'
+import { draggedItem, isItemDrag, startItemDrag } from './dnd.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useRole } from '../../lib/permissions.js'
-import { canManageBacklog } from '../../store/actions.js'
+import { canManageBacklog, moveToSprint } from '../../store/actions.js'
 import { toast, useDb } from '../../store/db.js'
 import BacklogItemForm from './BacklogItemForm.jsx'
 import SprintPlanForm from './SprintPlanForm.jsx'
@@ -68,6 +70,18 @@ export default function Backlog() {
     toast('Only a planned sprint of this project can be planned here', 'warning')
   }, [unknownPlan])
   const onPlan = canManage ? id => setHashParams({ plan: id }) : null
+  // Where an item can move: another open sprint, or back to the backlog. Done items stay put.
+  const moves = canManage && board ? {
+    targets: task => (task.status === 'done' ? [] : [
+      ...openSprints(db, projectId).filter(s => s.id !== task.sprint).map(s => ({
+        status: `sprint:${s.id}`,
+        label: `To ${s.name}`,
+        note: s.state === 'active' ? 'Running now; adds to its scope' : `Planned, starts ${formatShort(s.start)}`,
+      })),
+      ...(task.sprint ? [{ status: 'backlog', label: 'Back to the backlog', note: 'Keeps its rank' }] : []),
+    ]),
+    move: (id, where) => moveToSprint(id, where === 'backlog' ? null : where.replace(/^sprint:/, '')),
+  } : null
   const openItem = id => setHashParams({ item: id })
   const onEdit = canManage ? id => openItem(id) : null
 
@@ -123,7 +137,7 @@ export default function Backlog() {
         ) : (
           <>
             <SprintStats board={board} />
-            {view === 'backlog' ? <BacklogView board={board} onEdit={onEdit} onPlan={onPlan} /> : <SprintView board={board} onEdit={onEdit} />}
+            {view === 'backlog' ? <BacklogView board={board} onEdit={onEdit} onPlan={onPlan} moves={moves} /> : <SprintView board={board} onEdit={onEdit} />}
           </>
         )}
       </div>
@@ -164,13 +178,13 @@ function SprintStats({ board }) {
   )
 }
 
-function BacklogView({ board, onEdit, onPlan }) {
+function BacklogView({ board, onEdit, onPlan, moves }) {
   return (
     <div className="layout-stack bl-plan">
-      {board.active ? <SprintCard row={board.active} onEdit={onEdit} /> : null}
-      {board.planned.map(row => <SprintCard key={row.sprint.id} row={row} onEdit={onEdit} onPlan={onPlan} />)}
+      {board.active ? <SprintCard row={board.active} onEdit={onEdit} moves={moves} /> : null}
+      {board.planned.map(row => <SprintCard key={row.sprint.id} row={row} onEdit={onEdit} onPlan={onPlan} moves={moves} />)}
 
-      <BacklogList items={board.backlog} points={board.backlogPoints} onEdit={onEdit} />
+      <BacklogList items={board.backlog} points={board.backlogPoints} onEdit={onEdit} moves={moves} />
 
       {board.closed.length ? (
         <details className="card bl-section bl-closed">
@@ -197,12 +211,39 @@ function BacklogView({ board, onEdit, onPlan }) {
   )
 }
 
-function SprintCard({ row, onEdit, onPlan }) {
+function SprintCard({ row, onEdit, onPlan, moves }) {
   const { sprint, items, points, done, unestimated } = row
   const state = SPRINT_STATES[sprint.state]
   const titleId = `bl-${sprint.id}`
+  // An item dragged over this card from the backlog or another sprint lands here on drop.
+  const [over, setOver] = useState(false)
+  const [dragging, setDragging] = useState(null)
+  const open = sprint.state !== 'closed'
+  // A row dragged out of this card is gone before its dragend arrives; forget it.
+  const draggingHere = dragging && items.some(t => t.id === dragging)
+  useEffect(() => {
+    if (dragging && !draggingHere) setDragging(null)
+  }, [dragging, draggingHere])
+  const drop = moves && open ? {
+    onDragOver: event => {
+      // A row of this card being dragged has nowhere to go here; one that already left does.
+      if (!isItemDrag(event) || draggingHere) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (!over) setOver(true)
+    },
+    onDragLeave: event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOver(false)
+    },
+    onDrop: event => {
+      event.preventDefault()
+      setOver(false)
+      const id = draggedItem(event)
+      if (id && !items.some(t => t.id === id)) moves.move(id, `sprint:${sprint.id}`)
+    },
+  } : {}
   return (
-    <section className={'card bl-section bl-sprint bl-sprint--' + sprint.state} aria-labelledby={titleId}>
+    <section className={'card bl-section bl-sprint bl-sprint--' + sprint.state + (over ? ' is-drop-zone' : '')} aria-labelledby={titleId} {...drop}>
       <div className="bl-section__head">
         <div className="bl-section__title">
           <h2 id={titleId} className="card-title">{sprint.name}</h2>
@@ -222,10 +263,32 @@ function SprintCard({ row, onEdit, onPlan }) {
       {unestimated ? <p className="hint bl-goal">{plural(unestimated, 'item')} not estimated yet.</p> : null}
       {items.length ? (
         <ul className="bl-items">
-          {items.map(t => <ItemRow key={t.id} task={t} onEdit={onEdit} />)}
+          {items.map(t => {
+            const targets = moves ? moves.targets(t) : []
+            return (
+              <ItemRow key={t.id} task={t} onEdit={onEdit}
+                className={dragging === t.id ? 'is-dragged' : ''}
+                rowProps={targets.length ? {
+                  'data-id': t.id,
+                  draggable: true,
+                  onDragStart: event => {
+                    startItemDrag(event, t.id)
+                    setDragging(t.id)
+                  },
+                  onDragEnd: () => setDragging(null),
+                } : { 'data-id': t.id }}
+                lead={targets.length ? <span className="bl-grip" aria-hidden="true" title="Drag to the backlog or another sprint"><Icon name="grip-vertical" /></span> : null}
+                tail={targets.length ? (
+                  <MoveMenu task={t} targets={targets} onMove={where => moves.move(t.id, where)}
+                    icon="arrow-right-left" heading="Move to" className="bl-move"
+                    label={`Move ${t.id} out of ${sprint.name}`} />
+                ) : null}
+              />
+            )
+          })}
         </ul>
       ) : (
-        <p className="bl-empty hint">Nothing planned in this sprint yet.</p>
+        <p className="bl-empty hint">{moves && open ? 'Nothing planned in this sprint yet. Drag items here from the backlog, or use Plan.' : 'Nothing planned in this sprint yet.'}</p>
       )}
     </section>
   )
