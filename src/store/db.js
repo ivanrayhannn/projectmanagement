@@ -16,6 +16,7 @@ import { MEETINGS } from '../data/meetings.js'
 import { MODULES, FUNCTIONS } from '../data/functions.js'
 import { SCHEDULE_ITEMS, SCHEDULE_REVISIONS } from '../data/schedule.js'
 import { BOARD_COLUMNS } from '../data/kanban.js'
+import { DAILY_ENTRIES, DOC_PLANS } from '../data/dailyProgress.js'
 
 // Bump the version when the seed shape changes, so old saves do not hide new demo data.
 const STORAGE_KEY = 'dxhub-prototype-v2'
@@ -41,6 +42,8 @@ function seed() {
     scheduleRevisions: SCHEDULE_REVISIONS,
     boardColumns: BOARD_COLUMNS,
     phaseNames: [],
+    docPlans: DOC_PLANS,
+    dailyEntries: DAILY_ENTRIES,
   })
 }
 
