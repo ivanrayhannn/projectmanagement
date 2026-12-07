@@ -166,7 +166,7 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
         labels={labels}
       />
 
-      <WeeklyRecap entries={entries} team={team} cutoff={cutoff} today={today} />
+      <WeeklyRecap project={project} entries={entries} team={team} cutoff={cutoff} today={today} labels={labels} />
     </div>
   )
 }

@@ -2,18 +2,30 @@ import { useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import { addDays, formatDate, formatShort, toDate } from '../../lib/dates.js'
 import { calendarDays, weeklyRecap } from '../../lib/dailyProgress.js'
+import { toast } from '../../store/db.js'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const hoursText = h => `${Number.isInteger(h) ? h : h.toFixed(1)} h`
 // Weeks back the recap can go.
 const WEEKS_BACK = 8
 
+// The workbook code loads on first use, outside the main bundle.
+async function exportRecap(args) {
+  try {
+    const [{ buildRecapWorkbook }, { downloadBytes }] = await Promise.all([import('../../lib/recapWorkbook.js'), import('../../lib/xlsx/write.js')])
+    downloadBytes(`${args.project.code}-weekly-recap-${args.start}-to-${args.end}.xlsx`, buildRecapWorkbook(args))
+    toast(`Weekly recap ${formatShort(args.start)} to ${formatShort(args.end)} exported`, 'info')
+  } catch {
+    toast('The recap could not be exported. Try again.', 'warning')
+  }
+}
+
 /**
  * Weekly recap for the weekly report (PRD Module 5), on the work calendar: per person the hours of
  * each day of a report week (from the day after a meeting to the day before the next), the hours
  * available on its work days, and the days logged. Days off show as such and do not count.
  */
-export default function WeeklyRecap({ entries, team, cutoff, today }) {
+export default function WeeklyRecap({ project, entries, team, cutoff, today, labels }) {
   // 0: the last closed report week (ends on the cutoff); 1: the week running now.
   const [offset, setOffset] = useState(0)
   const end = addDays(cutoff, 7 * offset)
@@ -42,6 +54,11 @@ export default function WeeklyRecap({ entries, team, cutoff, today }) {
             {running ? ` Closes on ${formatShort(end)}, the day before the weekly meeting.` : ' This is what the weekly report shows.'}
           </span>
         </div>
+        <div className="wrap-row">
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => exportRecap({ project, team, entries, start, end, today, labels })}>
+          <Icon name="download" />
+          Export Excel
+        </button>
         <div className="dp-pager" role="group" aria-label="Report week shown">
           <button type="button" className="btn btn--secondary btn--sm" disabled={offset <= -WEEKS_BACK} onClick={() => setOffset(offset - 1)}>
             <Icon name="arrow-left" />
@@ -55,6 +72,7 @@ export default function WeeklyRecap({ entries, team, cutoff, today }) {
             {offset === 0 ? 'This week' : 'Later week'}
             <Icon name="arrow-right" />
           </button>
+        </div>
         </div>
       </div>
       <div className="table-scroll" tabIndex={0} aria-label="Hours in the report week">
