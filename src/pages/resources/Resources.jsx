@@ -1,32 +1,29 @@
+import { useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { COMPANY_TYPES } from '../../data/resources.js'
-import { TODAY, addDays, formatDate, formatShort, weekStart } from '../../lib/dates.js'
+import { TODAY, formatDate, weekStart } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { LOAD_BANDS, allocationState, companiesByType, filterManpower, heatWeeks, isActive, weekLoad } from '../../lib/resources.js'
+import { allocationState, companiesByType, filterManpower, isActive, weekLoad } from '../../lib/resources.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
-import { useState } from 'react'
 import { useRole } from '../../lib/permissions.js'
 import { canManageManpower } from '../../store/actions.js'
 import AllocationForm from './AllocationForm.jsx'
+import Heatmap from './Heatmap.jsx'
 import ManpowerForm from './ManpowerForm.jsx'
 import PersonPanel from './PersonPanel.jsx'
-import ManpowerTable, { CompanyBadge } from './ManpowerTable.jsx'
+import ManpowerTable from './ManpowerTable.jsx'
 import './resources.css'
 
-// The heatmap shows two weeks back and five ahead of the current week.
-const WEEKS_BACK = 2
-const WEEKS_SHOWN = 8
 const STATES = { active: { label: 'Active', tone: 'positive' }, upcoming: { label: 'Upcoming', tone: 'info' }, ended: { label: 'Ended', tone: 'neutral' } }
 const COMPANY_OPTIONS = [
   { value: 'all', label: 'Everyone' },
   { value: 'inhouse', label: 'In-house' },
   { value: 'vendor', label: 'Vendor' },
 ]
-const hoursText = h => `${Number.isInteger(h) ? h : h.toFixed(1)} h`
 
 /** Route "/resources": master manpower, who is assigned to what, and the weekly load heatmap. */
 export default function Resources() {
@@ -59,10 +56,9 @@ export default function Resources() {
   // the load tiles and heatmap count active people only.
   const listed = filterManpower(manpower, allocations, { projectId, type: company, company: org, role })
   const people = listed.filter(isActive)
-  const weeks = heatWeeks(addDays(TODAY, -7 * WEEKS_BACK), WEEKS_SHOWN)
   const thisWeek = weekStart(TODAY)
-  const loads = new Map(listed.map(m => [m.id, weeks.map(w => weekLoad(allocations, m, w))]))
-  const now = people.map(m => loads.get(m.id)[WEEKS_BACK]).filter(Boolean)
+  const loads = new Map(listed.map(m => [m.id, weekLoad(allocations, m, thisWeek)]))
+  const now = people.map(m => loads.get(m.id)).filter(Boolean)
   const over = now.filter(l => l.band === 'over').length
   const full = now.filter(l => l.band === 'full').length
   const average = now.length ? Math.round(now.reduce((s, l) => s + l.percent, 0) / now.length) : 0
@@ -74,7 +70,7 @@ export default function Resources() {
   const info = new Map(listed.map(m => {
     const own = allocations.filter(a => a.person === m.id)
     return [m.id, {
-      load: loads.get(m.id)[WEEKS_BACK],
+      load: loads.get(m.id),
       active: own.filter(a => allocationState(a, TODAY) === 'active').length,
       upcoming: own.filter(a => allocationState(a, TODAY) === 'upcoming').length,
     }]
@@ -231,51 +227,7 @@ export default function Resources() {
             </section>
 
             {people.length ? (
-            <section className="card" aria-labelledby="rs-heat-title">
-              <div className="panel-head">
-                <div className="panel-head__text">
-                  <h2 id="rs-heat-title" className="card-title">Weekly load</h2>
-                  <span className="hint">Average load over each week's work days. Hover a cell for the hours.</span>
-                </div>
-                <ul className="rs-legend" aria-label="Load bands">
-                  {Object.entries(LOAD_BANDS).map(([id, b]) => (
-                    <li key={id}><span className={`rs-swatch rs-heat--${id}`} aria-hidden="true"></span>{b.label}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="table-scroll" tabIndex={0} aria-label="Weekly load per person">
-                <table className="data-table rs-heatmap">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="label-sm">Person</th>
-                      {weeks.map(w => (
-                        <th key={w} scope="col" className={'label-sm num' + (w === thisWeek ? ' is-now' : '')}>
-                          {w === thisWeek ? 'This week' : 'Week of'}
-                          <span className="rs-week">{formatShort(w)}</span>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {people.map(m => (
-                      <tr key={m.id}>
-                        <th scope="row">
-                          <button type="button" className="rs-person rs-person-link" onClick={() => setHashParams({ person: m.id })}>{m.name}</button>
-                          <span className="meta-text">{m.role}</span>
-                          <CompanyBadge person={m} />
-                        </th>
-                        {loads.get(m.id).map((l, i) => (
-                          <td key={weeks[i]} className={'num rs-heat' + (l ? ` rs-heat--${l.band}` : ' rs-heat--none') + (weeks[i] === thisWeek ? ' is-now' : '')}
-                            title={l ? `${hoursText(l.hours)} of ${hoursText(l.capacity)} over ${l.days} work days${l.peak > l.percent ? `; peaks at ${l.peak}%` : ''}` : 'No work days'}>
-                            {l ? <>{l.percent}%<span className="sr-only">, {LOAD_BANDS[l.band].text}</span></> : <><span aria-hidden="true">–</span><span className="sr-only">no work days</span></>}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+              <Heatmap people={people} allocations={allocations} thisWeek={thisWeek} params={params} onOpenPerson={id => setHashParams({ person: id })} />
             ) : (
               <section className="card rs-state" aria-labelledby="rs-heat-title">
                 <Icon name="user-round-x" />
