@@ -1002,3 +1002,38 @@
     min-height: 0;
   }
 }
+
+/* Velocity (closed sprints); shares the burndown card, legend, tooltip and table styles */
+.bl-velocity__committed {
+  fill: var(--color-text-faint);
+}
+
+.bl-velocity__done {
+  fill: var(--bl-burn-line);
+}
+
+.bl-velocity__avg {
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.bl-velocity__hover {
+  fill: rgb(255 255 255 / 4%);
+}
+
+.bl-velocity__key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.bl-velocity__key--committed,
+.bl-burn__swatch--neutral {
+  background: var(--color-text-faint);
+}
+
+.bl-velocity__key--done {
+  background: var(--bl-burn-line);
+}

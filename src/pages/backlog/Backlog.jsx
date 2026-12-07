@@ -14,6 +14,7 @@ import { useRole } from '../../lib/permissions.js'
 import { canManageBacklog, moveToSprint } from '../../store/actions.js'
 import { toast, useDb } from '../../store/db.js'
 import BacklogItemForm from './BacklogItemForm.jsx'
+import VelocityChart from './VelocityChart.jsx'
 import SprintPlanForm from './SprintPlanForm.jsx'
 import ActiveSprint from './ActiveSprint.jsx'
 import BacklogList from './BacklogList.jsx'
@@ -184,6 +185,8 @@ function BacklogView({ board, onEdit, onPlan, moves }) {
       {board.planned.map(row => <SprintCard key={row.sprint.id} row={row} onEdit={onEdit} onPlan={onPlan} moves={moves} />)}
 
       <BacklogList items={board.backlog} points={board.backlogPoints} onEdit={onEdit} moves={moves} />
+
+      <VelocityChart closed={board.closed} />
 
       {board.closed.length ? (
         <details className="card bl-section bl-closed">
