@@ -1217,10 +1217,11 @@ export function startSprint(id) {
 }
 
 /**
- * Complete the running sprint: it closes with the points it committed and completed, and its
- * unfinished items move to `carryTo` (a planned sprint) or to the backlog when it is null.
+ * Complete the running sprint. It closes with the points it committed and completed and an optional
+ * review note. Each unfinished item goes where `moves` says (item id → a planned sprint's id, 'new'
+ * for a sprint created here from `newSprint`, or '' for the backlog); sub-tasks follow their parent.
  */
-export function completeSprint(id, carryTo) {
+export function completeSprint(id, { moves = {}, note = '', newSprint = null } = {}) {
   if (!canManageBacklog()) {
     toast(`As ${roleById[getRole()].label} you cannot complete a sprint`, 'warning')
     return false
@@ -1228,25 +1229,47 @@ export function completeSprint(id, carryTo) {
   const db = getDb()
   const sprint = db.sprints.find(s => s.id === id)
   if (!sprint || sprint.state !== 'active') return false
-  const next = carryTo ? db.sprints.find(s => s.id === carryTo && s.state === 'planned') : null
-  if (carryTo && !next) return false
-  // Sub-tasks move with the sprint's other unfinished work but are not counted as items.
   const all = db.tasks.filter(t => t.sprint === id)
   const items = all.filter(isPlanItem)
   const open = items.filter(t => t.status !== 'done')
   const completed = items.filter(t => t.status === 'done').reduce((s, t) => s + (t.points ?? 0), 0)
   const committed = sprint.committed ?? items.reduce((s, t) => s + (t.points ?? 0), 0)
-  const openIds = new Set(all.filter(t => t.status !== 'done').map(t => t.id))
+
+  // A new sprint for carried items, when one was asked for.
+  const wantsNew = open.some(t => moves[t.id] === 'new')
+  let created = null
+  if (wantsNew) {
+    if (!newSprint) return false
+    const project = db.projects.find(p => p.id === sprint.projectId)
+    const base = `SPR-${(project?.code ?? sprint.projectId).split('-')[0].toUpperCase()}`
+    let n = db.sprints.filter(s => s.projectId === sprint.projectId).length + 1
+    while (db.sprints.some(s => s.id === `${base}-${n}`)) n++
+    created = { id: `${base}-${n}`, projectId: sprint.projectId, state: 'planned', name: newSprint.name.trim(), goal: newSprint.goal?.trim() ?? '', start: newSprint.start, end: newSprint.end }
+  }
+  const sprints = [...db.sprints, ...(created ? [created] : [])]
+  const destination = t => {
+    const parentMove = t.parentId && all.some(x => x.id === t.parentId) ? moves[t.parentId] : undefined
+    const where = isPlanItem(t) ? moves[t.id] : parentMove
+    if (where === 'new') return created
+    return sprints.find(s => s.id === where && s.state === 'planned') ?? null
+  }
   const entry = text => ({ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text })
+  const counts = new Map()
   updateDb(d => ({
     ...d,
-    sprints: patchById(d.sprints, id, { state: 'closed', closedAt: stamp(), committed, completed, carried: open.length }),
+    sprints: [
+      ...patchById(d.sprints, id, { state: 'closed', closedAt: stamp(), committed, completed, carried: open.length, review: note.trim() || undefined }),
+      ...(created ? [created] : []),
+    ],
     tasks: d.tasks.map(t => {
-      if (!openIds.has(t.id)) return t
-      const due = next && t.due > next.end ? next.end : t.due
-      return withHistory({ ...t, sprint: next?.id, due }, [entry(`Sprint ${sprint.name} → ${next?.name ?? 'Backlog'} (not finished when ${sprint.name} closed)`)])
+      if (t.sprint !== id || t.status === 'done') return t
+      const to = destination(t)
+      if (isPlanItem(t)) counts.set(to?.name ?? 'the backlog', (counts.get(to?.name ?? 'the backlog') ?? 0) + 1)
+      const due = to && t.due > to.end ? to.end : t.due
+      return withHistory({ ...t, sprint: to?.id, due }, [entry(`Sprint ${sprint.name} → ${to?.name ?? 'Backlog'} (not finished when ${sprint.name} closed)`)])
     }),
   }))
-  toast(`${sprint.name} completed: ${completed} of ${committed} pts${open.length ? `; ${open.length} unfinished moved to ${next?.name ?? 'the backlog'}` : ''}`)
+  const where = [...counts].map(([name, n]) => `${n} to ${name}`).join(', ')
+  toast(`${sprint.name} completed: ${completed} of ${committed} pts${where ? `; unfinished: ${where}` : ''}`)
   return true
 }

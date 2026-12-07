@@ -8,7 +8,7 @@ import Tag from '../../components/ui/Tag.jsx'
 import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 import { memberById } from '../../data/lookup.js'
 import { TASK_STATUSES } from '../../data/tasks.js'
-import { averageVelocity, pointsOf, sprintDays } from '../../lib/backlog.js'
+import { averageVelocity, newSprintDraft, pointsOf, sprintDays, sprintErrors } from '../../lib/backlog.js'
 import { TODAY, formatDate, formatShort } from '../../lib/dates.js'
 import { doneBlockedText, doneBlockers } from '../../lib/doneRules.js'
 import { canEdit } from '../../lib/permissions.js'
@@ -203,7 +203,7 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
       </div>
 
       <p className="sr-only" aria-live="polite">{said}</p>
-      <CompleteSprint open={confirm === 'complete'} row={active} planned={board.planned} onClose={() => setConfirm(null)} />
+      <CompleteSprint open={confirm === 'complete'} row={active} planned={board.planned} db={db} projectId={projectId} onClose={() => setConfirm(null)} />
       <FormModal open={Boolean(blocking)} onClose={() => setBlocking(null)}
         eyebrow={blocking ? `${blocking.id} → Pending` : ''} title="What is blocking this item?" submitLabel="Move to Pending"
         onSubmit={values => {
@@ -234,7 +234,8 @@ function StartSprint({ open, row, velocity, onClose }) {
             <div><dt className="label-sm">Items</dt><dd>{items.length}{unestimated ? `, ${unestimated} not estimated` : ''}</dd></div>
             <div><dt className="label-sm">Points</dt><dd>{pointsText(points)}{velocity != null ? ` · velocity ${velocity}` : ''}</dd></div>
           </dl>
-          <p className="field--wide bl-goal-box"><span className="label-sm">Goal</span>{sprint.goal}</p>
+          <p className="field--wide bl-goal-box"><span className="label-sm">Goal</span>{sprint.goal || 'Not set'}</p>
+          {sprint.goal ? null : <p className="field--wide bl-plan__warn"><Icon name="triangle-alert" /><span>No goal yet. Use Plan on the sprint to set one first, so the team knows what it commits to.</span></p>}
           {items.length === 0 ? <p className="field--wide bl-plan__warn"><Icon name="triangle-alert" /><span>The sprint has no items yet. Plan it first, or start it empty and add items as you go.</span></p> : null}
           {velocity != null && points > velocity ? <p className="field--wide bl-plan__warn"><Icon name="triangle-alert" /><span>{points - velocity} points more than the team usually completes.</span></p> : null}
           <p className="hint field--wide">
@@ -253,57 +254,143 @@ function StartSprint({ open, row, velocity, onClose }) {
   )
 }
 
-/** Complete the running sprint: what was done, and where the unfinished items go. */
-function CompleteSprint({ open, row, planned, onClose }) {
+/** Complete the running sprint: what was done, where each unfinished item goes, and a review note. */
+function CompleteSprint({ open, row, planned, db, projectId, onClose }) {
   return (
-    <Modal open={open} onClose={onClose} eyebrow="Backlog & Sprint" title={`Complete ${row.sprint.name}?`}>
-      {open ? <CompleteBody row={row} planned={planned} onClose={onClose} /> : null}
+    <Modal open={open} onClose={onClose} eyebrow="Backlog & Sprint · Close the sprint" title={`Complete ${row.sprint.name}?`} wide>
+      {open ? <CompleteBody row={row} planned={planned} db={db} projectId={projectId} onClose={onClose} /> : null}
     </Modal>
   )
 }
 
-function CompleteBody({ row, planned, onClose }) {
+const REVIEW_MAX = 500
+
+function CompleteBody({ row, planned, db, projectId, onClose }) {
   const { sprint, items, done } = row
-  const [carry, setCarry] = useState(planned[0]?.sprint.id ?? '')
-  const send = useSend(`sprint:complete:${sprint.id}`)
   const open = items.filter(t => t.status !== 'done')
+  // Where unfinished items can go: a planned sprint, a new sprint made here, or the backlog.
+  const fresh = newSprintDraft(db, projectId, TODAY)
+  const firstChoice = planned[0]?.sprint.id ?? 'new'
+  const [moves, setMoves] = useState(() => Object.fromEntries(open.map(t => [t.id, firstChoice])))
+  const [next, setNext] = useState({ ...fresh, goal: '' })
+  const [note, setNote] = useState('')
+  const [errors, setErrors] = useState({})
+  const [tried, setTried] = useState(false)
+  const send = useSend(`sprint:complete:${sprint.id}`)
   const committed = sprint.committed ?? pointsOf(items)
   const left = sprintDays(sprint, TODAY).left
-  const target = planned.find(r => r.sprint.id === carry)?.sprint
+  const options = [
+    ...planned.map(r => ({ value: r.sprint.id, label: `${r.sprint.name} (planned, ${formatShort(r.sprint.start)})` })),
+    { value: 'new', label: `${next.name.trim() || 'A new sprint'} (new)` },
+    { value: '', label: 'The backlog' },
+  ]
+  const wantsNew = Object.values(moves).includes('new')
+  const tally = options.map(o => ({ ...o, items: open.filter(t => moves[t.id] === o.value) })).filter(o => o.items.length)
+  const changeMoves = m => {
+    setMoves(m)
+    send.clear()
+    if (tried) setErrors(check(next, note, m))
+  }
+  const setAll = value => changeMoves(Object.fromEntries(open.map(t => [t.id, value])))
+  const allSame = open.length && open.every(t => moves[t.id] === moves[open[0].id]) ? moves[open[0].id] : null
+
+  // The new sprint's goal is set at planning, so it is not checked here.
+  const check = (n = next, text = note, m = moves) => {
+    const found = {}
+    if (Object.values(m).includes('new')) Object.assign(found, sprintErrors({ ...n, goal: n.goal || 'set later' }, { db, projectId }))
+    if (text.trim().length > REVIEW_MAX) found.note = `At most ${REVIEW_MAX} characters; now ${text.trim().length}.`
+    return found
+  }
+  const changeNext = patch => {
+    const n = { ...next, ...patch }
+    setNext(n)
+    send.clear()
+    if (tried) setErrors(check(n))
+  }
+  const submit = event => {
+    event.preventDefault()
+    const found = check()
+    setTried(true)
+    setErrors(found)
+    if (Object.keys(found).length) {
+      requestAnimationFrame(() => event.target.querySelector('[aria-invalid="true"]')?.focus())
+      return
+    }
+    send.run(() => completeSprint(sprint.id, { moves, note, newSprint: wantsNew ? next : null }) && onClose())
+  }
+  const invalid = key => ({ 'aria-invalid': errors[key] ? true : undefined, 'aria-describedby': `cs-note-${key}` })
+
   return (
-    <form className="form" onSubmit={event => {
-      event.preventDefault()
-      send.run(() => completeSprint(sprint.id, carry || null) && onClose())
-    }}>
+    <form className="form" onSubmit={submit} noValidate>
       <dl className="bl-facts field--wide">
-        <div><dt className="label-sm">Completed</dt><dd>{done} of {pointsText(committed)}</dd></div>
+        <div><dt className="label-sm">Completed</dt><dd>{done} of {pointsText(committed)}{committed ? ` (${Math.round((done / committed) * 100)}%)` : ''}</dd></div>
         <div><dt className="label-sm">Items done</dt><dd>{items.length - open.length} of {items.length}</dd></div>
         <div><dt className="label-sm">Unfinished</dt><dd>{open.length ? `${plural(open.length, 'item')}, ${pointsText(pointsOf(open))}` : 'None'}</dd></div>
       </dl>
+      <p className="field--wide bl-goal-box"><span className="label-sm">Goal</span>{sprint.goal}</p>
       {left > 0 ? <p className="field--wide bl-plan__warn"><Icon name="triangle-alert" /><span>{plural(left, 'work day')} {left === 1 ? 'is' : 'are'} still left. Completing now closes the sprint early.</span></p> : null}
+
       {open.length ? (
-        <>
-          <label className="field field--wide">
-            <span className="field__label">Unfinished items go to</span>
-            <select className="input" value={carry} onChange={e => { setCarry(e.target.value); send.clear() }} aria-describedby="bl-carry-note">
-              {planned.map(r => <option key={r.sprint.id} value={r.sprint.id}>{r.sprint.name} (planned, starts {formatShort(r.sprint.start)})</option>)}
-              <option value="">The backlog</option>
-            </select>
-            <span id="bl-carry-note" className="hint">
-              {target ? `They join ${target.name}; any due after ${formatShort(target.end)} moves to that day.` : 'They go back to the backlog with their rank, to be planned again.'}
-            </span>
-          </label>
-          <ul className="bl-carry field--wide" aria-label="Unfinished items">
+        <section className="field--wide bl-plan" aria-labelledby="cs-open-title">
+          <div className="bl-plan__head">
+            <h3 id="cs-open-title" className="bl-plan__title">Unfinished items <span className="bl-count">{open.length}</span></h3>
+            <label className="bl-field">
+              <span className="hint">Send all to</span>
+              <select className="select-field" value={allSame ?? 'mixed'} onChange={e => e.target.value !== 'mixed' && setAll(e.target.value)}>
+                {allSame == null ? <option value="mixed">Mixed</option> : null}
+                {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
+          </div>
+          <ul className="bl-carry">
             {open.map(t => (
-              <li key={t.id}>
-                <span className="meta-text">{t.id}</span> {t.title}
-                <span className="bl-carry__meta">{statusById[t.status]?.label}{t.points != null ? ` · ${pointsText(t.points)}` : ''}</span>
+              <li key={t.id} className="bl-carry__row">
+                <span className="bl-carry__text">
+                  <span className="meta-text">{t.id}</span> {t.title}
+                  <span className="bl-carry__meta">{statusById[t.status]?.label}{t.points != null ? ` · ${pointsText(t.points)}` : ''}{db.tasks.some(x => x.parentId === t.id && x.sprint === sprint.id && x.status !== 'done') ? ' · its open sub-tasks go along' : ''}</span>
+                </span>
+                <select className="select-field" aria-label={`Where ${t.id} goes`} value={moves[t.id]} onChange={e => changeMoves({ ...moves, [t.id]: e.target.value })}>
+                  {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
               </li>
             ))}
           </ul>
-        </>
+          <p className="hint" aria-live="polite">
+            {tally.map(o => `${plural(o.items.length, 'item')} (${pointsText(pointsOf(o.items))}) to ${o.value === 'new' ? next.name.trim() || 'the new sprint' : o.value ? planned.find(r => r.sprint.id === o.value)?.sprint.name : 'the backlog'}`).join('; ')}.
+            {' '}Items in a sprint become due by its last day at the latest.
+          </p>
+        </section>
       ) : <p className="hint field--wide">Everything in the sprint is done.</p>}
-      <p className="hint field--wide">The sprint closes with {done} completed points, which count in the velocity.</p>
+
+      {wantsNew ? (
+        <fieldset className="field--wide bl-newsprint">
+          <legend className="bl-plan__title">New sprint for carried items</legend>
+          <label className={'field' + (errors.name ? ' field--invalid' : '')}>
+            <span className="field__label">Name</span>
+            <input className="input" value={next.name} onChange={e => changeNext({ name: e.target.value })} {...invalid('name')} />
+            <span id="cs-note-name" className={errors.name ? 'field__error' : 'hint'}>{errors.name ?? 'Planned; start it when ready'}</span>
+          </label>
+          <label className={'field' + (errors.start ? ' field--invalid' : '')}>
+            <span className="field__label">First day</span>
+            <input className="input" type="date" value={next.start} onChange={e => changeNext({ start: e.target.value })} {...invalid('start')} />
+            <span id="cs-note-start" className={errors.start ? 'field__error' : 'hint'}>{errors.start ?? (next.start ? formatDate(next.start) : 'Pick a day')}</span>
+          </label>
+          <label className={'field' + (errors.end ? ' field--invalid' : '')}>
+            <span className="field__label">Last day</span>
+            <input className="input" type="date" value={next.end} onChange={e => changeNext({ end: e.target.value })} {...invalid('end')} />
+            <span id="cs-note-end" className={errors.end ? 'field__error' : 'hint'}>{errors.end ?? (next.end ? formatDate(next.end) : 'Pick a day')}</span>
+          </label>
+          <p className="hint field--wide">Its goal is set when the team plans it.</p>
+        </fieldset>
+      ) : null}
+
+      <label className={'field field--wide' + (errors.note ? ' field--invalid' : '')}>
+        <span className="field__label">Review notes (optional)</span>
+        <textarea className="input" rows={3} value={note} onChange={e => { setNote(e.target.value); send.clear(); if (tried) setErrors(check(next, e.target.value)) }} {...invalid('note')}
+          placeholder="Like: goal met except the vendor round trip; sandbox outages cost two days" />
+        <span id="cs-note-note" className={errors.note ? 'field__error' : 'hint'}>{errors.note ?? 'What the review and retro concluded; kept with the closed sprint'}</span>
+      </label>
+      <p className="hint field--wide">The sprint closes with {pointsText(done)} completed, which count in the velocity.</p>
       <SendError send={send} what="completed" />
       <div className="form__actions">
         <button type="button" className="btn btn--secondary" onClick={onClose}>Cancel</button>

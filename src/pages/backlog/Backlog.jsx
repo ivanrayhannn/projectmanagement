@@ -200,7 +200,8 @@ function BacklogView({ board, onEdit, onPlan, moves }) {
                 <span className="bl-closed__name">{sprint.name}</span>
                 <span className="meta-text">{formatShort(sprint.start)} to {formatShort(sprint.end)}</span>
                 <span className="bl-closed__goal">{sprint.goal}</span>
-                <span className="bl-points">{done} of {pointsText(points)}</span>
+                <span className="bl-points">{done} of {pointsText(points)}{sprint.carried ? ` · ${plural(sprint.carried, 'item')} carried` : ''}</span>
+                {sprint.review ? <p className="bl-closed__review"><span className="label-sm">Review</span> {sprint.review}</p> : null}
               </li>
             ))}
           </ul>
@@ -258,7 +259,7 @@ function SprintCard({ row, onEdit, onPlan, moves }) {
           </button>
         ) : null}
       </div>
-      <p className="bl-goal"><span className="label-sm">Goal</span>{sprint.goal}</p>
+      <p className="bl-goal"><span className="label-sm">Goal</span>{sprint.goal || <span className="hint">Not set yet; set it when planning the sprint</span>}</p>
       {unestimated ? <p className="hint bl-goal">{plural(unestimated, 'item')} not estimated yet.</p> : null}
       {items.length ? (
         <ul className="bl-items">
