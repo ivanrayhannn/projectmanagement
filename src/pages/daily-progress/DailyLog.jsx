@@ -4,7 +4,7 @@ import Icon from '../../components/ui/Icon.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { DAILY_TASKS } from '../../data/dailyProgress.js'
 import { addDays, formatDate, formatShort, toDate } from '../../lib/dates.js'
-import { editableUntil, lockOf, lockedSince, nextWorkDay, openDays, previousWorkDay, teamDay, workDaysIn } from '../../lib/dailyProgress.js'
+import { dayOff, editableUntil, isWorkDay, lockOf, lockedSince, nextWorkDay, openDays, previousWorkDay, teamDay, workDaysIn } from '../../lib/dailyProgress.js'
 import { useRole } from '../../lib/permissions.js'
 import { CURRENT_MEMBER_ID } from '../../data/team.js'
 import { canLogProgress, withdrawEntryChange } from '../../store/actions.js'
@@ -43,6 +43,8 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
   const waiting = entries.filter(e => e.change)
   const openBlockers = entries.filter(e => e.blocker && weekDays.concat(today).includes(e.date))
   const isToday = date === today
+  // A weekend or day off opened from a link: nothing is due, and it does not count in the recap.
+  const restDay = isWorkDay(date) ? null : dayOff(date)?.name ?? 'Weekend'
 
   return (
     <div className="dp-log">
@@ -105,9 +107,11 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
           </div>
         </div>
 
-        <p className={'dp-daylock' + (dayOpen ? '' : ' is-locked')}>
-          <Icon name={dayOpen ? 'pencil' : 'lock'} />
-          {dayOpen
+        <p className={'dp-daylock' + (dayOpen && !restDay ? '' : ' is-locked')}>
+          <Icon name={restDay ? 'calendar-days' : dayOpen ? 'pencil' : 'lock'} />
+          {restDay
+            ? `${formatShort(date)} is not a work day (${restDay}). No one is expected to log, and the weekly recap does not count it.`
+            : dayOpen
             ? `Entries of ${formatShort(date)} can be logged and changed until the end of ${formatShort(editableUntil(date))}.`
             : `Entries of ${formatShort(date)} are locked since ${formatShort(lockedSince(date))}. To change one, ask the PM; the request and the decision are kept in the activity log.`}
         </p>
@@ -134,8 +138,8 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
                     <Person row={r} />
                     <td colSpan={5}>
                       <span className="dp-missing__text">
-                        <Icon name="clock" />
-                        {isToday ? 'Not logged yet today' : `Nothing logged on ${formatShort(date)}`}
+                        <Icon name={restDay ? 'calendar-days' : 'clock'} />
+                        {restDay ? 'Not a work day' : isToday ? 'Not logged yet today' : `Nothing logged on ${formatShort(date)}`}
                       </span>
                       {canLog && r.member.id === CURRENT_MEMBER_ID && openDays(today).includes(date) ? (
                         <button type="button" className="btn btn--secondary btn--sm dp-missing__action" onClick={() => setForm({})}>

@@ -4,6 +4,7 @@ import { DOC_STEPS } from '../../data/dailyProgress.js'
 import { formatShort } from '../../lib/dates.js'
 import { REASON_MAX, editableUntil, resultChangeErrors, stepName } from '../../lib/dailyProgress.js'
 import { requestResultChange } from '../../store/actions.js'
+import { SendButton, SendError, useSend } from './useSend.jsx'
 
 /**
  * Modal to ask a PM to change a locked result of a UR/DR function: move the day a step was done, or
@@ -22,6 +23,7 @@ function ChangeFields({ plan, fn, initialStep, today, onDone }) {
   const [draft, setDraft] = useState({ step: initialStep ?? locked[0]?.id ?? '', to: '', notDone: false, reason: '' })
   const [errors, setErrors] = useState({})
   const [tried, setTried] = useState(false)
+  const send = useSend(`result-change:${plan.id}:${fn.no}`)
   const value = d => ({ step: d.step, to: d.notDone ? '' : d.to, reason: d.reason })
   const step = DOC_STEPS.find(s => s.id === draft.step)
   const from = step ? fn.result[step.id] : null
@@ -46,7 +48,7 @@ function ChangeFields({ plan, fn, initialStep, today, onDone }) {
       requestAnimationFrame(() => event.target.querySelector('[aria-invalid="true"]')?.focus())
       return
     }
-    if (requestResultChange(plan.id, fn.no, value(draft))) onDone()
+    send.run(() => requestResultChange(plan.id, fn.no, value(draft)) && onDone())
   }
   const props = name => ({ 'aria-invalid': errors[name] ? true : undefined, 'aria-describedby': `dp-rc-${name}` })
 
@@ -91,9 +93,10 @@ function ChangeFields({ plan, fn, initialStep, today, onDone }) {
         <textarea className="input" rows={3} maxLength={REASON_MAX + 50} value={draft.reason} onChange={e => change({ reason: e.target.value })} {...props('reason')} />
         <span id="dp-rc-reason" className={errors.reason ? 'field__error' : 'hint'}>{errors.reason ?? 'The PM reads this before approving.'}</span>
       </label>
+      <SendError send={send} what="sent" />
       <div className="form__actions">
         <button type="button" className="btn btn--secondary" onClick={onDone}>Cancel</button>
-        <button type="submit" className="btn btn--primary">Send to PM</button>
+        <SendButton send={send} label="Send to PM" busyLabel="Sending…" />
       </div>
     </form>
   )

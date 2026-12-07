@@ -8,6 +8,7 @@ import { CURRENT_MEMBER_ID } from '../../data/team.js'
 import { formatShort } from '../../lib/dates.js'
 import { REASON_MAX } from '../../lib/dailyProgress.js'
 import { decideEntryChange, decideResultChange } from '../../store/actions.js'
+import { SendButton, SendError, useSend } from './useSend.jsx'
 
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))
 const personName = id => memberById[id]?.name ?? id
@@ -80,6 +81,10 @@ function ChangeCard({ item, labels, own }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState(null)
   const id = `dp-decide-${item.key}`
+  const send = useSend(`decide:${item.key}`)
+  // The decision being sent, so only its button shows the wait.
+  const [deciding, setDeciding] = useState(null)
+  const busy = decision => ({ ...send, sending: send.sending && deciding === decision })
 
   const decide = decision => {
     if (decision === 'rejected' && !note.trim()) {
@@ -91,8 +96,9 @@ function ChangeCard({ item, labels, own }) {
       setError(`Keep it to ${REASON_MAX} characters.`)
       return
     }
-    if (item.kind === 'entry') decideEntryChange(item.entry.id, decision, note)
-    else decideResultChange(item.plan.id, item.fn.no, decision, note)
+    if (send.sending) return
+    setDeciding(decision)
+    send.run(() => (item.kind === 'entry' ? decideEntryChange(item.entry.id, decision, note) : decideResultChange(item.plan.id, item.fn.no, decision, note)))
   }
 
   return (
@@ -117,15 +123,10 @@ function ChangeCard({ item, labels, own }) {
             <textarea id={id} className="input" rows={2} value={note} onChange={e => { setNote(e.target.value); setError(null) }} aria-invalid={error ? true : undefined} aria-describedby={`${id}-note`} />
             <span id={`${id}-note`} className={error ? 'field__error' : 'hint'}>{error ?? 'Optional when you approve.'}</span>
           </label>
+          <SendError send={send} what="decided" />
           <div className="dp-card__actions">
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => decide('rejected')}>
-              <Icon name="x" />
-              Reject
-            </button>
-            <button type="button" className="btn btn--primary btn--sm" onClick={() => decide('approved')}>
-              <Icon name="check" />
-              Approve
-            </button>
+            <SendButton type="button" send={busy('rejected')} className="btn btn--secondary btn--sm" icon="x" label="Reject" busyLabel="Rejecting…" onClick={() => decide('rejected')} />
+            <SendButton type="button" send={busy('approved')} className="btn btn--primary btn--sm" icon="check" label="Approve" busyLabel="Approving…" onClick={() => decide('approved')} />
           </div>
         </>
       )}

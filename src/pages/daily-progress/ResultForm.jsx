@@ -4,6 +4,7 @@ import { DOC_STEPS } from '../../data/dailyProgress.js'
 import { formatShort, toDate } from '../../lib/dates.js'
 import { editableUntil, openDays, resultErrors, stepName } from '../../lib/dailyProgress.js'
 import { recordDocResult } from '../../store/actions.js'
+import { SendButton, SendError, useSend } from './useSend.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -28,6 +29,7 @@ function ResultFields({ plan, today, initialNo, onDone, onAsk }) {
   const fn = plan.functions.find(f => f.no === Number(no))
   const [result, setResult] = useState(fn.result)
   const [tried, setTried] = useState(false)
+  const send = useSend(`result:${plan.id}`)
   const errors = tried ? resultErrors(result) : {}
 
   const pick = value => {
@@ -56,7 +58,7 @@ function ResultFields({ plan, today, initialNo, onDone, onAsk }) {
       onDone()
       return
     }
-    if (recordDocResult(plan.id, fn.no, Object.fromEntries(changed.map(s => [s.id, result[s.id] ?? null])))) onDone()
+    send.run(() => recordDocResult(plan.id, fn.no, Object.fromEntries(changed.map(s => [s.id, result[s.id] ?? null]))) && onDone())
   }
 
   return (
@@ -118,9 +120,10 @@ function ResultFields({ plan, today, initialNo, onDone, onAsk }) {
         })}
       </fieldset>
 
+      <SendError send={send} />
       <div className="form__actions">
         <button type="button" className="btn btn--secondary" onClick={onDone}>Cancel</button>
-        <button type="submit" className="btn btn--primary">Save progress</button>
+        <SendButton send={send} label="Save progress" />
       </div>
     </form>
   )

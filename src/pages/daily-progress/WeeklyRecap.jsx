@@ -75,6 +75,9 @@ export default function WeeklyRecap({ project, entries, team, cutoff, today, lab
         </div>
         </div>
       </div>
+      {work.length === 0 ? (
+        <p className="dp-empty hint">No work days in this week, so there is nothing to recap. The next report week counts from {formatShort(addDays(end, 1))}.</p>
+      ) : (
       <div className="table-scroll" tabIndex={0} aria-label="Hours in the report week">
         <table className="data-table dp-recap">
           <thead>
@@ -138,6 +141,7 @@ export default function WeeklyRecap({ project, entries, team, cutoff, today, lab
           </tfoot>
         </table>
       </div>
+      )}
     </section>
   )
 }

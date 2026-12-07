@@ -961,3 +961,47 @@
 .dp-recap td {
   white-space: nowrap;
 }
+
+/* Empty, loading and save states */
+.dp-state__title {
+  margin: 0;
+  font-size: var(--text-md, 1rem);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-strong);
+}
+
+.dp-state__actions {
+  justify-content: center;
+}
+
+.dp-skeleton-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dp-send-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-danger-surface);
+  color: var(--color-text);
+}
+
+.dp-send-error:empty {
+  display: none;
+}
+
+.dp-send-error > iconify-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-danger);
+}
+
+.dp-form [aria-busy='true'],
+.dp-card [aria-busy='true'] {
+  cursor: progress;
+}

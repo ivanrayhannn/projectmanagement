@@ -14,7 +14,9 @@ import DailyLog from './DailyLog.jsx'
 import DocumentPlan from './DocumentPlan.jsx'
 import ApprovalPanel, { pendingChanges } from './ApprovalPanel.jsx'
 import { useRole } from '../../lib/permissions.js'
-import { canApproveProgress } from '../../store/actions.js'
+import { canApproveProgress, canLogProgress } from '../../store/actions.js'
+import { CURRENT_MEMBER_ID } from '../../data/team.js'
+import EntryForm from './EntryForm.jsx'
 import './daily-progress.css'
 
 // Phases reported as a document plan (UR, DR); the others use the daily log.
@@ -54,6 +56,9 @@ export default function DailyProgress() {
   const role = useRole()
   const canApprove = canApproveProgress(role.id)
   const [approvalsOpen, setApprovalsOpen] = useState(false)
+  // The first entry of a project with none yet is logged from the empty state.
+  const [firstEntry, setFirstEntry] = useState(false)
+  const canLog = canLogProgress(role.id) && team.some(m => m.id === CURRENT_MEMBER_ID)
   const waiting = pendingChanges(entries, plans)
   const heading = useRef(null)
   const [retried, setRetried] = useState(false)
@@ -70,7 +75,7 @@ export default function DailyProgress() {
     { value: 'log', label: 'Daily log' },
     ...DOCUMENT_PHASES.map(phase => ({ value: phase, label: labels[phase] })),
   ]
-  const hasData = view === 'log' ? team.length > 0 && entries.length > 0 : Boolean(plan)
+  const hasData = view === 'log' ? team.length > 0 && entries.length > 0 : Boolean(plan?.functions.length)
 
   return (
     <main className="page">
@@ -114,7 +119,7 @@ export default function DailyProgress() {
           </div>
         </section>
 
-        {load.status === 'loading' ? <Skeleton /> : null}
+        {load.status === 'loading' ? <Skeleton view={view} /> : null}
         {load.status === 'error' ? (
           <div className="card dp-state dp-state--error" role="alert">
             <Icon name="triangle-exclamation-point" />
@@ -126,18 +131,7 @@ export default function DailyProgress() {
           </div>
         ) : null}
         {load.status !== 'ready' ? null : !hasData ? (
-          <div className="card dp-state">
-            <Icon name="notebook-pen" />
-            {view === 'log' ? (
-              <p><strong>No daily progress yet.</strong> Once {project.name} reaches {labels.Development}, each person logs their hours, progress and blockers here every day.</p>
-            ) : (
-              <p><strong>No {labels[view]} daily plan.</strong> Plan the {labels[view]} documents of {project.name} per function: start, finish, IS review and user review.</p>
-            )}
-            <a className="btn btn--secondary btn--sm" href={`#/schedule?project=${project.id}`}>
-              <Icon name="chart-gantt" />
-              Open Master Schedule
-            </a>
-          </div>
+          <EmptyState view={view} project={project} team={team} plan={plan} labels={labels} canLog={canLog} onLog={() => setFirstEntry(true)} />
         ) : view === 'log' ? (
           <DailyLog
             project={project}
@@ -154,20 +148,87 @@ export default function DailyProgress() {
         )}
       </div>
 
+      <EntryForm
+        open={firstEntry}
+        onClose={() => setFirstEntry(false)}
+        project={project}
+        member={CURRENT_MEMBER_ID}
+        entry={null}
+        date={TODAY}
+        entries={entries}
+        today={TODAY}
+        labels={labels}
+      />
       <ApprovalPanel open={approvalsOpen} onClose={() => setApprovalsOpen(false)} project={project} entries={entries} plans={plans} labels={labels} isAdmin={role.id === 'admin'} />
     </main>
   )
 }
 
-function Skeleton() {
-  return (
-    <div className="card dp-skeleton" aria-busy="true" aria-label="Loading Daily Progress">
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="dp-skeleton__row">
-          <span className="skeleton" style={{ width: 160, height: 12 }}></span>
-          <span className="skeleton" style={{ width: `${30 + (i % 3) * 15}%`, height: 12 }}></span>
+/** What the page shows when the view has nothing yet, and the way forward from there. */
+function EmptyState({ view, project, team, plan, labels, canLog, onLog }) {
+  const schedule = (
+    <a className={'btn btn--sm ' + (canLog && view === 'log' && team.length ? 'btn--secondary' : 'btn--primary')} href={`#/schedule?project=${project.id}`}>
+      <Icon name="chart-gantt" />
+      Open Master Schedule
+    </a>
+  )
+  let title
+  let text
+  let action = schedule
+  if (view !== 'log') {
+    title = plan ? `The ${labels[view]} daily plan has no functions yet.` : `No ${labels[view]} daily plan.`
+    text = plan
+      ? `Add the ${labels[view]} documents of ${project.name} to the plan, one row per function with its vendor and user PIC, to see the daily marks and the weekly summary.`
+      : `Plan the ${labels[view]} documents of ${project.name} per function: start, finish, IS review and user review. The plan follows the dates of the ${labels[view]} phase.`
+  } else if (!team.length) {
+    title = `No one logs daily progress on ${project.name} yet.`
+    text = `People are added to the daily log when they are assigned to ${project.name} from ${labels.Development} on. Until then, follow the project on the Master Schedule.`
+  } else {
+    title = 'No daily progress yet.'
+    text = `${team.length} ${team.length === 1 ? 'person logs' : 'people log'} their hours, progress and blockers here each work day, per task. The weekly recap for the report fills in from these entries.`
+    if (canLog) {
+      action = (
+        <div className="wrap-row dp-state__actions">
+          <button type="button" className="btn btn--primary btn--sm" onClick={onLog}>
+            <Icon name="plus" />
+            Log your first day
+          </button>
+          {schedule}
         </div>
-      ))}
+      )
+    }
+  }
+  return (
+    <section className="card dp-state" aria-labelledby="dp-empty-title">
+      <Icon name="notebook-pen" />
+      <h2 id="dp-empty-title" className="dp-state__title">{title}</h2>
+      <p>{text}</p>
+      {action}
+    </section>
+  )
+}
+
+/** Placeholder in the shape of the view that is loading: status tiles, then a table. */
+function Skeleton({ view }) {
+  return (
+    <div className="dp-skeleton-wrap" aria-busy="true" aria-label={`Loading the ${view === 'log' ? 'daily log' : 'daily plan'}`}>
+      <div className="dp-stats" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="dp-stat">
+            <span className="skeleton" style={{ width: 72, height: 10 }}></span>
+            <span className="skeleton" style={{ width: 48, height: 22 }}></span>
+            <span className="skeleton" style={{ width: 110, height: 10 }}></span>
+          </div>
+        ))}
+      </div>
+      <div className="card dp-skeleton" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="dp-skeleton__row">
+            <span className="skeleton" style={{ width: view === 'log' ? 140 : 180, height: 12 }}></span>
+            <span className="skeleton" style={{ width: `${30 + (i % 3) * 15}%`, height: 12 }}></span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

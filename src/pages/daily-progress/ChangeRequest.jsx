@@ -4,6 +4,7 @@ import { DAILY_TASKS } from '../../data/dailyProgress.js'
 import { formatShort } from '../../lib/dates.js'
 import { ACTIVITY_MAX, REASON_MAX, changeErrors, lockedSince } from '../../lib/dailyProgress.js'
 import { requestEntryChange } from '../../store/actions.js'
+import { SendButton, SendError, useSend } from './useSend.jsx'
 
 const LABELS = { hours: 'hours', progress: 'progress', activity: 'what you did', reason: 'reason' }
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))
@@ -24,6 +25,7 @@ function ChangeFields({ entry, entries, onDone }) {
   const [draft, setDraft] = useState({ hours: String(entry.hours), progress: String(entry.progress), activity: entry.activity, reason: '' })
   const [errors, setErrors] = useState({})
   const [tried, setTried] = useState(false)
+  const send = useSend(`change:${entry.id}`)
 
   const change = (name, value) => {
     const next = { ...draft, [name]: value }
@@ -39,7 +41,7 @@ function ChangeFields({ entry, entries, onDone }) {
       requestAnimationFrame(() => event.target.querySelector('[aria-invalid="true"]')?.focus())
       return
     }
-    if (requestEntryChange(entry.id, draft)) onDone()
+    send.run(() => requestEntryChange(entry.id, draft) && onDone())
   }
   const props = name => ({ 'aria-invalid': errors[name] ? true : undefined, 'aria-describedby': `dp-change-${name}` })
   const note = (name, text) => <span id={`dp-change-${name}`} className={errors[name] ? 'field__error' : 'hint'}>{errors[name] ?? text}</span>
@@ -74,9 +76,10 @@ function ChangeFields({ entry, entries, onDone }) {
         <textarea className="input" rows={2} maxLength={REASON_MAX + 50} value={draft.reason} onChange={e => change('reason', e.target.value)} {...props('reason')} />
         {note('reason', 'The PM reads this before approving.')}
       </label>
+      <SendError send={send} what="sent" />
       <div className="form__actions">
         <button type="button" className="btn btn--secondary" onClick={onDone}>Cancel</button>
-        <button type="submit" className="btn btn--primary">Send to PM</button>
+        <SendButton send={send} label="Send to PM" busyLabel="Sending…" />
       </div>
       <span className="sr-only" role="status">{tried && Object.keys(errors).length ? `Fix the ${Object.keys(LABELS).filter(f => errors[f]).map(f => LABELS[f]).join(', ')}.` : ''}</span>
     </form>

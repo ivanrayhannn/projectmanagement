@@ -6,6 +6,7 @@ import { memberById } from '../../data/lookup.js'
 import { formatShort, toDate } from '../../lib/dates.js'
 import { ACTIVITY_MAX, BLOCKER_MAX, editableUntil, entryErrors, lastOnTask, openDays } from '../../lib/dailyProgress.js'
 import { saveDailyEntry } from '../../store/actions.js'
+import { SendButton, SendError, useSend } from './useSend.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const FIELDS = { date: 'day', taskId: 'task', hours: 'hours', progress: 'progress', activity: 'what you did', blocker: 'blocker' }
@@ -37,6 +38,7 @@ function EntryFields({ project, member, entry, date, entries, today, labels, onD
   }))
   const [errors, setErrors] = useState({})
   const [tried, setTried] = useState(false)
+  const send = useSend(entry ? `entry:${entry.id}` : `entry:new:${member}`)
 
   const change = (field, value) => {
     const next = { ...draft, [field]: value }
@@ -58,7 +60,7 @@ function EntryFields({ project, member, entry, date, entries, today, labels, onD
       requestAnimationFrame(() => event.target.querySelector('[aria-invalid="true"]')?.focus())
       return
     }
-    if (saveDailyEntry({ ...draft, projectId: project.id })) onDone()
+    send.run(() => saveDailyEntry({ ...draft, projectId: project.id }) && onDone())
   }
 
   const last = draft.taskId ? lastOnTask(entries, draft.taskId, draft.date, draft.id) : null
@@ -117,9 +119,10 @@ function EntryFields({ project, member, entry, date, entries, today, labels, onD
         <textarea className="input" rows={2} maxLength={BLOCKER_MAX + 50} value={draft.blocker} onChange={e => change('blocker', e.target.value)} {...props('blocker')} />
       ), 'What stops you, and who can unblock it. The PM sees blockers in the weekly report.')}
 
+      <SendError send={send} />
       <div className="form__actions">
         <button type="button" className="btn btn--secondary" onClick={onDone}>Cancel</button>
-        <button type="submit" className="btn btn--primary">{entry ? 'Save changes' : 'Log progress'}</button>
+        <SendButton send={send} label={entry ? 'Save changes' : 'Log progress'} />
       </div>
       <span className="sr-only" role="status">{tried && Object.keys(errors).length ? `${Object.keys(errors).length} ${Object.keys(errors).length === 1 ? 'field needs' : 'fields need'} a fix: ${Object.keys(FIELDS).filter(f => errors[f]).map(f => FIELDS[f]).join(', ')}.` : ''}</span>
     </form>
