@@ -9,6 +9,7 @@ const ChangeRequests = lazy(() => import('./change-requests/ChangeRequests.jsx')
 const PortfolioDashboard = lazy(() => import('./portfolio-dashboard/PortfolioDashboard.jsx'))
 const FunctionList = lazy(() => import('./functions/FunctionList.jsx'))
 const MasterSchedule = lazy(() => import('./master-schedule/MasterSchedule.jsx'))
+const Resources = lazy(() => import('./resources/Resources.jsx'))
 const DailyProgress = lazy(() => import('./daily-progress/DailyProgress.jsx'))
 const TaskBoard = lazy(() => import('./task-board/TaskBoard.jsx'))
 const Assignments = lazy(() => import('./assignments/Assignments.jsx'))
@@ -29,6 +30,7 @@ export const PAGES = [
   { id: 'portfolio-dashboard', title: 'Project Management', route: '/projects', component: PortfolioDashboard },
   { id: 'functions', title: 'Function List', route: '/functions', component: FunctionList },
   { id: 'master-schedule', title: 'Master Schedule', route: '/schedule', component: MasterSchedule },
+  { id: 'resources', title: 'Resources', route: '/resources', component: Resources },
   { id: 'daily-progress', title: 'Daily Progress', route: '/daily', component: DailyProgress },
   { id: 'task-board', title: 'Kanban Board', route: '/board', component: TaskBoard },
   { id: 'assignments', title: 'Assignment & My Tasks', route: '/assignments', component: Assignments },

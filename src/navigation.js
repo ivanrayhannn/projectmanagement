@@ -22,6 +22,7 @@ export const NAV_GROUPS = [
       { route: '/projects', label: 'Project Management', icon: 'folder-kanban' },
       { route: '/functions', label: 'Function List', icon: 'list-tree' },
       { route: '/schedule', label: 'Master Schedule', icon: 'chart-gantt' },
+      { route: '/resources', label: 'Resources', icon: 'gauge' },
       { route: '/daily', label: 'Daily Progress', icon: 'notebook-pen' },
       { route: '/board', label: 'Kanban Board', icon: 'columns-3' },
       { route: '/assignments', label: 'Assignment & My Tasks', icon: 'users-round' },
