@@ -229,3 +229,29 @@ export function resultErrors(result) {
   })
   return errors
 }
+
+// ---------- Team filling status ----------
+
+/**
+ * Who logged on which day: per member and day, 'logged' (with the hours), 'open' (nothing yet, but
+ * the day can still be logged, H+1) or 'missed' (nothing, and the day is locked). Also the number
+ * of people who logged per day.
+ */
+export function fillStatus(entries, team, days, today) {
+  const rows = team.map(member => ({
+    member,
+    cells: days.map(date => {
+      const hours = entries.filter(e => e.member === member.id && e.date === date).reduce((s, e) => s + e.hours, 0)
+      return { date, hours, state: hours > 0 ? 'logged' : today <= editableUntil(date) ? 'open' : 'missed' }
+    }),
+  }))
+  const perDay = days.map((date, i) => ({ date, logged: rows.filter(r => r.cells[i].state === 'logged').length }))
+  return { rows, perDay }
+}
+
+/** The `count` work days up to and including `until`. */
+export function lastWorkDays(until, count) {
+  const days = []
+  for (let d = subWorkDays(until, 0); days.length < count; d = subWorkDays(addDays(d, -1), 0)) days.unshift(d)
+  return days
+}

@@ -9,6 +9,7 @@ import { useRole } from '../../lib/permissions.js'
 import { CURRENT_MEMBER_ID } from '../../data/team.js'
 import { canLogProgress } from '../../store/actions.js'
 import EntryForm from './EntryForm.jsx'
+import TeamStatus from './TeamStatus.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const taskById = Object.fromEntries(DAILY_TASKS.map(t => [t.id, t]))
@@ -63,6 +64,8 @@ export default function DailyLog({ project, entries, team, date, today, cutoff, 
           <span className="hint">for PM approval</span>
         </div>
       </section>
+
+      <TeamStatus entries={entries} team={team} days={workDaysIn(addDays(cutoff, -6), today)} date={date} today={today} onDate={onDate} />
 
       <section className="card" aria-labelledby="dp-day-title">
         <div className="panel-head">
