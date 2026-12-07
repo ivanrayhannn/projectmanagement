@@ -8,6 +8,7 @@ import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { LOAD_BANDS, allocationState, heatWeeks, weekLoad } from '../../lib/resources.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
+import ManpowerTable, { CompanyBadge } from './ManpowerTable.jsx'
 import './resources.css'
 
 // The heatmap shows two weeks back and five ahead of the current week.
@@ -45,6 +46,15 @@ export default function Resources() {
     .filter(a => people.some(m => m.id === a.person) && (projectId === 'all' || a.projectId === projectId))
     .sort((x, y) => (x.person === y.person ? x.from.localeCompare(y.from) : people.findIndex(m => m.id === x.person) - people.findIndex(m => m.id === y.person)))
 
+  // Per person: this week's load and how many assignments run now or start later (all projects).
+  const info = new Map(people.map(m => {
+    const own = allocations.filter(a => a.person === m.id)
+    return [m.id, {
+      load: loads.get(m.id)[WEEKS_BACK],
+      active: own.filter(a => allocationState(a, TODAY) === 'active').length,
+      upcoming: own.filter(a => allocationState(a, TODAY) === 'upcoming').length,
+    }]
+  }))
   const projectName = id => db.projects.find(p => p.id === id)
   const targetOf = t => {
     if (t.type === 'function') {
@@ -159,7 +169,8 @@ export default function Resources() {
                       <tr key={m.id}>
                         <th scope="row">
                           <span className="rs-person">{m.name}</span>
-                          <span className="meta-text">{m.role} · {m.company}</span>
+                          <span className="meta-text">{m.role}</span>
+                          <CompanyBadge person={m} />
                         </th>
                         {loads.get(m.id).map((l, i) => (
                           <td key={weeks[i]} className={'num rs-heat' + (l ? ` rs-heat--${l.band}` : ' rs-heat--none') + (weeks[i] === thisWeek ? ' is-now' : '')}
@@ -174,48 +185,7 @@ export default function Resources() {
               </div>
             </section>
 
-            <section className="card" aria-labelledby="rs-people-title">
-              <div className="panel-head">
-                <div className="panel-head__text">
-                  <h2 id="rs-people-title" className="card-title">Manpower</h2>
-                  <span className="hint">In-house and vendor people, with what they can do and the hours they work per day.</span>
-                </div>
-              </div>
-              <div className="table-scroll" tabIndex={0} aria-label="Manpower">
-                <table className="data-table rs-people">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="label-sm">Name</th>
-                      <th scope="col" className="label-sm">Role</th>
-                      <th scope="col" className="label-sm">Company</th>
-                      <th scope="col" className="label-sm">Skills</th>
-                      <th scope="col" className="label-sm num">Capacity</th>
-                      <th scope="col" className="label-sm num">This week</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {people.map(m => {
-                      const l = loads.get(m.id)[WEEKS_BACK]
-                      return (
-                        <tr key={m.id}>
-                          <th scope="row">{m.name}</th>
-                          <td>{m.role}</td>
-                          <td>
-                            <span className="rs-company">
-                              <Tag tone={COMPANY_TYPES[m.type].tone}>{COMPANY_TYPES[m.type].label}</Tag>
-                              {m.type === 'vendor' ? <span>{m.company}</span> : null}
-                            </span>
-                          </td>
-                          <td><ul className="rs-skills">{m.skills.map(s => <li key={s}>{s}</li>)}</ul></td>
-                          <td className="num">{m.hoursPerDay} h/day</td>
-                          <td className="num">{l ? <Tag tone={LOAD_BANDS[l.band].tone}>{l.percent}%</Tag> : '–'}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <ManpowerTable people={people} info={info} />
 
             <section className="card" aria-labelledby="rs-assign-title">
               <div className="panel-head">

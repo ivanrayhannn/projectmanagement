@@ -243,3 +243,100 @@
     min-width: 0;
   }
 }
+
+/* Company badge: in-house or vendor, with the company's name */
+.rs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px var(--space-2) 2px 6px;
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: 999px;
+  font-size: var(--text-xs, 0.75rem);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.rs-badge--inhouse {
+  border-color: color-mix(in srgb, var(--color-info) 45%, transparent);
+  background: var(--color-info-surface);
+}
+
+.rs-badge--vendor {
+  border-color: color-mix(in srgb, var(--color-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+}
+
+.rs-badge > iconify-icon {
+  font-size: 12px;
+}
+
+.rs-badge--inhouse > iconify-icon {
+  color: var(--color-info);
+}
+
+.rs-badge--vendor > iconify-icon {
+  color: var(--color-warning);
+}
+
+.rs-badge__type {
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-strong);
+}
+
+.rs-badge__name {
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-badge__type::after {
+  content: '·';
+  margin-left: 6px;
+  color: var(--color-text-faint);
+}
+
+.rs-heatmap th[scope='row'] .rs-badge {
+  margin-top: 4px;
+}
+
+.rs-heatmap th[scope='row'] .meta-text {
+  display: block;
+}
+
+/* Manpower table */
+.rs-tablebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.rs-tablebar__search {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.rs-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rs-who .meta-text,
+.rs-sub {
+  display: block;
+}
+
+.rs-skills li.is-match {
+  border-color: var(--color-accent);
+  color: var(--color-text-strong);
+}
+
+.rs-norows {
+  padding: var(--space-6, 24px) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+}

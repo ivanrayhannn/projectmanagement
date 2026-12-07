@@ -1189,4 +1189,17 @@ th[aria-sort='descending'] .sort-btn {
     min-height: 44px;
     justify-content: center;
   }
+
+  /* Table sort headers and search boxes are tapped too. */
+  .sort-btn {
+    min-height: 44px;
+  }
+
+  .search-field {
+    height: 44px;
+  }
+
+  .search-field input {
+    align-self: stretch;
+  }
 }
