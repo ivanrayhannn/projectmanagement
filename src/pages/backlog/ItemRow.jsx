@@ -13,9 +13,9 @@ export const pointsText = n => `${n} ${n === 1 ? 'pt' : 'pts'}`
  * One backlog or sprint item: type, id and title (a link to the issue), priority, status,
  * assignee and story points. `lead` goes before the type (a drag handle), `tail` after the points
  * (a move menu); `rowProps` are spread on the <li> (drag events, data attributes). With `onEdit`
- * the row gets an Edit button that opens the item's modal.
+ * the row gets an Edit button that opens the item's modal; `note` shows under the title.
  */
-export default function ItemRow({ task, rank, showStatus = true, lead, tail, className = '', rowProps, onEdit }) {
+export default function ItemRow({ task, rank, showStatus = true, lead, tail, className = '', rowProps, onEdit, note }) {
   const type = issueType(task)
   const status = statusOf[task.status]
   const member = memberById[task.assignee]
@@ -32,6 +32,7 @@ export default function ItemRow({ task, rank, showStatus = true, lead, tail, cla
           <span className="meta-text">{task.id}</span> {task.title}
         </a>
         {task.status === 'pending' && task.blocker ? <span className="hint bl-item__blocker">Blocked: {task.blocker}</span> : null}
+        {note}
       </span>
       <span className="bl-item__meta">
         <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>

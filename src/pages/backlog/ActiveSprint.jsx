@@ -10,17 +10,20 @@ import { memberById } from '../../data/lookup.js'
 import { TASK_STATUSES } from '../../data/tasks.js'
 import { averageVelocity, pointsOf, sprintDays } from '../../lib/backlog.js'
 import { TODAY, formatDate, formatShort } from '../../lib/dates.js'
+import { doneBlockedText, doneBlockers } from '../../lib/doneRules.js'
 import { canEdit } from '../../lib/permissions.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { completeSprint, startSprint, updateTask } from '../../store/actions.js'
 import ItemRow, { pointsText } from './ItemRow.jsx'
+import { draggedItem, isItemDrag, startItemDrag } from './dnd.js'
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const statusById = Object.fromEntries(TASK_STATUSES.map(s => [s.id, s]))
 
 /**
  * The running sprint (PRD Module 7): goal, days left, points done, and its items in status columns.
- * An item's status changes from its menu (Pending asks what blocks it; Done follows the Done rules).
+ * An item's status changes from its menu or by dragging it to another column (Pending asks what
+ * blocks it; Done follows the Done rules, and a refusal stays on the item until it moves).
  * ?who narrows the columns to one person. A PM or admin completes the sprint here, choosing where
  * unfinished items go; with no sprint running, they start the next planned one.
  */
@@ -28,6 +31,12 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
   const { params } = useHashRoute()
   const [confirm, setConfirm] = useState(null)
   const [blocking, setBlocking] = useState(null)
+  // Done refused, per item: why, shown on the item until its status changes.
+  const [refused, setRefused] = useState({})
+  const [dragId, setDragId] = useState(null)
+  const [overCol, setOverCol] = useState(null)
+  // Status changes said to screen readers (the toast also says them, but can be dismissed).
+  const [said, setSaid] = useState('')
   const active = board.active
 
   if (!active) {
@@ -71,14 +80,47 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
     ...people.map(id => ({ value: id, label: memberById[id].name.split(' ')[0], count: items.filter(t => t.assignee === id).length })),
   ]
 
-  const setStatus = (task, status) => {
+  const clearRefusal = id => setRefused(r => {
+    if (!(id in r)) return r
+    const next = { ...r }
+    delete next[id]
+    return next
+  })
+  const setStatus = (task, status, { focus = true } = {}) => {
+    if (task.status === status || !canEdit(task)) return
     if (status === 'pending') {
       setBlocking(task)
       return
     }
-    updateTask(task.id, { status }, `${task.id} → ${statusById[status].label}`)
-    requestAnimationFrame(() => document.querySelector(`.bl-columns [data-id="${task.id}"] .bl-move`)?.focus({ preventScroll: true }))
+    const blockers = status === 'done' ? doneBlockers(task, db.tasks) : []
+    if (updateTask(task.id, { status }, `${task.id} → ${statusById[status].label}`)) {
+      clearRefusal(task.id)
+      setSaid(`${task.id} is now ${statusById[status].label}.`)
+    } else if (blockers.length) {
+      setRefused(r => ({ ...r, [task.id]: doneBlockedText(blockers) }))
+      setSaid(`${task.id} cannot be Done yet: ${doneBlockedText(blockers)}.`)
+    }
+    if (focus) requestAnimationFrame(() => document.querySelector(`.bl-columns [data-id="${task.id}"] .bl-move`)?.focus({ preventScroll: true }))
   }
+  // Dropping an item on a column sets that column's status.
+  const columnDrop = statusId => ({
+    onDragOver: event => {
+      if (!isItemDrag(event) || !dragId) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (overCol !== statusId) setOverCol(statusId)
+    },
+    onDragLeave: event => {
+      if (!event.currentTarget.contains(event.relatedTarget) && overCol === statusId) setOverCol(null)
+    },
+    onDrop: event => {
+      event.preventDefault()
+      setOverCol(null)
+      setDragId(null)
+      const task = items.find(t => t.id === draggedItem(event))
+      if (task) setStatus(task, statusId, { focus: false })
+    },
+  })
 
   return (
     <div className="layout-stack">
@@ -121,7 +163,7 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
         {TASK_STATUSES.map(s => {
           const own = shown.filter(t => t.status === s.id)
           return (
-            <section key={s.id} className="card bl-column" aria-labelledby={`bl-col-${s.id}`}>
+            <section key={s.id} className={'card bl-column' + (overCol === s.id && dragId && items.find(t => t.id === dragId)?.status !== s.id ? ' is-drop-zone' : '')} aria-labelledby={`bl-col-${s.id}`} {...columnDrop(s.id)}>
               <div className="bl-column__head">
                 <h3 id={`bl-col-${s.id}`} className="bl-column__title">{s.label}</h3>
                 <span className="bl-count">{own.length}</span>
@@ -130,7 +172,22 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
               {own.length ? (
                 <ul className="bl-items bl-items--stacked">
                   {own.map(t => (
-                    <ItemRow key={t.id} task={t} showStatus={false} onEdit={onEdit} rowProps={{ 'data-id': t.id }}
+                    <ItemRow key={t.id} task={t} showStatus={false} onEdit={onEdit}
+                      className={dragId === t.id ? 'is-dragged' : ''}
+                      note={refused[t.id] ? <span className="bl-item__refused" role="note"><Icon name="triangle-alert" />Not Done yet: {refused[t.id]}</span> : null}
+                      rowProps={canEdit(t) ? {
+                        'data-id': t.id,
+                        draggable: true,
+                        onDragStart: event => {
+                          startItemDrag(event, t.id)
+                          setDragId(t.id)
+                        },
+                        onDragEnd: () => {
+                          setDragId(null)
+                          setOverCol(null)
+                        },
+                      } : { 'data-id': t.id }}
+                      lead={canEdit(t) ? <span className="bl-grip" aria-hidden="true" title="Drag to another status"><Icon name="grip-vertical" /></span> : null}
                       tail={canEdit(t) ? (
                         <MoveMenu task={t} onMove={status => setStatus(t, status)} icon="arrow-right" heading="Set status" className="bl-move"
                           label={`Set the status of ${t.id}, now ${s.label}`}
@@ -145,11 +202,15 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
         })}
       </div>
 
+      <p className="sr-only" aria-live="polite">{said}</p>
       <CompleteSprint open={confirm === 'complete'} row={active} planned={board.planned} onClose={() => setConfirm(null)} />
       <FormModal open={Boolean(blocking)} onClose={() => setBlocking(null)}
         eyebrow={blocking ? `${blocking.id} → Pending` : ''} title="What is blocking this item?" submitLabel="Move to Pending"
         onSubmit={values => {
-          updateTask(blocking.id, { status: 'pending', blocker: values.blocker.trim() }, `${blocking.id} → Pending`)
+          if (updateTask(blocking.id, { status: 'pending', blocker: values.blocker.trim() }, `${blocking.id} → Pending`)) {
+            clearRefusal(blocking.id)
+            setSaid(`${blocking.id} is now Pending.`)
+          }
         }}>
         <Field label="Blocker" wide hint="Shown on the item until it moves on">
           <input className="input" name="blocker" required maxLength={200} placeholder="Like: Waiting for vendor sandbox access" />
