@@ -6,7 +6,7 @@ import Tag from '../../components/ui/Tag.jsx'
 import { COMPANY_TYPES } from '../../data/resources.js'
 import { TODAY, formatDate, weekStart } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
-import { allocationState, companiesByType, filterManpower, isActive, weekLoad } from '../../lib/resources.js'
+import { allocationState, companiesByType, filterManpower, isActive, overloadAhead, weekLoad } from '../../lib/resources.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
 import { useRole } from '../../lib/permissions.js'
@@ -76,6 +76,7 @@ export default function Resources() {
     const own = allocations.filter(a => a.person === m.id)
     return [m.id, {
       load: loads.get(m.id),
+      ahead: isActive(m) ? overloadAhead(allocations, m, TODAY) : null,
       active: own.filter(a => allocationState(a, TODAY) === 'active').length,
       upcoming: own.filter(a => allocationState(a, TODAY) === 'upcoming').length,
     }]

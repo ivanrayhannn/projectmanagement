@@ -339,3 +339,29 @@ export function overloadCheck(allocations, manpower, draft, editingId = null) {
     return [{ person, percent, peak, peakDay, overDays, workDays: days.length, fit, weeks }]
   })
 }
+
+// ---------- Overload markers ----------
+
+export const OVERLOAD_LOOKAHEAD_WEEKS = 8
+
+/**
+ * Where a person goes over 100% from today through the next `weeks` weeks, day by day (a week's
+ * average can hide a day over). { days: [{ date, load }], now (this week has a day over), first,
+ * last, peak } or null when no work day goes over.
+ */
+export function overloadAhead(allocations, member, today, weeks = OVERLOAD_LOOKAHEAD_WEEKS) {
+  const monday = weekStart(today)
+  const end = addDays(monday, 7 * weeks - 3)
+  const days = workDaysIn(today, end)
+    .map(date => ({ date, load: dayLoad(allocations, member.id, date) }))
+    .filter(d => d.load > 100)
+  if (!days.length) return null
+  const friday = addDays(monday, 4)
+  return {
+    days,
+    now: days.some(d => d.date <= friday),
+    first: days[0].date,
+    last: days.at(-1).date,
+    peak: Math.max(...days.map(d => d.load)),
+  }
+}

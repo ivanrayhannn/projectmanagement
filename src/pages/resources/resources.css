@@ -1068,3 +1068,66 @@
   margin-top: 2px;
   color: var(--color-warning);
 }
+
+/* Overload markers */
+.rs-person-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.rs-overflag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-warning);
+  font-size: var(--text-body-sm);
+}
+
+.rs-overflag.is-now {
+  color: var(--color-danger);
+}
+
+.rs-overflag__text {
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.rs-people tr.is-over > th[scope='row'] {
+  box-shadow: inset 3px 0 0 var(--color-danger);
+}
+
+.rs-overnote {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+}
+
+.rs-cellbtn {
+  position: relative;
+}
+
+.rs-peakmark {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 0 4px;
+  border-radius: var(--radius-compact);
+  background: var(--color-danger);
+  color: var(--ref-color-night, #020517);
+  font-size: 10px;
+  font-weight: var(--weight-semibold, 600);
+  line-height: 15px;
+}
+
+.rs-peakmark--legend {
+  position: static;
+}
+
+.rs-people .rs-person-line {
+  flex-wrap: nowrap;
+}
+
+.rs-people .rs-overnote {
+  white-space: nowrap;
+}

@@ -32,6 +32,8 @@ export default function Heatmap({ people: all, allocations, thisWeek, params, on
   const nowIndex = weeks.indexOf(thisWeek)
   const thisWeekLoad = m => weekLoad(allocations, m, thisWeek)?.percent ?? -1
   const peak = m => Math.max(-1, ...loads.get(m.id).map(l => l?.percent ?? -1))
+  // Weeks of the range in which a person goes over 100%, on average or on some day.
+  const overWeeks = m => loads.get(m.id).filter(l => l && (l.band === 'over' || l.peak > 100)).length
   const rows = sort === 'company' ? people : [...people].sort((x, y) => (sort === 'now' ? thisWeekLoad(y) - thisWeekLoad(x) : peak(y) - peak(x)) || x.name.localeCompare(y.name))
 
   const setRange = (from, to) => {
@@ -66,6 +68,7 @@ export default function Heatmap({ people: all, allocations, thisWeek, params, on
               {b.label}
             </li>
           ))}
+          <li><span className="rs-peakmark rs-peakmark--legend" aria-hidden="true">120%</span>A day over 100%</li>
         </ul>
       </div>
 
@@ -143,20 +146,30 @@ export default function Heatmap({ people: all, allocations, thisWeek, params, on
             {rows.map(m => (
               <tr key={m.id}>
                 <th scope="row" className="rs-heatmap__who">
-                  <button type="button" className="rs-person rs-person-link" onClick={() => onOpenPerson(m.id)}>{m.name}</button>
+                  <span className="rs-person-line">
+                    <button type="button" className="rs-person rs-person-link" onClick={() => onOpenPerson(m.id)}>{m.name}</button>
+                    {overWeeks(m) ? (
+                      <span className="rs-overflag is-now" title={`Over 100% in ${overWeeks(m)} of the weeks shown`}>
+                        <Icon name="triangle-alert" />
+                        <span className="rs-overflag__text">{overWeeks(m)} {overWeeks(m) === 1 ? 'week' : 'weeks'}</span>
+                        <span className="sr-only"> over 100% in the weeks shown</span>
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="meta-text">{m.role} · {m.hoursPerDay} h/day</span>
                   <CompanyBadge person={m} />
                 </th>
                 {loads.get(m.id).map((l, i) => (
                   <td key={weeks[i]}
                     className={'num rs-heat' + (l ? ` rs-heat--${l.band}` : ' rs-heat--none') + (weeks[i] === thisWeek ? ' is-now' : '') + (openCell === `${m.id}:${weeks[i]}` ? ' is-open' : '')}
-                    title={l ? `${m.name}, week of ${formatShort(weeks[i])}: ${hoursText(l.hours)} of ${hoursText(l.capacity)} over ${l.days} work days${l.peak > l.percent ? `; peaks at ${l.peak}% on one day` : ''}` : 'No work days'}>
+                    title={l ? `${m.name}, week of ${formatShort(weeks[i])}: ${hoursText(l.hours)} of ${hoursText(l.capacity)} over ${l.days} work days${l.peak > l.percent ? `; peaks at ${l.peak}%` : ''}` : 'No work days'}>
                     <button type="button" className="rs-cellbtn" onClick={() => onOpenCell(m.id, weeks[i])}
-                      aria-label={`${m.name}, week of ${formatShort(weeks[i])}: ${l ? `${l.percent}%, ${LOAD_BANDS[l.band].text}, ${hoursText(l.hours)} of ${hoursText(l.capacity)}` : 'no work days'}. Show the week.`}>
+                      aria-label={`${m.name}, week of ${formatShort(weeks[i])}: ${l ? `${l.percent}%, ${LOAD_BANDS[l.band].text}${l.band !== 'over' && l.peak > 100 ? `, but some days go over 100%, up to ${l.peak}%` : ''}, ${hoursText(l.hours)} of ${hoursText(l.capacity)}` : 'no work days'}. Show the week.`}>
                       {l ? (
                         <>
                           {l.band === 'over' ? <Icon name="triangle-alert" /> : null}
                           {l.percent}%
+                          {l.band !== 'over' && l.peak > 100 ? <span className="rs-peakmark" aria-hidden="true">{l.peak}%</span> : null}
                         </>
                       ) : <span aria-hidden="true">–</span>}
                     </button>

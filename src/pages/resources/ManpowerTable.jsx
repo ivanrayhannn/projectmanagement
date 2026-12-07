@@ -6,7 +6,7 @@ import { SendButton, useSend } from '../../components/ui/useSend.jsx'
 import { COMPANY_TYPES } from '../../data/resources.js'
 import { formatShort } from '../../lib/dates.js'
 import { useRole } from '../../lib/permissions.js'
-import { LOAD_BANDS, isActive } from '../../lib/resources.js'
+import { LOAD_BANDS, OVERLOAD_LOOKAHEAD_WEEKS, isActive } from '../../lib/resources.js'
 import { canManageManpower, setManpowerActive } from '../../store/actions.js'
 import ManpowerForm from './ManpowerForm.jsx'
 
@@ -64,11 +64,13 @@ export default function ManpowerTable({ people, info, manpower, allocations, onO
   const [query, setQuery] = useState('')
   const [skill, setSkill] = useState('')
   const [showInactive, setShowInactive] = useState(false)
+  const [overOnly, setOverOnly] = useState(false)
   const [sort, setSort] = useState({ key: 'company', dir: 'asc' })
   // Which person the side panel edits: null when closed, 'new' to add someone.
   const [editing, setEditing] = useState(null)
   const inactive = people.filter(m => !isActive(m)).length
-  const listed = showInactive ? people : people.filter(isActive)
+  const overloaded = people.filter(m => info.get(m.id)?.ahead).length
+  const listed = (showInactive ? people : people.filter(isActive)).filter(m => !overOnly || info.get(m.id)?.ahead)
   const current = people.filter(isActive)
   const skills = useMemo(() => [...new Set(listed.flatMap(m => m.skills))].sort((x, y) => x.localeCompare(y)), [listed])
   const activeSkill = skills.includes(skill) ? skill : ''
@@ -83,12 +85,13 @@ export default function ManpowerTable({ people, info, manpower, allocations, onO
       const order = typeof a === 'number' ? a - b : String(a).localeCompare(String(b))
       return (sort.dir === 'asc' ? order : -order) || x.name.localeCompare(y.name)
     })
-  const filtered = Boolean(q || activeSkill)
+  const filtered = Boolean(q || activeSkill || overOnly)
   const editPerson = editing && editing !== 'new' ? manpower.find(m => m.id === editing) : null
   const onSort = key => setSort(s => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))
   const clear = () => {
     setQuery('')
     setSkill('')
+    setOverOnly(false)
   }
   const vendors = new Set(current.filter(m => m.type === 'vendor').map(m => m.company))
   const inhouse = current.filter(m => m.type === 'inhouse').length
@@ -120,6 +123,12 @@ export default function ManpowerTable({ people, info, manpower, allocations, onO
           <option value="">All skills</option>
           {skills.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
+        {overloaded || overOnly ? (
+          <label className="rs-check">
+            <input type="checkbox" checked={overOnly} onChange={e => setOverOnly(e.target.checked)} />
+            Overloaded in the next {OVERLOAD_LOOKAHEAD_WEEKS} weeks ({overloaded})
+          </label>
+        ) : null}
         {inactive ? (
           <label className="rs-check">
             <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} />
@@ -152,20 +161,29 @@ export default function ManpowerTable({ people, info, manpower, allocations, onO
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={columns} className="rs-norows">
-                  No one matches {q ? `"${query.trim()}"` : ''}{q && activeSkill ? ' with ' : ''}{activeSkill ? `the skill ${activeSkill}` : ''}.{' '}
+                  No one {overOnly ? 'overloaded ' : ''}matches {q ? `"${query.trim()}"` : ''}{q && activeSkill ? ' with ' : ''}{activeSkill ? `the skill ${activeSkill}` : ''}{!q && !activeSkill ? 'these filters' : ''}.{' '}
                   <button type="button" className="link-btn" onClick={clear}>Clear the search</button>
                 </td>
               </tr>
             ) : rows.map(m => {
               const { load, active, upcoming } = info.get(m.id)
               const on = isActive(m)
+              const ahead = info.get(m.id).ahead
               return (
-                <tr key={m.id} className={on ? undefined : 'is-inactive'}>
+                <tr key={m.id} className={[on ? null : 'is-inactive', ahead?.now ? 'is-over' : null].filter(Boolean).join(' ') || undefined}>
                   <th scope="row">
                     <span className="rs-who">
                       <Avatar name={m.name} size="sm" />
                       <span>
-                        <button type="button" className="rs-person rs-person-link" onClick={() => onOpenPerson(m.id)}>{m.name}</button>
+                        <span className="rs-person-line">
+                          <button type="button" className="rs-person rs-person-link" onClick={() => onOpenPerson(m.id)}>{m.name}</button>
+                          {ahead ? (
+                            <span className={'rs-overflag' + (ahead.now ? ' is-now' : '')} title={ahead.now ? 'Over 100% this week' : `Over 100% from ${formatShort(ahead.first)}`}>
+                              <Icon name="triangle-alert" />
+                              <span className="sr-only">{ahead.now ? 'Overloaded this week' : `Overloaded from ${formatShort(ahead.first)}`}</span>
+                            </span>
+                          ) : null}
+                        </span>
                         <span className="meta-text">{m.role}</span>
                         {on ? null : (
                           <span className="rs-inactive" title={m.inactiveReason ?? undefined}>
@@ -196,6 +214,13 @@ export default function ManpowerTable({ people, info, manpower, allocations, onO
                         {load.percent}%<span className="sr-only">, {LOAD_BANDS[load.band].text}</span>
                       </Tag>
                     ) : '–'}
+                    {ahead ? (
+                      <span className="meta-text rs-sub rs-overnote">
+                        {ahead.now
+                          ? `${ahead.days.length} ${ahead.days.length === 1 ? 'day' : 'days'} over to ${formatShort(ahead.last)}, peak ${ahead.peak}%`
+                          : `Over from ${formatShort(ahead.first)}, peak ${ahead.peak}%`}
+                      </span>
+                    ) : null}
                   </td>
                   {canManage ? (
                     <td className="rs-actions">
