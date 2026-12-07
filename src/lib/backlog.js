@@ -192,3 +192,71 @@ export function planSummary(db, items, sprint) {
     people,
   }
 }
+
+// ---------- Burndown ----------
+
+// A sprint move in an item's history: "Sprint {from} → {to}", with an optional note after the name.
+const SPRINT_MOVE = /^Sprint (.+?) → (.+?)(?: \(.*\))?$/
+const dayOf = at => at.slice(0, 10)
+
+/** The sprint moves of an item, oldest first: [{ day, from, to }] (sprint names, or 'Backlog'). */
+function sprintMoves(task) {
+  return (task.history ?? [])
+    .flatMap(h => {
+      const match = h.kind === 'field' ? SPRINT_MOVE.exec(h.text) : null
+      return match ? [{ day: dayOf(h.at), from: match[1], to: match[2] }] : []
+    })
+    .sort((x, y) => x.day.localeCompare(y.day))
+}
+
+/** Whether `task` was in the sprint named `name` at the end of `day`, read back from its history. */
+function inSprintOn(task, sprint, day) {
+  const moves = sprintMoves(task)
+  const last = moves.filter(m => m.day <= day).pop()
+  if (last) return last.to === sprint.name
+  const first = moves[0]
+  if (first) return first.from === sprint.name
+  return task.sprint === sprint.id
+}
+
+/** The day an item became Done: its last move to Done in the history, else `doneAt`; null while open. */
+function doneOn(task, today) {
+  if (task.status !== 'done') return null
+  const moved = (task.history ?? []).filter(h => h.kind === 'status' && / → Done$/.test(h.text)).pop()
+  return moved ? dayOf(moved.at) : (task.doneAt ?? today)
+}
+
+/**
+ * Burndown of a sprint in story points, one row per work day: the scope at the end of the day,
+ * what was done by then, what is left, and the ideal line from the first day's scope down to 0
+ * on the last day. Days after `today` have no actual numbers. Items without points are counted
+ * in `unestimated` only. An item counts in the sprint on the days its history puts it there.
+ */
+export function burndown(db, sprint, today) {
+  const days = workDaysIn(sprint.start, sprint.end)
+  const items = db.tasks.filter(t => isPlanItem(t) && t.target?.type === 'project' && t.target.id === sprint.projectId)
+  const rows = days.map(day => {
+    if (day > today) return { day, future: true }
+    const members = items.filter(t => inSprintOn(t, sprint, day))
+    const scope = pointsOf(members)
+    const done = pointsOf(members.filter(t => {
+      const on = doneOn(t, today)
+      return on != null && on <= day
+    }))
+    return { day, scope, done, remaining: scope - done }
+  })
+  const start = rows[0]?.future ? null : rows[0]?.scope ?? null
+  const startScope = sprint.committed ?? start
+  const last = days.length - 1
+  rows.forEach((row, i) => {
+    row.ideal = startScope == null ? null : last > 0 ? Math.round((startScope * (last - i)) / last * 10) / 10 : 0
+  })
+  const past = rows.filter(r => !r.future)
+  return {
+    rows,
+    startScope,
+    scopeChanged: past.some(r => r.scope !== past[0].scope),
+    unestimated: items.filter(t => t.sprint === sprint.id && t.points == null).length,
+    latest: past[past.length - 1] ?? null,
+  }
+}

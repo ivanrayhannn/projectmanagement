@@ -287,45 +287,6 @@
   margin-top: var(--space-2);
 }
 
-.chart-data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: var(--text-label-sm);
-  color: var(--color-text);
-}
-
-.chart-data-table caption {
-  padding: var(--space-1) 0;
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  color: var(--color-text-faint);
-  text-align: left;
-}
-
-.chart-data-table th,
-.chart-data-table td {
-  padding: var(--space-1);
-  text-align: right;
-}
-
-.chart-data-table thead th {
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-faint);
-}
-
-.chart-data-table th:first-child {
-  text-align: left;
-}
-
-.chart-data-table tbody th {
-  font-weight: var(--weight-medium);
-}
-
-.chart-data-table .is-today {
-  color: var(--color-warning);
-}
-
 /* Milestones */
 .pf-milestones {
   display: flex;

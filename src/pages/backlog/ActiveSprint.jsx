@@ -14,6 +14,7 @@ import { doneBlockedText, doneBlockers } from '../../lib/doneRules.js'
 import { canEdit } from '../../lib/permissions.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { completeSprint, startSprint, updateTask } from '../../store/actions.js'
+import BurndownChart from './BurndownChart.jsx'
 import ItemRow, { pointsText } from './ItemRow.jsx'
 import { draggedItem, isItemDrag, startItemDrag } from './dnd.js'
 
@@ -151,6 +152,8 @@ export default function ActiveSprint({ board, db, projectId, canManage, onEdit }
           {days.left === 0 ? <span className="hint">The sprint's last day has passed; complete it to close the numbers and carry over what is left.</span> : null}
         </div>
       </section>
+
+      <BurndownChart db={db} sprint={sprint} />
 
       {people.length > 1 ? (
         <div className="bl-who">
