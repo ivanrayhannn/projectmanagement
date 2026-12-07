@@ -14,6 +14,7 @@ import { useRole } from '../../lib/permissions.js'
 import { canManageBacklog } from '../../store/actions.js'
 import { toast, useDb } from '../../store/db.js'
 import BacklogItemForm from './BacklogItemForm.jsx'
+import SprintPlanForm from './SprintPlanForm.jsx'
 import BacklogList from './BacklogList.jsx'
 import ItemRow from './ItemRow.jsx'
 import './backlog.css'
@@ -29,7 +30,8 @@ const pointsText = n => `${n} ${n === 1 ? 'pt' : 'pts'}`
  * Route "/backlog": the Agile side of a project (PRD Module 7). The Backlog view lists the active
  * and planned sprints, then the backlog in priority order, then the closed sprints. The Active
  * sprint view shows the running sprint's goal, days left and its items by status. ?project picks
- * the project, ?view the view, ?item the item open in the add or edit modal ('new' to add one).
+ * the project, ?view the view, ?item the item open in the add or edit modal ('new' to add one),
+ * ?plan the sprint open in the planning panel ('new' for a new sprint; planned sprints only).
  */
 export default function Backlog() {
   const db = useDb()
@@ -54,6 +56,18 @@ export default function Backlog() {
     setHashParams({ item: null })
     toast('That item is not in this project, or it was deleted', 'warning')
   }, [unknownItem])
+  // The sprint in the planning panel: ?plan=new, or a planned sprint of this project.
+  const planParam = load.status === 'ready' && board && canManage ? params.get('plan') : null
+  const planning = planParam && planParam !== 'new'
+    ? db.sprints.find(s => s.id === planParam && s.projectId === projectId && s.state === 'planned') ?? null
+    : null
+  const unknownPlan = Boolean(planParam && planParam !== 'new' && !planning)
+  useEffect(() => {
+    if (!unknownPlan) return
+    setHashParams({ plan: null })
+    toast('Only a planned sprint of this project can be planned here', 'warning')
+  }, [unknownPlan])
+  const onPlan = canManage ? id => setHashParams({ plan: id }) : null
   const openItem = id => setHashParams({ item: id })
   const onEdit = canManage ? id => openItem(id) : null
 
@@ -66,10 +80,16 @@ export default function Backlog() {
           title="Backlog & Sprint"
           summary="The Agile side of a project: the backlog in priority order with story points, the sprints planned from it, and the sprint that is running now. The master schedule keeps the Waterfall plan."
           actions={canManage && board && load.status === 'ready' ? (
-            <button type="button" className="btn btn--primary" onClick={() => openItem('new')}>
-              <Icon name="plus" />
-              Add item
-            </button>
+            <>
+              <button type="button" className="btn btn--secondary" onClick={() => onPlan('new')}>
+                <Icon name="calendar-range" />
+                Plan a sprint
+              </button>
+              <button type="button" className="btn btn--primary" onClick={() => openItem('new')}>
+                <Icon name="plus" />
+                Add item
+              </button>
+            </>
           ) : null}
         />
 
@@ -103,10 +123,11 @@ export default function Backlog() {
         ) : (
           <>
             <SprintStats board={board} />
-            {view === 'backlog' ? <BacklogView board={board} onEdit={onEdit} /> : <SprintView board={board} onEdit={onEdit} />}
+            {view === 'backlog' ? <BacklogView board={board} onEdit={onEdit} onPlan={onPlan} /> : <SprintView board={board} onEdit={onEdit} />}
           </>
         )}
       </div>
+      <SprintPlanForm open={Boolean(planParam && (planParam === 'new' || planning))} sprint={planning} db={db} projectId={projectId} onClose={() => setHashParams({ plan: null })} />
       <BacklogItemForm open={Boolean(itemParam && (itemParam === 'new' || editing))} item={editing} db={db} projectId={projectId} onClose={() => setHashParams({ item: null })} />
     </main>
   )
@@ -143,11 +164,11 @@ function SprintStats({ board }) {
   )
 }
 
-function BacklogView({ board, onEdit }) {
+function BacklogView({ board, onEdit, onPlan }) {
   return (
     <div className="layout-stack bl-plan">
       {board.active ? <SprintCard row={board.active} onEdit={onEdit} /> : null}
-      {board.planned.map(row => <SprintCard key={row.sprint.id} row={row} onEdit={onEdit} />)}
+      {board.planned.map(row => <SprintCard key={row.sprint.id} row={row} onEdit={onEdit} onPlan={onPlan} />)}
 
       <BacklogList items={board.backlog} points={board.backlogPoints} onEdit={onEdit} />
 
@@ -176,7 +197,7 @@ function BacklogView({ board, onEdit }) {
   )
 }
 
-function SprintCard({ row, onEdit }) {
+function SprintCard({ row, onEdit, onPlan }) {
   const { sprint, items, points, done, unestimated } = row
   const state = SPRINT_STATES[sprint.state]
   const titleId = `bl-${sprint.id}`
@@ -190,6 +211,12 @@ function SprintCard({ row, onEdit }) {
         </div>
         <span className="meta-text">{formatShort(sprint.start)} to {formatShort(sprint.end)}</span>
         <span className="bl-points">{sprint.state === 'active' ? `${done} of ${pointsText(points)} done` : pointsText(points)}</span>
+        {onPlan && sprint.state === 'planned' ? (
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => onPlan(sprint.id)}>
+            <Icon name="calendar-range" />
+            Plan<span className="sr-only"> {sprint.name}</span>
+          </button>
+        ) : null}
       </div>
       <p className="bl-goal"><span className="label-sm">Goal</span>{sprint.goal}</p>
       {unestimated ? <p className="hint bl-goal">{plural(unestimated, 'item')} not estimated yet.</p> : null}

@@ -3,7 +3,7 @@
 import { getDb, updateDb, toast } from './db.js'
 import { memberById, nextId } from '../data/lookup.js'
 import { CURRENT_MEMBER_ID } from '../data/team.js'
-import { TODAY, workDays } from '../lib/dates.js'
+import { TODAY, formatDate, workDays } from '../lib/dates.js'
 import { lockOf } from '../lib/dailyProgress.js'
 import { INHOUSE_COMPANY, manpowerId, parseSkills } from '../lib/resources.js'
 import { deleteBlockers } from '../lib/backlog.js'
@@ -1107,4 +1107,52 @@ export function deleteBacklogItem(id) {
   }))
   toast(`${id} deleted`, 'warning')
   return true
+}
+
+/**
+ * Create a sprint or change a planned one, with the items planned into it (`itemIds`). Items taken
+ * out go back to the backlog with their rank; items due after the sprint's last day become due on it.
+ * Returns the sprint id, or null.
+ */
+export function saveSprintPlan(draft, projectId, itemIds) {
+  if (!canManageBacklog()) {
+    toast(`As ${roleById[getRole()].label} you cannot plan sprints`, 'warning')
+    return null
+  }
+  const db = getDb()
+  const project = db.projects.find(p => p.id === projectId)
+  let id = draft.id
+  if (!id) {
+    const base = `SPR-${(project?.code ?? projectId).split('-')[0].toUpperCase()}`
+    let n = db.sprints.filter(s => s.projectId === projectId).length + 1
+    while (db.sprints.some(s => s.id === `${base}-${n}`)) n++
+    id = `${base}-${n}`
+  }
+  const sprint = { name: draft.name.trim(), goal: draft.goal.trim(), start: draft.start, end: draft.end }
+  const chosen = new Set(itemIds)
+  const name = sprint.name
+  const entry = text => ({ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text })
+  let moved = 0
+  updateDb(d => ({
+    ...d,
+    sprints: draft.id
+      ? patchById(d.sprints, id, sprint)
+      : [...d.sprints, { id, projectId, state: 'planned', ...sprint }],
+    tasks: d.tasks.map(t => {
+      const inIt = t.sprint === id
+      if (chosen.has(t.id) && !inIt) {
+        moved++
+        const due = t.due > sprint.end ? sprint.end : t.due
+        return withHistory({ ...t, sprint: id, due }, [entry(`Sprint ${d.sprints.find(s => s.id === t.sprint)?.name ?? 'Backlog'} → ${name}`), ...(due !== t.due ? [entry(`Due date moved to ${formatDate(sprint.end)}, the last day of ${name}`)] : [])])
+      }
+      if (inIt && !chosen.has(t.id)) {
+        moved++
+        return withHistory({ ...t, sprint: undefined }, [entry(`Sprint ${name} → Backlog`)])
+      }
+      if (inIt && t.due > sprint.end) return withHistory({ ...t, due: sprint.end }, [entry(`Due date moved to ${formatDate(sprint.end)}, the last day of ${name}`)])
+      return t
+    }),
+  }))
+  toast(draft.id ? `${name} saved${moved ? `; ${moved} ${moved === 1 ? 'item' : 'items'} moved` : ''}` : `${name} planned with ${itemIds.length} ${itemIds.length === 1 ? 'item' : 'items'}`)
+  return id
 }
