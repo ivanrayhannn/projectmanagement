@@ -306,3 +306,36 @@ export function weekDetail(allocations, member, monday, dayOffOf) {
     .sort((x, y) => y.hours - x.hours || x.allocation.id.localeCompare(y.allocation.id))
   return { ...load, monday, days, lines }
 }
+
+// ---------- Overload check before saving an assignment ----------
+
+/**
+ * Who an assignment draft would push over 100% on some work day of its period, with what is left
+ * to fit. `editingId` is the allocation being changed (left out of the current load). Per person:
+ * { person, percent, peak, peakDay, overDays, workDays, fit, weeks: [{ monday, percent }] }, where
+ * `fit` is the largest share that keeps every day at 100% or under (0 when there is no room).
+ */
+export function overloadCheck(allocations, manpower, draft, editingId = null) {
+  if (!draft.from || !draft.to || draft.to < draft.from) return []
+  const others = allocations.filter(a => a.id !== editingId)
+  const days = workDaysIn(draft.from, draft.to)
+  if (!days.length) return []
+  return draft.rows.flatMap(row => {
+    const person = manpower.find(m => m.id === row.person)
+    const percent = Number(row.percent)
+    if (!person || !Number.isFinite(percent)) return []
+    const before = days.map(d => dayLoad(others, person.id, d))
+    const after = before.map(l => l + percent)
+    const overDays = after.filter(l => l > 100).length
+    if (!overDays) return []
+    const peak = Math.max(...after)
+    const peakDay = days[after.indexOf(peak)]
+    const fit = Math.max(0, 100 - Math.max(...before))
+    const draftLine = { id: '__draft', person: person.id, percent, from: draft.from, to: draft.to }
+    const weeks = heatWeeks(days[0], Math.round((Date.parse(weekStart(days.at(-1))) - Date.parse(weekStart(days[0]))) / 604800000) + 1)
+      .map(monday => ({ monday, load: weekLoad([...others, draftLine], person, monday) }))
+      .filter(w => w.load && w.load.percent > 100)
+      .map(w => ({ monday: w.monday, percent: w.load.percent }))
+    return [{ person, percent, peak, peakDay, overDays, workDays: days.length, fit, weeks }]
+  })
+}

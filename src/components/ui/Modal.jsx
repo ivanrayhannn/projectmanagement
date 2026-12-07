@@ -27,8 +27,11 @@ export default function Modal({ open, onClose, title, eyebrow, side = false, wid
       ref={ref}
       className={'modal' + (side ? ' modal--side' : '') + (wide ? ' modal--wide' : '')}
       aria-labelledby={titleId}
-      onClose={() => open && onClose()}
+      // A dialog inside this one (a warning over a form) closes on its own: React passes its close
+      // and cancel events up the tree, so only this dialog's own events close this one.
+      onClose={event => event.target === ref.current && open && onClose()}
       onCancel={event => {
+        if (event.target !== ref.current) return
         event.preventDefault()
         onClose()
       }}

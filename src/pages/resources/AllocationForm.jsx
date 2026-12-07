@@ -5,8 +5,9 @@ import Segmented from '../../components/ui/Segmented.jsx'
 import { SendButton, SendError, useSend } from '../../components/ui/useSend.jsx'
 import { formatShort } from '../../lib/dates.js'
 import { nextWorkDay, isWorkDay, workDaysIn } from '../../lib/dailyProgress.js'
-import { NOTE_MAX, PEOPLE_MAX, allocationErrors, assignableTargets, isActive } from '../../lib/resources.js'
+import { NOTE_MAX, PEOPLE_MAX, allocationErrors, assignableTargets, isActive, overloadCheck } from '../../lib/resources.js'
 import { assignPeople, removeAllocation, updateAllocation } from '../../store/actions.js'
+import OverloadWarning from './OverloadWarning.jsx'
 
 const TARGET_OPTIONS = [
   { value: 'function', label: 'Function' },
@@ -42,6 +43,8 @@ function AllocationFields({ allocation, projectId, person, db, today, onDone }) 
   const [errors, setErrors] = useState({})
   const [tried, setTried] = useState(false)
   const [removing, setRemoving] = useState(false)
+  // People the draft would take over 100%; while not empty, the overload warning is open.
+  const [over, setOver] = useState([])
   const [nextKey, setNextKey] = useState(1)
   const send = useSend(allocation ? `allocation:${allocation.id}` : 'allocation:new')
   const check = next => allocationErrors(next, { db, today, editing: allocation })
@@ -74,7 +77,30 @@ function AllocationFields({ allocation, projectId, person, db, today, onDone }) 
       requestAnimationFrame(() => event.target.querySelector('[aria-invalid="true"]')?.focus())
       return
     }
-    send.run(() => (allocation ? updateAllocation(allocation.id, draft) : assignPeople(draft)) && onDone())
+    const overloaded = overloadCheck(db.allocations, db.manpower, draft, allocation?.id)
+    if (overloaded.length) {
+      setOver(overloaded)
+      return
+    }
+    save(draft)
+  }
+
+  const save = (data, overload = null, overloadReason = '') => {
+    const full = { ...data, overload, overloadReason }
+    send.run(() => {
+      if (allocation ? updateAllocation(allocation.id, full) : assignPeople(full)) {
+        setOver([])
+        onDone()
+      }
+    })
+  }
+
+  // "Lower to fit" in the warning: the person's share drops to what fits; the warning closes when
+  // nobody is over any more, leaving the form to check and send.
+  const lowerTo = (personId, percent) => {
+    const next = { ...draft, rows: draft.rows.map(r => (r.person === personId ? { ...r, percent: String(percent) } : r)) }
+    update(next)
+    setOver(overloadCheck(db.allocations, db.manpower, next, allocation?.id))
   }
 
   const targets = draft.projectId ? assignableTargets(db, draft.projectId) : { functions: [], tasks: [] }
@@ -207,6 +233,8 @@ function AllocationFields({ allocation, projectId, person, db, today, onDone }) 
         </span>
       </form>
 
+      <OverloadWarning over={over} editing={Boolean(allocation)} send={send} onLower={lowerTo}
+        onBack={() => { setOver([]); send.clear() }} onConfirm={reason => save(draft, over, reason)} />
       {removing ? <RemoveAllocation allocation={allocation} db={db} onCancel={() => setRemoving(false)} onDone={onDone} /> : null}
     </div>
   )

@@ -293,7 +293,14 @@ export default function Resources() {
                             </td>
                             <td className="num">{a.percent}%</td>
                             <td className="rs-period">{formatDate(a.from)} to {formatDate(a.to)}</td>
-                            <td><Tag tone={STATES[state].tone}>{STATES[state].label}</Tag></td>
+                            <td>
+                              <Tag tone={STATES[state].tone}>{STATES[state].label}</Tag>
+                              {a.overload ? (
+                                <span className="meta-text rs-sub rs-ack" title={a.overload.reason ?? undefined}>
+                                  Over 100% accepted{a.overload.reason ? `: ${a.overload.reason}` : ''}
+                                </span>
+                              ) : null}
+                            </td>
                             {canManage ? (
                               <td className="rs-actions">
                                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAllocating(a.id)} aria-label={`Edit ${a.id}`}>

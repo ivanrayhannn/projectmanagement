@@ -943,9 +943,16 @@ export function setManpowerActive(id, active, reason = '') {
   return true
 }
 
+// An assignment saved although it takes someone over 100% keeps who accepted that, when and why.
+const overloadAck = (data, person) => {
+  const hit = data.overload?.find(o => o.person.id === person)
+  return hit ? { overload: { at: TODAY, by: CURRENT_MEMBER_ID, peak: hit.peak, reason: data.overloadReason?.trim() || null } } : {}
+}
+
 /**
  * Assign people to a function or task: one allocation per person, { projectId, targetType,
- * targetId, from, to, note, rows: [{ person, percent }] }.
+ * targetId, from, to, note, rows: [{ person, percent }] }. With `overload` (from overloadCheck)
+ * and an optional `overloadReason`, the lines that go over 100% record that it was accepted.
  */
 export function assignPeople(data) {
   if (!mayManageManpower()) return null
@@ -961,12 +968,14 @@ export function assignPeople(data) {
       from: data.from,
       to: data.to,
       ...(data.note.trim() ? { note: data.note.trim() } : {}),
+      ...overloadAck(data, row.person),
     })
   }
   updateDb(db => ({ ...db, allocations: [...db.allocations, ...made] }))
   const who = made.length === 1 ? db.manpower.find(m => m.id === made[0].person)?.name ?? made[0].person : `${made.length} people`
   const target = data.targetType === 'task' ? data.targetId : db.functions.find(f => f.id === data.targetId)?.code ?? data.targetId
-  toast(`${who} assigned to ${target}`)
+  const over = made.filter(a => a.overload).length
+  toast(over ? `${who} assigned to ${target}; ${over === 1 ? 'one person goes' : `${over} people go`} over 100%` : `${who} assigned to ${target}`, over ? 'warning' : 'positive')
   return made
 }
 
@@ -982,9 +991,10 @@ export function updateAllocation(id, data) {
     from: data.from,
     to: data.to,
     note: data.note.trim() || undefined,
+    overload: overloadAck(data, row.person).overload,
   }
   updateDb(db => ({ ...db, allocations: patchById(db.allocations, id, patch) }))
-  toast(`${id} updated`)
+  toast(patch.overload ? `${id} updated; over 100% accepted` : `${id} updated`, patch.overload ? 'warning' : 'positive')
   return { id, ...patch }
 }
 
