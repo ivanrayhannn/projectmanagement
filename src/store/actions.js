@@ -1005,3 +1005,32 @@ export function removeAllocation(id) {
   toast(`${id} removed`, 'warning')
   return true
 }
+
+// ---------- Backlog & Sprint (PRD Module 7) ----------
+/** Who orders the backlog and plans sprints: a PM or an admin. */
+export const canManageBacklog = (role = getRole()) => role === 'admin' || role === 'pm'
+
+function mayManageBacklog() {
+  if (canManageBacklog()) return true
+  toast(`As ${roleById[getRole()].label} you cannot reorder the backlog`, 'warning')
+  return false
+}
+
+/**
+ * New backlog order. `ids` are the backlog items in their new order; they take the ranks they held
+ * between them, so items in a sprint keep theirs. Items without a rank get ranks after the last one.
+ * `movedId` names the item the person moved, for the toast.
+ */
+export function rankBacklog(ids, movedId) {
+  if (!mayManageBacklog()) return false
+  const db = getDb()
+  const items = ids.map(id => db.tasks.find(t => t.id === id)).filter(Boolean)
+  const top = Math.max(0, ...db.tasks.map(t => t.rank ?? 0))
+  let extra = top
+  const ranks = items.map(t => t.rank ?? ++extra).sort((x, y) => x - y)
+  const next = new Map(items.map((t, i) => [t.id, ranks[i]]))
+  updateDb(d => ({ ...d, tasks: d.tasks.map(t => (next.has(t.id) && next.get(t.id) !== t.rank ? { ...t, rank: next.get(t.id) } : t)) }))
+  const at = ids.indexOf(movedId)
+  if (at >= 0) toast(`${movedId} is now ${at + 1} of ${ids.length} in the backlog`)
+  return true
+}

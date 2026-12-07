@@ -1,25 +1,23 @@
-import Avatar from '../../components/ui/Avatar.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import Tag from '../../components/ui/Tag.jsx'
-import { PRIORITY_TONE } from '../../components/ui/TaskCard.jsx'
 import { SPRINT_STATES } from '../../data/sprints.js'
-import { TASK_STATUSES, issueType } from '../../data/tasks.js'
-import { memberById } from '../../data/lookup.js'
+import { TASK_STATUSES } from '../../data/tasks.js'
 import { TODAY, formatShort } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { sprintBoard, sprintDays, sprintProjects } from '../../lib/backlog.js'
 import { setHashParams, useHashRoute } from '../../lib/useHashRoute.js'
 import { useDb } from '../../store/db.js'
+import BacklogList from './BacklogList.jsx'
+import ItemRow from './ItemRow.jsx'
 import './backlog.css'
 
 const VIEWS = [
   { value: 'backlog', label: 'Backlog' },
   { value: 'sprint', label: 'Active sprint' },
 ]
-const statusOf = Object.fromEntries(TASK_STATUSES.map(s => [s.id, s]))
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const pointsText = n => `${n} ${n === 1 ? 'pt' : 'pts'}`
 
@@ -126,23 +124,7 @@ function BacklogView({ board }) {
       {board.active ? <SprintCard row={board.active} /> : null}
       {board.planned.map(row => <SprintCard key={row.sprint.id} row={row} />)}
 
-      <section className="card bl-section" aria-labelledby="bl-backlog-title">
-        <div className="bl-section__head">
-          <div className="bl-section__title">
-            <h2 id="bl-backlog-title" className="card-title">Backlog</h2>
-            <span className="bl-count">{board.backlog.length}</span>
-          </div>
-          <span className="hint">Highest priority first; the top items go into the next sprint.</span>
-          <span className="bl-points">{pointsText(board.backlogPoints)}</span>
-        </div>
-        {board.backlog.length ? (
-          <ol className="bl-items">
-            {board.backlog.map((t, i) => <ItemRow key={t.id} task={t} rank={i + 1} />)}
-          </ol>
-        ) : (
-          <p className="bl-empty hint">The backlog is empty: every open item is in a sprint.</p>
-        )}
-      </section>
+      <BacklogList items={board.backlog} points={board.backlogPoints} />
 
       {board.closed.length ? (
         <details className="card bl-section bl-closed">
@@ -194,40 +176,6 @@ function SprintCard({ row }) {
         <p className="bl-empty hint">Nothing planned in this sprint yet.</p>
       )}
     </section>
-  )
-}
-
-function ItemRow({ task, rank, showStatus = true }) {
-  const type = issueType(task)
-  const status = statusOf[task.status]
-  const member = memberById[task.assignee]
-  return (
-    <li className={'bl-item' + (task.status === 'done' ? ' is-done' : '')}>
-      {rank != null ? <span className="bl-item__rank" aria-label={`Rank ${rank}`}>{rank}</span> : null}
-      <span className="bl-item__type" title={type.label}>
-        <Icon name={type.icon} />
-        <span className="sr-only">{type.label}</span>
-      </span>
-      <span className="bl-item__main">
-        <a className="bl-item__title" href={`#/board?task=${task.id}`}>
-          <span className="meta-text">{task.id}</span> {task.title}
-        </a>
-      </span>
-      <span className="bl-item__meta">
-        <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>
-        {status && showStatus ? <Tag tone={status.tone}>{status.label}</Tag> : null}
-        {member ? (
-          <span className="bl-item__who" title={member.name}>
-            <Avatar name={member.name} size="sm" />
-            <span className="bl-item__name">{member.name.split(' ')[0]}</span>
-          </span>
-        ) : null}
-        <span className={'bl-pts' + (task.points == null ? ' bl-pts--none' : '')} title={task.points == null ? 'Not estimated' : `${task.points} story points`}>
-          {task.points ?? '–'}
-          <span className="sr-only">{task.points == null ? ' not estimated' : ' story points'}</span>
-        </span>
-      </span>
-    </li>
   )
 }
 

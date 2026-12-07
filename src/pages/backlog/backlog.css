@@ -395,3 +395,69 @@
     min-height: 44px;
   }
 }
+
+/* Ranked backlog: drag handle, drop line, move menu */
+.bl-grip {
+  flex: none;
+  display: inline-flex;
+  margin-right: calc(var(--space-2) * -1);
+  color: var(--color-text-faint);
+  cursor: grab;
+}
+
+.bl-ranked .bl-item[draggable='true'] {
+  position: relative;
+}
+
+.bl-ranked .bl-item[draggable='true']:hover .bl-grip {
+  color: var(--color-text-muted);
+}
+
+.bl-item.is-dragged {
+  opacity: 0.45;
+}
+
+.bl-item.is-drop-before,
+.bl-item.is-drop-after {
+  position: relative;
+}
+
+.bl-item.is-drop-before::before,
+.bl-item.is-drop-after::after {
+  content: '';
+  position: absolute;
+  right: var(--space-4);
+  left: var(--space-4);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-info);
+}
+
+.bl-item.is-drop-before::before {
+  top: -1px;
+}
+
+.bl-item.is-drop-after::after {
+  bottom: -1px;
+}
+
+.bl-item.is-moved {
+  background: var(--color-info-surface);
+  transition: background 0.6s ease;
+}
+
+.bl-move {
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  .bl-grip {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-item.is-moved {
+    transition: none;
+  }
+}

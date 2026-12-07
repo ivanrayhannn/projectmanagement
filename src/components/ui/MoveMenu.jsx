@@ -2,12 +2,12 @@ import { useId, useRef } from 'react'
 import Icon from './Icon.jsx'
 
 /**
- * "Move to…" menu on a board card: the way to change a card's column without dragging (touch,
+ * "Move to…" menu on a board card (or a backlog row, with its own icon, label and heading): the way to change a card's column without dragging (touch,
  * keyboard, switch access; WCAG 2.5.7). `targets` are the other columns: [{ status, label, note }].
  * The list opens in the top layer (Popover API), so the board's scroll box cannot clip it; it closes
  * on Esc or a click outside. Arrow keys move between the choices.
  */
-export default function MoveMenu({ task, targets, onMove }) {
+export default function MoveMenu({ task, targets, onMove, icon = 'arrow-right', label, heading = 'Move to', className = 'task-card__move' }) {
   const button = useRef(null)
   const list = useRef(null)
   const id = useId()
@@ -53,17 +53,17 @@ export default function MoveMenu({ task, targets, onMove }) {
       <button
         ref={button}
         type="button"
-        className="icon-btn task-card__move"
+        className={'icon-btn ' + className}
         aria-haspopup="menu"
         aria-controls={id}
-        aria-label={`Move ${task.id} to another column`}
-        title="Move to…"
+        aria-label={label ?? `Move ${task.id} to another column`}
+        title={`${heading}…`}
         onClick={open}
       >
-        <Icon name="arrow-right" />
+        <Icon name={icon} />
       </button>
-      <div ref={list} id={id} popover="auto" className="move-menu" role="menu" aria-label={`Move ${task.id} to`} onKeyDown={onKeyDown}>
-        <p className="label-sm move-menu__title" aria-hidden="true">Move to</p>
+      <div ref={list} id={id} popover="auto" className="move-menu" role="menu" aria-label={`${heading}: ${task.id}`} onKeyDown={onKeyDown}>
+        <p className="label-sm move-menu__title" aria-hidden="true">{heading}</p>
         {targets.map(t => (
           <button
             key={t.status}
