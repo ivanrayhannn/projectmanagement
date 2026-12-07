@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
-import ProgressBar from '../../components/ui/ProgressBar.jsx'
 import Segmented from '../../components/ui/Segmented.jsx'
 import Tag from '../../components/ui/Tag.jsx'
 import { SPRINT_STATES } from '../../data/sprints.js'
-import { TASK_STATUSES } from '../../data/tasks.js'
 import { TODAY, formatShort } from '../../lib/dates.js'
 import { mockMode, useMockLoad } from '../../lib/mockApi.js'
 import { openSprints, sprintBoard, sprintDays, sprintProjects } from '../../lib/backlog.js'
@@ -17,6 +15,7 @@ import { canManageBacklog, moveToSprint } from '../../store/actions.js'
 import { toast, useDb } from '../../store/db.js'
 import BacklogItemForm from './BacklogItemForm.jsx'
 import SprintPlanForm from './SprintPlanForm.jsx'
+import ActiveSprint from './ActiveSprint.jsx'
 import BacklogList from './BacklogList.jsx'
 import ItemRow from './ItemRow.jsx'
 import './backlog.css'
@@ -137,7 +136,7 @@ export default function Backlog() {
         ) : (
           <>
             <SprintStats board={board} />
-            {view === 'backlog' ? <BacklogView board={board} onEdit={onEdit} onPlan={onPlan} moves={moves} /> : <SprintView board={board} onEdit={onEdit} />}
+            {view === 'backlog' ? <BacklogView board={board} onEdit={onEdit} onPlan={onPlan} moves={moves} /> : <ActiveSprint board={board} db={db} projectId={projectId} canManage={canManage} onEdit={onEdit} />}
           </>
         )}
       </div>
@@ -291,62 +290,6 @@ function SprintCard({ row, onEdit, onPlan, moves }) {
         <p className="bl-empty hint">{moves && open ? 'Nothing planned in this sprint yet. Drag items here from the backlog, or use Plan.' : 'Nothing planned in this sprint yet.'}</p>
       )}
     </section>
-  )
-}
-
-function SprintView({ board, onEdit }) {
-  const active = board.active
-  if (!active) {
-    const next = board.planned[0]
-    return (
-      <section className="card bl-state">
-        <Icon name="calendar" />
-        <p className="bl-state__title">No sprint is running.</p>
-        <p className="hint">{next ? `${next.sprint.name} is planned for ${formatShort(next.sprint.start)} to ${formatShort(next.sprint.end)}.` : 'Plan a sprint from the backlog first.'}</p>
-        <button type="button" className="btn btn--secondary btn--sm" onClick={() => setHashParams({ view: null })}>Open the backlog</button>
-      </section>
-    )
-  }
-  const { sprint, items, points, done } = active
-  const days = sprintDays(sprint, TODAY)
-  const share = points ? Math.round((done / points) * 100) : 0
-  return (
-    <div className="layout-stack">
-      <section className="card bl-section bl-current" aria-labelledby="bl-current-title">
-        <div className="bl-section__head">
-          <div className="bl-section__title">
-            <h2 id="bl-current-title" className="card-title">{sprint.name}</h2>
-            <Tag tone="info">Active</Tag>
-          </div>
-          <span className="meta-text">{formatShort(sprint.start)} to {formatShort(sprint.end)} · {plural(days.left, 'work day')} left of {days.total}</span>
-        </div>
-        <p className="bl-goal"><span className="label-sm">Goal</span>{sprint.goal}</p>
-        <div className="bl-current__progress">
-          <span className="meta-text">{done} of {pointsText(points)} done ({share}%)</span>
-          <ProgressBar value={share} tone="var(--color-positive)" />
-        </div>
-      </section>
-
-      <div className="bl-columns">
-        {TASK_STATUSES.map(s => {
-          const own = items.filter(t => t.status === s.id)
-          return (
-            <section key={s.id} className="card bl-column" aria-labelledby={`bl-col-${s.id}`}>
-              <div className="bl-column__head">
-                <h3 id={`bl-col-${s.id}`} className="bl-column__title">{s.label}</h3>
-                <span className="bl-count">{own.length}</span>
-                <span className="bl-points">{pointsText(own.reduce((sum, t) => sum + (t.points ?? 0), 0))}</span>
-              </div>
-              {own.length ? (
-                <ul className="bl-items bl-items--stacked">
-                  {own.map(t => <ItemRow key={t.id} task={t} showStatus={false} onEdit={onEdit} />)}
-                </ul>
-              ) : <p className="bl-empty hint">Nothing {s.label.toLowerCase()}.</p>}
-            </section>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 

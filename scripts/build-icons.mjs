@@ -14,7 +14,7 @@ const ICONS = [
   'user-round', 'users-round', 'workflow', 'x',
   'building-2', 'calendar-clock', 'contact-round', 'image', 'mail', 'map-pin', 'maximize-2',
   'notebook-pen', 'pencil', 'arrow-left', 'check', 'square-check', 'trash-2', 'video',
-  'chart-gantt', 'diamond', 'calendar-days', 'route', 'bug', 'paperclip', 'message-square', 'zap', 'bold', 'italic', 'list', 'list-ordered', 'grip-vertical', 'arrow-right-left', 'arrow-up-to-line', 'arrow-down-to-line', 'code', 'eye', 'lock', 'circle', 'chevron-up',
+  'chart-gantt', 'diamond', 'calendar-days', 'route', 'bug', 'paperclip', 'message-square', 'zap', 'bold', 'italic', 'list', 'list-ordered', 'grip-vertical', 'play', 'arrow-right-left', 'arrow-up-to-line', 'arrow-down-to-line', 'code', 'eye', 'lock', 'circle', 'chevron-up',
   'user-round-plus', 'user-round-x', 'user-round-check',
 ]
 

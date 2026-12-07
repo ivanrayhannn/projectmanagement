@@ -31,6 +31,7 @@ export default function ItemRow({ task, rank, showStatus = true, lead, tail, cla
         <a className="bl-item__title" href={`#/board?task=${task.id}`} draggable={false}>
           <span className="meta-text">{task.id}</span> {task.title}
         </a>
+        {task.status === 'pending' && task.blocker ? <span className="hint bl-item__blocker">Blocked: {task.blocker}</span> : null}
       </span>
       <span className="bl-item__meta">
         <Tag tone={PRIORITY_TONE[task.priority]}>{task.priority}</Tag>

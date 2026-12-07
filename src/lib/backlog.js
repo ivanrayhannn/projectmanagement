@@ -10,10 +10,13 @@ export function sprintProjects(db) {
   return db.projects.filter(p => p.method !== 'Waterfall' || db.sprints.some(s => s.projectId === p.id))
 }
 
-/** A project's items for the backlog page: top-level issues only (sub-tasks travel with their parent). */
+/** Whether an issue is planned on its own: sub-tasks travel with their parent, epics hold stories. */
+export const isPlanItem = t => t.type !== 'subtask' && t.type !== 'epic'
+
+/** A project's items for the backlog page: top-level issues only. */
 export function projectItems(db, projectId) {
   return db.tasks
-    .filter(t => t.target?.type === 'project' && t.target.id === projectId && t.type !== 'subtask' && t.type !== 'epic')
+    .filter(t => t.target?.type === 'project' && t.target.id === projectId && isPlanItem(t))
     .sort(byRank)
 }
 
@@ -30,11 +33,13 @@ export function sprintBoard(db, projectId) {
   const ids = new Set(sprints.map(s => s.id))
   const rows = sprints.map(sprint => {
     const own = items.filter(t => t.sprint === sprint.id)
+    // A closed sprint reads from what it recorded when it closed; its items may have moved on.
+    const closed = sprint.state === 'closed'
     return {
       sprint,
       items: own,
-      points: sprint.state === 'closed' && own.length === 0 ? sprint.committed ?? 0 : pointsOf(own),
-      done: sprint.state === 'closed' && own.length === 0 ? sprint.completed ?? 0 : pointsOf(own.filter(t => t.status === 'done')),
+      points: closed && sprint.committed != null ? sprint.committed : pointsOf(own),
+      done: closed && sprint.completed != null ? sprint.completed : pointsOf(own.filter(t => t.status === 'done')),
       unestimated: own.filter(t => t.points == null).length,
     }
   })

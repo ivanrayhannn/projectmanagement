@@ -6,7 +6,7 @@ import { CURRENT_MEMBER_ID } from '../data/team.js'
 import { TODAY, formatDate, workDays } from '../lib/dates.js'
 import { lockOf } from '../lib/dailyProgress.js'
 import { INHOUSE_COMPANY, manpowerId, parseSkills } from '../lib/resources.js'
-import { deleteBlockers } from '../lib/backlog.js'
+import { deleteBlockers, isPlanItem } from '../lib/backlog.js'
 import { LINK_INVERSE, LINK_TYPES } from '../data/tasks.js'
 import { doneBlockedText, doneBlockers } from '../lib/doneRules.js'
 import { criteriaEntries, historyEntries, stamp, withHistory } from '../lib/taskHistory.js'
@@ -1189,5 +1189,64 @@ export function moveToSprint(id, sprintId) {
   if (to?.state === 'active') toast(`${id} added to ${to.name}, which is running: its scope grows${pts}`, 'warning')
   else if (from?.state === 'active') toast(`${id} taken out of ${from.name}, which is running${pts}`, 'warning')
   else toast(`${id} moved to ${to?.name ?? 'the backlog'}`)
+  return true
+}
+
+/**
+ * Start a planned sprint. A project runs one sprint at a time. What the sprint holds at the start
+ * is kept as its commitment (points), so scope added later shows as such.
+ */
+export function startSprint(id) {
+  if (!canManageBacklog()) {
+    toast(`As ${roleById[getRole()].label} you cannot start a sprint`, 'warning')
+    return false
+  }
+  const db = getDb()
+  const sprint = db.sprints.find(s => s.id === id)
+  if (!sprint || sprint.state !== 'planned') return false
+  const running = db.sprints.find(s => s.projectId === sprint.projectId && s.state === 'active')
+  if (running) {
+    toast(`${running.name} is still running; complete it first`, 'warning')
+    return false
+  }
+  const items = db.tasks.filter(t => t.sprint === id && isPlanItem(t))
+  const committed = items.reduce((s, t) => s + (t.points ?? 0), 0)
+  updateDb(d => ({ ...d, sprints: patchById(d.sprints, id, { state: 'active', startedAt: stamp(), committed, committedIds: items.map(t => t.id) }) }))
+  toast(`${sprint.name} started with ${items.length} ${items.length === 1 ? 'item' : 'items'}, ${committed} ${committed === 1 ? 'pt' : 'pts'}`)
+  return true
+}
+
+/**
+ * Complete the running sprint: it closes with the points it committed and completed, and its
+ * unfinished items move to `carryTo` (a planned sprint) or to the backlog when it is null.
+ */
+export function completeSprint(id, carryTo) {
+  if (!canManageBacklog()) {
+    toast(`As ${roleById[getRole()].label} you cannot complete a sprint`, 'warning')
+    return false
+  }
+  const db = getDb()
+  const sprint = db.sprints.find(s => s.id === id)
+  if (!sprint || sprint.state !== 'active') return false
+  const next = carryTo ? db.sprints.find(s => s.id === carryTo && s.state === 'planned') : null
+  if (carryTo && !next) return false
+  // Sub-tasks move with the sprint's other unfinished work but are not counted as items.
+  const all = db.tasks.filter(t => t.sprint === id)
+  const items = all.filter(isPlanItem)
+  const open = items.filter(t => t.status !== 'done')
+  const completed = items.filter(t => t.status === 'done').reduce((s, t) => s + (t.points ?? 0), 0)
+  const committed = sprint.committed ?? items.reduce((s, t) => s + (t.points ?? 0), 0)
+  const openIds = new Set(all.filter(t => t.status !== 'done').map(t => t.id))
+  const entry = text => ({ at: stamp(), by: CURRENT_MEMBER_ID, kind: 'field', text })
+  updateDb(d => ({
+    ...d,
+    sprints: patchById(d.sprints, id, { state: 'closed', closedAt: stamp(), committed, completed, carried: open.length }),
+    tasks: d.tasks.map(t => {
+      if (!openIds.has(t.id)) return t
+      const due = next && t.due > next.end ? next.end : t.due
+      return withHistory({ ...t, sprint: next?.id, due }, [entry(`Sprint ${sprint.name} → ${next?.name ?? 'Backlog'} (not finished when ${sprint.name} closed)`)])
+    }),
+  }))
+  toast(`${sprint.name} completed: ${completed} of ${committed} pts${open.length ? `; ${open.length} unfinished moved to ${next?.name ?? 'the backlog'}` : ''}`)
   return true
 }
