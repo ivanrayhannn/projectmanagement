@@ -75,6 +75,8 @@ function collect(node, origin, trail, sets, out) {
     } else if (c.type === 'TEXT') {
       out.push({ ...base, category: 'Text', kind: 'text', text: c.characters, fill: solid(c.fills),
         font: [c.fontFamily, c.fontStyle, c.fontSize].filter(Boolean).join(' '),
+        fontFamily: c.fontFamily ?? null, fontStyle: c.fontStyle ?? null, fontSize: c.fontSize ?? null,
+        textCase: c.textCase ?? null,
         variable: varNames[c.boundVariables?.characters] ?? null });
     } else if (c.type === 'RECTANGLE') {
       out.push({ ...base, category: 'Rectangle', kind: 'rect', fill: solid(c.fills), stroke: solid(c.strokes),
@@ -161,6 +163,17 @@ for (const [fi, file] of files.entries()) {
 await fc.close();
 
 // ---------------------------------------------------------------- write
+// Inter, the typeface FigCraft's own UI uses (OFL, from @fontsource-variable/inter). Without it the
+// page falls back to the system UI font.
+const fontDir = path.join(ROOT, 'node_modules/@fontsource-variable/inter');
+if (fs.existsSync(path.join(fontDir, 'files/inter-latin-wght-normal.woff2'))) {
+  fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
+  for (const f of ['inter-latin-wght-normal.woff2', 'inter-latin-ext-wght-normal.woff2']) {
+    fs.copyFileSync(path.join(fontDir, 'files', f), path.join(OUT, 'fonts', f));
+  }
+  fs.copyFileSync(path.join(fontDir, 'LICENSE'), path.join(OUT, 'fonts', 'LICENSE-Inter.txt'));
+}
+
 const json = JSON.stringify(inventory, null, 1);
 fs.writeFileSync(path.join(OUT, 'inventory.json'), json + '\n');
 const template = fs.readFileSync(path.join(ROOT, 'scripts/figpulu-inventory.html'), 'utf8');
