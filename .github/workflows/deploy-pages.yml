@@ -83,7 +83,7 @@ jobs:
           url="${PAGE_URL%/}/figcraft/"
           wasm=$(node -p "require('./hosting/headers.json').current.wasm")
           for i in $(seq 1 30); do
-            if curl -fsS -H 'Cache-Control: no-cache' "${url}index.html?v=$GITHUB_SHA" | grep -q "$wasm"; then
+            if curl -fsS -H 'Cache-Control: no-cache' -o index.html.live "${url}index.html?v=$GITHUB_SHA" && grep -q "$wasm" index.html.live; then
               echo "live: $url serves $wasm"; exit 0
             fi
             sleep 10
@@ -98,6 +98,9 @@ jobs:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
           url="${PAGE_URL%/}/figpulu/"
-          curl -fsS "${url}?v=$GITHUB_SHA" | grep -q 'Figpulu · Inventory'
-          curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' "${url}inventory.json"
+          # Download first, then grep: `curl | grep -q` lets grep close the pipe at the first match,
+          # and curl then fails with exit 23 (write error) whenever the page arrives in more than one chunk.
+          curl -fsS --retry 3 --retry-all-errors -o figpulu.html "${url}?v=$GITHUB_SHA"
+          grep -q 'Figpulu · Inventory' figpulu.html
+          curl -fsS --retry 3 --retry-all-errors -o /dev/null -w '%{http_code} %{content_type}\n' "${url}inventory.json"
           echo "ok: $url"
