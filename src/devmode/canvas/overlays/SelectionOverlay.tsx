@@ -1,4 +1,6 @@
+import { formatNumber } from '../../inspect/measure'
 import { useStore } from '../../store/react'
+import { PILL_H, Pill } from './Pill'
 import { useCanvas } from '../CanvasContext'
 import type { NodeId } from '../../model/types'
 
@@ -15,21 +17,12 @@ function handlePos(h: Handle, r: { x: number; y: number; width: number; height: 
 
 const CURSORS: Record<Handle, string> = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' }
 
-export function HoverOverlay() {
-  const hoverId = useStore((s) => s.hoverId)
-  const selection = useStore((s) => s.selection)
-  const { boundsOf, toScreen } = useCanvas()
-  if (hoverId == null || selection.includes(hoverId)) return null
-  const b = boundsOf(hoverId)
-  if (!b) return null
-  const r = toScreen(b)
-  return <rect className="ov-hover" x={r.x} y={r.y} width={r.width} height={r.height} />
-}
-
 export function SelectionOverlay() {
   const selection = useStore((s) => s.selection)
   const devMode = useStore((s) => s.devMode)
   const editingTextId = useStore((s) => s.editingTextId)
+  const canvasH = useStore((s) => s.canvasSize.height)
+  const hoverId = useStore((s) => s.hoverId)
   const { boundsOf, toScreen } = useCanvas()
   const rects = selection
     .map((id: NodeId) => ({ id, b: boundsOf(id) }))
@@ -37,16 +30,27 @@ export function SelectionOverlay() {
     .map((x) => ({ id: x.id, r: toScreen(x.b!) }))
   if (!rects.length) return null
   const showHandles = !devMode && rects.length === 1 && editingTextId == null
+  // While Dev Mode measures to another layer the distance pills replace the size label.
+  const measuring = devMode && rects.length === 1 && hoverId != null && hoverId !== rects[0].id
   return (
     <g>
       {rects.map(({ id, r }) => (
         <rect key={id} className="ov-selection" x={r.x} y={r.y} width={r.width} height={r.height} />
       ))}
-      {rects.length === 1 && (
-        <text className="ov-size-label" x={rects[0].r.x + rects[0].r.width / 2} y={rects[0].r.y + rects[0].r.height + 16} textAnchor="middle">
-          {`${Math.round((boundsOf(rects[0].id)!.width) * 100) / 100} × ${Math.round(boundsOf(rects[0].id)!.height * 100) / 100}`}
-        </text>
-      )}
+      {rects.length === 1 && !measuring && (() => {
+        const b = boundsOf(rects[0].id)!
+        const r = rects[0].r
+        const below = r.y + r.height + 6 + PILL_H <= canvasH
+        return (
+          <Pill
+            x={r.x + r.width / 2}
+            y={below ? r.y + r.height + 6 + PILL_H / 2 : r.y - 6 - PILL_H / 2}
+            text={`${formatNumber(b.width)} × ${formatNumber(b.height)}`}
+            color="var(--accent)"
+            testId="selection-size"
+          />
+        )
+      })()}
       {showHandles &&
         HANDLES.map((h) => {
           const p = handlePos(h, rects[0].r)

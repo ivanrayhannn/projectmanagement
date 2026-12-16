@@ -48,7 +48,8 @@ export function Toolbar() {
         <button disabled={devMode || !hasEdits} onClick={() => api.getState().resetEdits()} title="Buang semua edit lokal">Reset edit</button>
       </div>
       <div className="toolbar-group">
-        <button className="zoom" onClick={() => api.getState().zoomToFit()} title="Zoom to fit (Shift+1)">{Math.round(zoom * 100)}%</button>
+        <span className="zoom-level" data-testid="zoom-level">{Math.round(zoom * 100)}%</span>
+        <button onClick={() => api.getState().zoomToFit()} title="Zoom to fit (Shift+1)" data-testid="zoom-fit">Fit</button>
         {devMode && <span className="badge" data-testid="devmode-badge">Dev Mode</span>}
         <button
           className={`mode-toggle${devMode ? ' is-on' : ''}`}

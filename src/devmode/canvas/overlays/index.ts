@@ -1,8 +1,11 @@
 import { registerOverlay } from '../registry'
-import { HoverOverlay, SelectionOverlay } from './SelectionOverlay'
+import { AutoLayoutOverlay, HoverOverlay, MeasureOverlay } from './InspectOverlays'
+import { SelectionOverlay } from './SelectionOverlay'
 import { TextEditor } from './TextEditor'
 
-// Built-in overlays. Order leaves room: T-2 measurement/spacing overlays can use 30-60.
+// Built-in overlays. Slots 30-60 hold the Dev Mode inspection layers.
 registerOverlay({ id: 'hover', layer: 'svg', order: 10, component: HoverOverlay })
 registerOverlay({ id: 'selection', layer: 'svg', order: 20, component: SelectionOverlay })
+registerOverlay({ id: 'autolayout-spacing', layer: 'svg', order: 30, component: AutoLayoutOverlay, when: (s) => s.devMode })
+registerOverlay({ id: 'measure', layer: 'svg', order: 50, component: MeasureOverlay, when: (s) => s.devMode })
 registerOverlay({ id: 'text-editor', layer: 'html', order: 100, component: TextEditor, when: (s) => !s.devMode })
