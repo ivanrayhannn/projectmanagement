@@ -1,0 +1,73 @@
+import type { DesignEdits } from '../model/edits'
+import type { FigDocument, FigNode, LoadedFile, NodeId, Rect } from '../model/types'
+import type { GetState, SetState } from './createStore'
+import type { KVStorage } from './storage'
+
+export interface Viewport { x: number; y: number; zoom: number } // screen = page * zoom + (x, y)
+
+export interface DocumentSlice {
+  file: LoadedFile | null
+  /** Original document as loaded. Never mutated. */
+  baseDocument: FigDocument | null
+  /** Effective document = baseDocument + edits. Render and inspect from this. */
+  document: FigDocument | null
+  currentPageId: NodeId | null
+  loadError: string | null
+  loadFile: (file: LoadedFile) => void
+  setLoadError: (msg: string | null) => void
+  setPage: (id: NodeId) => void
+}
+
+export interface SelectionSlice {
+  selection: NodeId[]
+  hoverId: NodeId | null
+  editingTextId: NodeId | null
+  select: (ids: NodeId[] | NodeId | null, opts?: { additive?: boolean }) => void
+  setHover: (id: NodeId | null) => void
+  startTextEdit: (id: NodeId) => boolean
+  stopTextEdit: () => void
+}
+
+export interface ViewportSlice {
+  viewport: Viewport
+  canvasSize: { width: number; height: number }
+  setViewport: (v: Partial<Viewport>) => void
+  setCanvasSize: (w: number, h: number) => void
+  panBy: (dx: number, dy: number) => void
+  zoomAt: (factor: number, screenX: number, screenY: number) => void
+  zoomToRect: (rect: Rect, padding?: number) => void
+  zoomToFit: () => void
+}
+
+export interface DevModeSlice {
+  devMode: boolean
+  setDevMode: (on: boolean) => void
+  toggleDevMode: () => void
+}
+
+export interface EditsSlice {
+  edits: DesignEdits
+  undoStack: DesignEdits[]
+  redoStack: DesignEdits[]
+  /** True while a pointer gesture (drag/resize) is running; its steps form one undo entry. */
+  gestureActive: boolean
+  canEdit: () => boolean
+  /** Returns false (and changes nothing) when editing is not allowed, e.g. in Dev Mode. */
+  updateNode: (id: NodeId, patch: Partial<FigNode>) => boolean
+  deleteNodes: (ids: NodeId[]) => boolean
+  beginGesture: () => boolean
+  endGesture: () => void
+  undo: () => boolean
+  redo: () => boolean
+  resetEdits: () => boolean
+}
+
+export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice
+
+export interface SliceContext {
+  set: SetState<DevModeState>
+  get: GetState<DevModeState>
+  storage: KVStorage
+}
+
+export type Slice<T> = (ctx: SliceContext) => T
