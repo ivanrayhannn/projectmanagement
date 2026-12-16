@@ -3,6 +3,7 @@ import { invert } from '../model/geometry'
 import { absoluteTransform, getNode, isAncestor } from '../model/loader'
 import type { Matrix, NodeId } from '../model/types'
 import type { DevModeStore } from '../store'
+import { isTypingTarget } from '../ui/shortcuts'
 import type { Handle } from './overlays/SelectionOverlay'
 
 const DRAG_THRESHOLD = 3
@@ -166,22 +167,31 @@ export function useCanvasInteractions(containerRef: RefObject<HTMLDivElement | n
       if (!gesture.current) store.getState().setHover(null)
     }
 
-    const isTyping = (t: EventTarget | null) => {
+    // Space keeps its native meaning in fields, and on buttons reached with the keyboard (Tab).
+    // A button focused by a mouse click does not, so Space still pans after clicking a layer.
+    let focusedByPointer = false
+    const onAnyPointerDown = () => { focusedByPointer = true }
+    const ownsSpace = (t: EventTarget | null) => {
       const el2 = t as HTMLElement | null
-      return !!el2 && (el2.tagName === 'INPUT' || el2.tagName === 'TEXTAREA' || el2.isContentEditable)
+      if (!el2?.tagName) return false
+      if (isTypingTarget(el2)) return true
+      const control = el2.tagName === 'BUTTON' || el2.tagName === 'A' || el2.getAttribute('role') === 'button'
+      return control && !focusedByPointer
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isTyping(e.target)) {
+      if (e.key === 'Tab') focusedByPointer = false
+      if (e.code === 'Space' && !ownsSpace(e.target)) {
         spaceDown.current = true
         el.classList.add('can-pan')
         e.preventDefault()
       }
     }
+    const releaseSpace = () => {
+      spaceDown.current = false
+      el.classList.remove('can-pan')
+    }
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        spaceDown.current = false
-        el.classList.remove('can-pan')
-      }
+      if (e.code === 'Space') releaseSpace()
     }
 
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -193,6 +203,9 @@ export function useCanvasInteractions(containerRef: RefObject<HTMLDivElement | n
     el.addEventListener('dblclick', onDblClick)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    // Releasing Space in another window would otherwise leave pan mode stuck on.
+    window.addEventListener('blur', releaseSpace)
+    window.addEventListener('pointerdown', onAnyPointerDown, true)
     return () => {
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onPointerDown)
@@ -203,6 +216,8 @@ export function useCanvasInteractions(containerRef: RefObject<HTMLDivElement | n
       el.removeEventListener('dblclick', onDblClick)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', releaseSpace)
+      window.removeEventListener('pointerdown', onAnyPointerDown, true)
     }
   }, [containerRef, store])
 }
