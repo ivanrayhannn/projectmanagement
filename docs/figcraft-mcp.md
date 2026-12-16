@@ -1,6 +1,6 @@
-# FigCraft MCP server
+# Figpulu: FigCraft MCP server
 
-`.mcp.json` registers **`figcraft`**: FigCraft's own MCP server (`figcraft-cli mcp`, from the
+`.mcp.json` registers **`figpulu`**: FigCraft's own MCP server (`figcraft-cli mcp`, from the
 [storytold/figcraft](https://github.com/storytold/figcraft) release), running **headless**. An agent
 in this repo (Claude Code locally or in a cloud session) gets its own FigCraft session with one
 untitled document and no window, and can create and edit layers, run any FigCraft command, inspect
@@ -14,8 +14,8 @@ app, or look at the exported PNG/SVG.
 ## Use it
 
 1. Open Claude Code in this repo. The first time, it asks whether to use the project's MCP server
-   `figcraft`: approve it (or run `claude` and approve, `claude mcp list` shows the state).
-2. Ask for a design, e.g. *"Use figcraft to make a 1440×900 dashboard frame with a sidebar, export
+   `figpulu`: approve it (or run `claude` and approve, `claude mcp list` shows the state).
+2. Ask for a design, e.g. *"Use figpulu to make a 1440×900 dashboard frame with a sidebar, export
    it to design/figcraft/dashboard.png and save design/figcraft/dashboard.figcraft"*.
 
 On first use `scripts/figcraft-mcp.sh` downloads `figcraft-cli` (about 89 MB from the release,
@@ -44,7 +44,7 @@ Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anythi
 
 | Path | What |
 |---|---|
-| `.mcp.json` | Registers the `figcraft` server (project scope) |
+| `.mcp.json` | Registers the `figpulu` server (project scope) |
 | `scripts/figcraft-mcp.sh` | Starts `figcraft-cli mcp` confined to `design/figcraft/`; downloads the CLI when missing |
 | `scripts/fetch-figcraft-cli.sh [version]` | Downloads the Linux tarball (x86_64/aarch64), checks it against the release's `SHA256SUMS.txt`, installs `figcraft-cli` |
 | `design/figcraft/` | The agent's only folder |
