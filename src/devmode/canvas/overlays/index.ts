@@ -1,3 +1,4 @@
+import { CompareOverlay } from '../../handoff/CompareOverlay'
 import { ReadyOverlay } from '../../handoff/ReadyOverlay'
 import { registerOverlay } from '../registry'
 import { AutoLayoutOverlay, HoverOverlay, MeasureOverlay } from './InspectOverlays'
@@ -11,4 +12,6 @@ registerOverlay({ id: 'autolayout-spacing', layer: 'svg', order: 30, component: 
 registerOverlay({ id: 'measure', layer: 'svg', order: 50, component: MeasureOverlay, when: (s) => s.devMode })
 // Handoff labels sit below hover/selection so selection outlines stay on top.
 registerOverlay({ id: 'handoff-ready', layer: 'svg', order: 5, component: ReadyOverlay })
+// Compare highlights (changes since the Ready snapshot) sit between the labels and hover/selection.
+registerOverlay({ id: 'handoff-compare', layer: 'svg', order: 7, component: CompareOverlay, when: (s) => s.compareFrameId != null })
 registerOverlay({ id: 'text-editor', layer: 'html', order: 100, component: TextEditor, when: (s) => !s.devMode })

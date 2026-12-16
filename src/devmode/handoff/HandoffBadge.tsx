@@ -7,7 +7,7 @@ export const STATUS_LABEL: Record<HandoffStatus, string> = { ready: 'Ready for d
  * Status chip for a handed-off frame. `change` is the T-7 slot: 'changed' adds an
  * "Ada perubahan" chip; 'unknown'/'unchanged' render nothing extra.
  */
-export function HandoffBadge({ status, compact, change = 'unknown' }: { status: HandoffStatus; compact?: boolean; change?: FrameChangeState }) {
+export function HandoffBadge({ status, compact, change = 'unknown', changeCompact = compact }: { status: HandoffStatus; compact?: boolean; change?: FrameChangeState; changeCompact?: boolean }) {
   const label = STATUS_LABEL[status]
   return (
     <span className="hf-badges">
@@ -15,8 +15,8 @@ export function HandoffBadge({ status, compact, change = 'unknown' }: { status: 
         {compact ? (status === 'completed' ? '✓' : '</>') : label}
       </span>
       {change === 'changed' && (
-        <span className={`hf-badge is-changed${compact ? ' is-compact' : ''}`} data-testid="handoff-changed" title="Ada perubahan sejak ditandai">
-          {compact ? '●' : 'Ada perubahan'}
+        <span className={`hf-badge is-changed${changeCompact ? ' is-compact' : ''}`} data-testid="handoff-changed" title="Ada perubahan sejak ditandai" aria-label="Ada perubahan">
+          {changeCompact ? '●' : 'Ada perubahan'}
         </span>
       )}
     </span>

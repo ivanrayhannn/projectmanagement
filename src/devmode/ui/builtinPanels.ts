@@ -1,8 +1,12 @@
+import { installChangeDetector } from '../handoff/compare'
 import { ReadyFramesPanel } from '../handoff/ReadyFramesPanel'
 import { LayersTree, PagesList } from './LayersPanel'
 import { registerPanel } from './panels'
 import { PropertiesPanel } from './PropertiesPanel'
 import './inspect'
+
+// "Ada perubahan" badges: diff each marked frame against its snapshot (memoised).
+installChangeDetector()
 
 registerPanel({ id: 'pages', title: 'Pages', side: 'left', mode: 'design', order: 10, component: PagesList })
 registerPanel({ id: 'layers', title: 'Layers', side: 'left', mode: 'design', order: 20, component: LayersTree })

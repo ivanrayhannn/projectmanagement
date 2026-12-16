@@ -35,6 +35,8 @@ export const createHandoffSlice: Slice<HandoffSlice> = ({ set, get, storage }) =
     handoff: {},
     handoffShowAllLayers: readJSON<boolean>(storage, storageKeys.handoffShowAll) === true,
     revealRequest: null,
+    compareFrameId: null,
+    compareFocusId: null,
 
     canMarkReady(id) {
       return canMark(id)
@@ -69,6 +71,7 @@ export const createHandoffSlice: Slice<HandoffSlice> = ({ set, get, storage }) =
       const next = { ...s.handoff }
       delete next[String(id)]
       commit(next)
+      if (s.compareFrameId === id) set({ compareFrameId: null, compareFocusId: null })
       return true
     },
 
@@ -115,6 +118,22 @@ export const createHandoffSlice: Slice<HandoffSlice> = ({ set, get, storage }) =
       const r = absoluteBounds(doc, id)
       if (r) s.zoomToRect(r)
       return true
+    },
+
+    openCompare(frameId) {
+      const s = get()
+      if (!s.handoff[String(frameId)] || !s.document || !getNode(s.document, frameId)) return false
+      set({ compareFrameId: frameId, compareFocusId: null })
+      get().revealNode(frameId)
+      return true
+    },
+
+    closeCompare() {
+      if (get().compareFrameId != null || get().compareFocusId != null) set({ compareFrameId: null, compareFocusId: null })
+    },
+
+    setCompareFocus(id) {
+      set({ compareFocusId: id })
     },
 
     consumeRevealRequest() {

@@ -99,6 +99,14 @@ export interface HandoffSlice {
   /** Switch page if needed, select the node and zoom the canvas to it. */
   revealNode: (id: NodeId) => boolean
   consumeRevealRequest: () => boolean
+  /** Frame whose changes since its snapshot are shown (Compare). Not persisted. */
+  compareFrameId: NodeId | null
+  /** Element highlighted inside the Compare view (may be a removed node that only exists in the snapshot). */
+  compareFocusId: NodeId | null
+  /** Opens Compare for a marked frame and reveals it on the canvas. Both modes. */
+  openCompare: (frameId: NodeId) => boolean
+  closeCompare: () => void
+  setCompareFocus: (id: NodeId | null) => void
 }
 
 export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice & HandoffSlice

@@ -44,10 +44,36 @@ export function readJSON<T>(s: KVStorage, key: string): T | undefined {
   }
 }
 
-export function writeJSON(s: KVStorage, key: string, value: unknown): void {
+// Write failures (quota, privacy mode) are reported once per session so the UI can warn.
+type WriteFailureListener = (key: string, error: unknown) => void
+const failureListeners = new Set<WriteFailureListener>()
+let failureReported = false
+
+/** Called on the first failed write of the session only. Returns an unsubscribe function. */
+export function onStorageWriteFailure(l: WriteFailureListener): () => void {
+  failureListeners.add(l)
+  return () => failureListeners.delete(l)
+}
+
+export function storageWriteFailed(): boolean {
+  return failureReported
+}
+
+/** Test helper. */
+export function resetStorageWriteFailure(): void {
+  failureReported = false
+}
+
+/** Returns false when the value could not be stored; the app keeps working in memory. */
+export function writeJSON(s: KVStorage, key: string, value: unknown): boolean {
   try {
     s.setItem(key, JSON.stringify(value))
-  } catch {
-    /* quota or privacy mode: keep working in memory */
+    return true
+  } catch (err) {
+    if (!failureReported) {
+      failureReported = true
+      failureListeners.forEach((l) => l(key, err))
+    }
+    return false
   }
 }

@@ -1,9 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { Canvas } from '../canvas/Canvas'
+import { ComparePanel } from '../handoff/ComparePanel'
 import { useStore, useStoreApi } from '../store/react'
 import './builtinPanels'
 import { getPanels, panelsFor, subscribePanels } from './panels'
 import { useShortcuts } from './shortcuts'
+import { StorageWarning } from './StorageWarning'
 import { Toolbar } from './Toolbar'
 
 function SidePanel({ side }: { side: 'left' | 'right' }) {
@@ -40,11 +42,13 @@ export function App() {
         <SidePanel side="left" />
         <main className="canvas-wrap">
           <Canvas />
+          <ComparePanel />
           {!hasDoc && !loadError && <div className="canvas-message">Memuat dokumen…</div>}
           {loadError && <div className="canvas-message is-error" role="alert">{loadError}</div>}
         </main>
         <SidePanel side="right" />
       </div>
+      <StorageWarning />
     </div>
   )
 }

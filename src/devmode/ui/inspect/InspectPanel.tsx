@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { extractInspectData } from '../../inspect/properties'
+import { CompareButton } from '../../handoff/ComparePanel'
+import { handoffFrameOf } from '../../handoff/compare'
 import { getNode } from '../../model/loader'
 import { useStore, useStoreApi } from '../../store/react'
 import { copyText } from './clipboard'
@@ -21,6 +23,7 @@ export function InspectPanel() {
   const selection = useStore((s) => s.selection)
   const activeTab = useStore((s) => s.inspectTab)
   const tabs = useSyncExternalStore(subscribeInspectTabs, getInspectTabs)
+  const handoffFrame = useStore((s) => handoffFrameOf(s, s.selection[0]))
   const [toast, setToast] = useState<Toast | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -51,6 +54,7 @@ export function InspectPanel() {
             <CopyValue text={node.name} className="ip-layer-name" />
             <span className={`ip-type-badge type-${node.type}`} data-testid="inspect-type">{TYPE_LABEL[node.type] ?? node.type}</span>
           </div>
+          {handoffFrame != null && <CompareButton frameId={handoffFrame} className="ip-compare" label="Compare perubahan" />}
           {selection.length > 1 && (
             <p className="ip-multi" data-testid="inspect-multi">{selection.length} layer dipilih, menampilkan yang pertama</p>
           )}

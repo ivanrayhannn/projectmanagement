@@ -31,6 +31,8 @@ export const createDocumentSlice: Slice<DocumentSlice> = ({ set, get, storage })
       gestureActive: false,
       loadError: null,
       handoff: readHandoff(storage, file.key, base),
+      compareFrameId: null,
+      compareFocusId: null,
       revealRequest: null,
     })
   },

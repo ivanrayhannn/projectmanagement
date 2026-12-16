@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { isHandoffCandidate } from './model'
+import { CompareButton } from './ComparePanel'
 import { formatMarkedAt, HandoffBadge } from './HandoffBadge'
+import { getFrameChangeState } from './selectors'
 import { useStore, useStoreApi } from '../store/react'
 import type { NodeId } from '../model/types'
 
@@ -9,6 +11,7 @@ export function HandoffSection({ id }: { id: NodeId }) {
   const api = useStoreApi()
   const doc = useStore((s) => s.document)
   const entry = useStore((s) => s.handoff[String(id)])
+  const change = useStore((s) => getFrameChangeState(s, id))
   const [note, setNote] = useState(entry?.note ?? '')
   useEffect(() => setNote(entry?.note ?? ''), [id, entry?.note])
 
@@ -21,13 +24,18 @@ export function HandoffSection({ id }: { id: NodeId }) {
       {entry ? (
         <>
           <div className="hf-status">
-            <HandoffBadge status={entry.status} />
+            <HandoffBadge status={entry.status} change={change} />
             <span className="hf-version">v{entry.version}</span>
           </div>
           <p className="hf-meta" data-testid="handoff-marked-at">
             Ditandai {formatMarkedAt(entry.markedAt)}
             {entry.completedAt && entry.status === 'completed' ? ` · selesai ${formatMarkedAt(entry.completedAt)}` : ''}
           </p>
+          {change === 'changed' && (
+            <p className="hf-meta hf-changed-hint" data-testid="handoff-changed-hint">
+              Frame berubah sejak ditandai. Perbarui snapshot agar developer melihat versi terbaru.
+            </p>
+          )}
         </>
       ) : (
         <p className="hf-meta">Developer hanya melihat frame yang ditandai Ready for dev di Dev Mode.</p>
@@ -46,6 +54,7 @@ export function HandoffSection({ id }: { id: NodeId }) {
       <div className="hf-actions">
         {entry ? (
           <>
+            <CompareButton frameId={id} className="hf-compare-lg" />
             <button type="button" data-testid="handoff-remark" title="Ambil snapshot baru dari frame sekarang" onClick={() => s().remarkReady(id, note)}>
               {entry.status === 'completed' ? 'Tandai Ready lagi' : 'Perbarui snapshot'}
             </button>

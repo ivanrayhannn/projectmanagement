@@ -3,6 +3,7 @@ import { ancestorsOf, getNode, pageOf } from '../model/loader'
 import type { NodeId } from '../model/types'
 import { useStore, useStoreApi } from '../store/react'
 import { LayerRow, LayersTree, PagesList, TYPE_ICON } from '../ui/LayersPanel'
+import { CompareButton } from './ComparePanel'
 import { HandoffBadge } from './HandoffBadge'
 import { getFrameChangeState, getReadyFrames, groupByPage, type ReadyFrame } from './selectors'
 
@@ -40,7 +41,7 @@ function FrameRow({ frame, expanded, toggle, onSelect }: { frame: ReadyFrame; ex
         </span>
         <span className={`layer-icon type-${node.type}`}>{TYPE_ICON[node.type] ?? '·'}</span>
         <span className="layer-name" title={frame.name}>{frame.name}</span>
-        <HandoffBadge status={frame.entry.status} change={change} />
+        <HandoffBadge status={frame.entry.status} change={change} changeCompact />
         {frame.entry.status === 'ready' && (
           <button
             type="button"
@@ -57,6 +58,12 @@ function FrameRow({ frame, expanded, toggle, onSelect }: { frame: ReadyFrame; ex
           </button>
         )}
       </div>
+      {change === 'changed' && (
+        <div className="hf-frame-changes" data-testid="ready-frame-changes">
+          <span className="hf-changed-text">Ada perubahan sejak v{frame.entry.version}</span>
+          <CompareButton frameId={frame.frameId} />
+        </div>
+      )}
       {open &&
         node.children!.map((cid) => {
           const c = getNode(doc, cid)

@@ -3,6 +3,7 @@ import { ancestorsOf, getNode } from '../model/loader'
 import type { FigNode, NodeId } from '../model/types'
 import { useStore, useStoreApi } from '../store/react'
 import { HandoffBadge } from '../handoff/HandoffBadge'
+import { getFrameChangeState } from '../handoff/selectors'
 
 export const TYPE_ICON: Record<string, string> = {
   frame: '#', component: '◆', componentSet: '◇', instance: '◈', text: 'T', rectangle: '▭',
@@ -45,6 +46,7 @@ export function LayerRow({ node, depth, expanded, toggle, onSelect }: LayerRowPr
   const selected = useStore((s) => s.selection.includes(node.id))
   const hovered = useStore((s) => s.hoverId === node.id)
   const handoff = useStore((s) => s.handoff[String(node.id)])
+  const change = useStore((s) => (s.handoff[String(node.id)] ? getFrameChangeState(s, node.id) : 'unknown'))
   const hasChildren = !!node.children?.length
   const open = expanded.has(node.id)
   return (
@@ -68,7 +70,7 @@ export function LayerRow({ node, depth, expanded, toggle, onSelect }: LayerRowPr
         </span>
         <span className={`layer-icon type-${node.type}`}>{TYPE_ICON[node.type] ?? '·'}</span>
         <span className="layer-name">{node.name}</span>
-        {handoff && <HandoffBadge status={handoff.status} compact />}
+        {handoff && <HandoffBadge status={handoff.status} change={change} compact />}
       </div>
       {open &&
         node.children!.map((cid) => {
