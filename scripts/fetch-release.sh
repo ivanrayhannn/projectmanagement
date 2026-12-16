@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# Download the FigCraft web release, check it, extract it into site/ and regenerate the header
+# rules and RELEASE.md.
+#
+#   scripts/fetch-release.sh 0.10.0        (a leading "v" is fine too)
+#
+# Downloads only from the official GitHub release of storytold/figcraft (gh, else curl). If that
+# fails, the script stops: it never tries a mirror. Hashed .js/.wasm files of earlier versions
+# stay in site/ so pages loaded before the upgrade keep working; everything else in site/ is
+# replaced by the new zip's contents.
+set -euo pipefail
+
+UPSTREAM=storytold/figcraft
+LIMIT=26214400          # Cloudflare Pages / Workers static assets: 25 MiB per file
+WARN_AT=25165824        # 24 MiB: upstream's own packaging limit
+
+die() { echo "fetch-release: $*" >&2; exit 1; }
+
+[ $# -eq 1 ] || die "usage: $0 <version>   e.g. $0 0.10.0"
+VERSION=${1#v}
+[[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]] || die "not a version: $1"
+ZIP=figcraft-web-$VERSION.zip
+URL=https://github.com/$UPSTREAM/releases/download/v$VERSION/$ZIP
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SITE=$ROOT/site
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+echo "==> Downloading $ZIP"
+if command -v gh >/dev/null 2>&1 && gh release download "v$VERSION" -R "$UPSTREAM" -p "$ZIP" -D "$TMP" 2>/dev/null; then
+  echo "    via gh"
+elif curl -fsSL --retry 3 -o "$TMP/$ZIP" "$URL"; then
+  echo "    via curl: $URL"
+else
+  die "download failed from $URL. Stopping (no mirrors)."
+fi
+
+ZIP_SHA=$(sha256sum "$TMP/$ZIP" | cut -d' ' -f1)
+echo "    sha256 $ZIP_SHA"
+
+echo "==> Looking for an official checksum on the release"
+OFFICIAL=none
+for name in SHA256SUMS SHA256SUMS.txt "$ZIP.sha256"; do
+  if curl -fsSL -o "$TMP/sums" "https://github.com/$UPSTREAM/releases/download/v$VERSION/$name" 2>/dev/null; then
+    if grep -Eq "^$ZIP_SHA [ *]$ZIP\$" "$TMP/sums"; then
+      OFFICIAL="matched $name"; echo "    $name: matches"; break
+    fi
+    grep -q " [ *]\?$ZIP\$" "$TMP/sums" && die "$name lists a different SHA-256 for $ZIP. Stopping."
+  fi
+done
+[ "$OFFICIAL" != none ] || echo "    none published (tried SHA256SUMS, SHA256SUMS.txt, $ZIP.sha256)"
+
+echo "==> Extracting"
+if command -v unzip >/dev/null 2>&1; then
+  unzip -q "$TMP/$ZIP" -d "$TMP/x"
+else
+  python3 -I -m zipfile -e "$TMP/$ZIP" "$TMP/x"
+fi
+SRC=$TMP/x/figcraft-web-$VERSION
+[ -f "$SRC/index.html" ] || die "zip has no figcraft-web-$VERSION/index.html"
+
+shopt -s nullglob
+JS=("$SRC"/figcraft-web-*.js)
+WASM=("$SRC"/figcraft-web-*_bg.wasm)
+[ ${#JS[@]} -eq 1 ] || die "expected one figcraft-web-<hash>.js, found ${#JS[@]}"
+[ ${#WASM[@]} -eq 1 ] || die "expected one figcraft-web-<hash>_bg.wasm, found ${#WASM[@]}"
+JS_NAME=$(basename "${JS[0]}")
+WASM_NAME=$(basename "${WASM[0]}")
+grep -q "\./$JS_NAME" "$SRC/index.html" || die "index.html does not load $JS_NAME"
+grep -q "\./$WASM_NAME" "$SRC/index.html" || die "index.html does not load $WASM_NAME"
+
+echo "==> Checking size"
+WASM_SIZE=$(stat -c %s "${WASM[0]}")
+JS_SIZE=$(stat -c %s "${JS[0]}")
+echo "    $WASM_NAME: $WASM_SIZE bytes (limit $LIMIT, margin $((LIMIT - WASM_SIZE)))"
+[ "$WASM_SIZE" -le "$LIMIT" ] || die "wasm is $WASM_SIZE bytes, over the $LIMIT-byte per-file limit"
+[ "$WASM_SIZE" -le "$WARN_AT" ] || echo "    WARNING: wasm is over 24 MiB"
+
+echo "==> Checking index.html integrity attributes (SRI)"
+sri() { echo "sha384-$(openssl dgst -sha384 -binary "$1" | base64 -w0)"; }
+SRI_RESULT="both match"
+for f in "$JS_NAME" "$WASM_NAME"; do
+  want=$(grep -o "href=\"\./$f\"[^>]*integrity=\"sha384-[^\"]*\"" "$SRC/index.html" | sed 's/.*integrity="\([^"]*\)"/\1/' || true)
+  have=$(sri "$SRC/$f")
+  if [ -z "$want" ]; then
+    echo "    $f: no integrity attribute"; SRI_RESULT="no attribute for $f"
+  elif [ "$want" = "$have" ]; then
+    echo "    $f: matches"
+  else
+    die "$f does not match its integrity attribute ($want vs $have)"
+  fi
+done
+
+echo "==> Installing into site/"
+mkdir -p "$SITE"
+# Keep earlier hashed assets; drop everything else.
+HASHED='^figcraft-web-[0-9a-f]{16}(_bg\.wasm|\.js)$'
+shopt -s dotglob
+OLD=()
+for p in "$SITE"/*; do
+  name=$(basename "$p")
+  if [[ $name =~ $HASHED ]]; then
+    [ "$name" = "$JS_NAME" ] || [ "$name" = "$WASM_NAME" ] || OLD+=("$name")
+  else
+    rm -rf "$p"
+  fi
+done
+shopt -u dotglob
+cp -R "$SRC/." "$SITE/"
+if [ ${#OLD[@]} -gt 0 ]; then
+  echo "    kept earlier assets:"; printf '      %s\n' "${OLD[@]}"
+fi
+
+echo "==> Regenerating hosting/headers.json"
+node "$ROOT/scripts/gen-headers.mjs"
+
+echo "==> Writing RELEASE.md"
+HIST=$ROOT/hosting/releases.tsv
+TODAY=$(date -u +%Y-%m-%d)
+[ -f "$HIST" ] || printf 'version\tdate\tzip_sha256\tjs\twasm\twasm_bytes\n' > "$HIST"
+grep -v "^$VERSION	" "$HIST" > "$TMP/hist" || true
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$VERSION" "$TODAY" "$ZIP_SHA" "$JS_NAME" "$WASM_NAME" "$WASM_SIZE" >> "$TMP/hist"
+cp "$TMP/hist" "$HIST"
+
+file_sha() { sha256sum "$SITE/$1" | cut -d' ' -f1; }
+{
+  echo "# FigCraft web release in this repo"
+  echo
+  echo "Generated by \`scripts/fetch-release.sh $VERSION\` on $TODAY. Do not edit by hand."
+  echo
+  echo "| | |"
+  echo "|---|---|"
+  echo "| Version | v$VERSION |"
+  echo "| Source | $URL |"
+  echo "| \`$ZIP\` SHA-256 | \`$ZIP_SHA\` |"
+  echo "| Served at | \`site/\` → \`/figcraft/\` on GitHub Pages |"
+  echo
+  echo "## Provenance"
+  echo
+  if [ "$OFFICIAL" = none ]; then
+    echo "**Provenance not verified.** The v$VERSION release publishes no checksum or signature for"
+    echo "\`$ZIP\` (\`SHA256SUMS\`, \`SHA256SUMS.txt\` and \`$ZIP.sha256\` were not found when"
+    echo "fetched), so the SHA-256 above only records what GitHub's release asset URL served."
+  else
+    echo "Official checksum: $OFFICIAL on the same GitHub release. No signature is"
+    echo "checked (v0.10.0 published no \`.sig\`/\`.asc\` for it), so it guards against a corrupted or swapped download, not against a"
+    echo "compromised release."
+  fi
+  echo
+  echo "Internal check: the \`.js\` and \`.wasm\` match the SRI (\`sha384\`) attributes in the zip's own"
+  echo "\`index.html\` ($SRI_RESULT). That shows the files are consistent with each other, not who built them."
+  echo
+  echo "## Files"
+  echo
+  echo "| File | Bytes | SHA-256 |"
+  echo "|---|---|---|"
+  for f in index.html "$JS_NAME" "$WASM_NAME"; do
+    echo "| \`$f\` | $(stat -c %s "$SITE/$f") | \`$(file_sha "$f")\` |"
+  done
+  echo
+  echo "## WASM size vs. host limits"
+  echo
+  echo "| | Bytes |"
+  echo "|---|---|"
+  echo "| \`$WASM_NAME\` (uncompressed) | $WASM_SIZE |"
+  echo "| Cloudflare Pages / Workers per-file limit | $LIMIT |"
+  echo "| Margin | $((LIMIT - WASM_SIZE)) |"
+  echo "| GitHub Pages | no per-file limit below 100 MB (git push limit); site limit 1 GB |"
+  echo
+  echo "## History"
+  echo
+  echo "Hashed assets of these versions are kept in \`site/\` so open tabs keep working after an upgrade."
+  echo
+  echo "| Version | Fetched | zip SHA-256 | wasm | wasm bytes |"
+  echo "|---|---|---|---|---|"
+  tail -n +2 "$HIST" | while IFS=$'\t' read -r v d s j w b; do
+    echo "| v$v | $d | \`$s\` | \`$w\` | $b |"
+  done
+} > "$ROOT/RELEASE.md"
+
+echo "==> Done: site/ now serves v$VERSION ($WASM_NAME)"

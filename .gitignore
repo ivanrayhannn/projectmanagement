@@ -20,3 +20,6 @@ server/tsconfig.tsbuildinfo
 
 # Uploaded attachment files (local file store)
 storage/
+
+# FigCraft smoke test screenshots
+smoke-output/
