@@ -23,3 +23,6 @@ storage/
 
 # FigCraft smoke test screenshots
 smoke-output/
+
+# figcraft-cli binary for the FigCraft MCP server (scripts/fetch-figcraft-cli.sh)
+.figcraft/
