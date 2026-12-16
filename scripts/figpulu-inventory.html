@@ -67,6 +67,14 @@
   .txt { max-width: 34ch; overflow-wrap: anywhere; }
   .loose { color: var(--muted); font-size: 12px; margin: -4px 0 10px; }
   .empty { color: var(--muted); padding: 40px 0; }
+  .labels { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 6px; margin-bottom: 32px; }
+  .labels h2 { font-size: 15px; margin: 0 0 2px; }
+  .labels p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .labels td { padding: 7px 10px 7px 0; }
+  .labels .val { font-weight: 600; }
+  .labels .uses a { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 4px; background: var(--bg); text-decoration: none; font-size: 12px; }
+  .labels .uses a:hover { background: var(--accent-soft); color: var(--accent); }
+  .vtag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; white-space: nowrap; }
   mark { background: #fde68a; color: inherit; border-radius: 2px; }
   @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } nav { position: static; height: auto; } .body { grid-template-columns: 1fr; } .shot { position: static; } main { padding: 20px; }
     nav { padding-bottom: 8px; } .tree { max-height: 30vh; overflow: auto; border-top: 1px solid var(--line); }
@@ -97,7 +105,7 @@ function groupsOf(objs) {
   for (const o of objs) (g.get(o.category) || g.set(o.category, []).get(o.category)).push(o);
   return [...g.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
 }
-function hay(o) { return [o.name, o.text, o.fill, o.stroke, o.variant, o.font, o.path, ...Object.values(o.props || {})].join(' ').toLowerCase(); }
+function hay(o) { return [o.name, o.text, o.variable, o.fill, o.stroke, o.variant, o.font, o.path, ...Object.values(o.props || {})].join(' ').toLowerCase(); }
 function hl(s) {
   const t = esc(s);
   if (!query) return t;
@@ -113,11 +121,32 @@ function rows(cat, objs) {
   if (comp) return `<table><thead><tr><th>Layer</th><th>Varian</th><th>Isi</th><th>Ukuran</th><th>Fill</th></tr></thead><tbody>${objs.map((o) =>
     `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${hl((o.variant || '').replace(/^[^=]*=/, ''))}</td><td class="txt">${hl(o.text ?? '')}${o.opacity < 1 ? ` <span class="mono" style="color:#999">opacity ${o.opacity}</span>` : ''}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td></tr>`).join('')}</tbody></table>`;
   if (cat === 'Text') return `<table><thead><tr><th>Teks</th><th>Font</th><th>Warna</th><th>Layer</th></tr></thead><tbody>${objs.map((o) =>
-    `<tr class="obj" data-id="${o.id}"><td class="txt">${hl(o.text)}</td><td class="mono">${hl(o.font)}</td><td>${sw(o.fill)}</td><td>${hl(o.name)}${where(o)}</td></tr>`).join('')}</tbody></table>`;
+    `<tr class="obj" data-id="${o.id}"><td class="txt">${hl(o.text)}${o.variable ? `<span class="vtag" title="Teks ini diambil dari label ${esc(o.variable)}">label: ${esc(o.variable.split('/').pop())}</span>` : ''}</td><td class="mono">${hl(o.font)}</td><td>${sw(o.fill)}</td><td>${hl(o.name)}${where(o)}</td></tr>`).join('')}</tbody></table>`;
   if (cat === 'Rectangle') return `<table><thead><tr><th>Layer</th><th>Ukuran</th><th>Fill</th><th>Stroke</th><th>Radius</th></tr></thead><tbody>${objs.map((o) =>
     `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td><td>${sw(o.stroke)}</td><td class="mono">${Array.isArray(o.radius) ? o.radius.join(' ') : o.radius}</td></tr>`).join('')}</tbody></table>`;
   return `<table><thead><tr><th>Layer</th><th>Jenis</th><th>Ukuran</th><th>Fill</th></tr></thead><tbody>${objs.map((o) =>
     `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${esc(o.shape || (o.children != null ? o.children + ' isi' : o.category))}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function labelsSection() {
+  const out = [];
+  for (const f of DATA.files) {
+    const vars = (f.variables || []).filter((v) => v.type === 'string' && (!query || [v.name, ...Object.values(v.values)].join(' ').toLowerCase().includes(query)));
+    if (!vars.length) continue;
+    const subName = new Map(f.pages.flatMap((p) => p.subpages.map((s) => [s.id, s.name])));
+    out.push(`<section class="labels" id="labels-${esc(f.name)}"><h2>Label field · ${esc(f.name)}</h2>
+      <p>Satu label dipakai di banyak halaman. Ubah sekali dan semua halaman di kolom "Dipakai di" ikut berubah:
+      <code class="mono">node scripts/figpulu-label.mjs "No. Order" "Nama baru"</code>, atau minta ke Claude: <i>"figpulu, ganti label No. Order jadi …"</i>.</p>
+      <table><thead><tr><th>Label</th><th>Nilai sekarang</th><th>Dipakai di</th><th>Layer</th></tr></thead><tbody>${vars.map((v) => {
+        const subs = [...new Map(v.uses.map((u) => [u.subpageId, u])).values()]
+          .sort((a, b) => a.pageId - b.pageId || String(a.subpage).localeCompare(String(b.subpage), 'id', { numeric: true }));
+        return `<tr><td>${hl(v.name.split('/').pop())}<span class="where">${esc(v.collection)} / ${esc(v.name)}</span></td>
+          <td class="val">${hl(Object.values(v.values)[0])}</td>
+          <td class="uses">${subs.map((u) => `<a href="#s-${esc(f.name)}-${u.subpageId}" data-sub="s-${esc(f.name)}-${u.subpageId}" title="${esc(v.uses.filter((x) => x.subpageId === u.subpageId).map((x) => x.layer).join(', '))}">${esc(subName.get(u.subpageId) || u.subpage)}</a>`).join('')}</td>
+          <td class="mono">${v.uses.length}</td></tr>`;
+      }).join('')}</tbody></table></section>`);
+  }
+  return out.join('');
 }
 
 function render() {
@@ -126,6 +155,7 @@ function render() {
   let shown = 0;
   for (const f of DATA.files) {
     tree.push(`<li class="file">${esc(f.name)}</li>`);
+    if ((f.variables || []).some((v) => v.type === 'string')) tree.push(`<li class="page"><a href="#labels-${esc(f.name)}">Label field<span class="n">${f.variables.filter((v) => v.type === 'string').length}</span></a></li>`);
     for (const p of f.pages) {
       const subs = p.subpages.map((s) => ({ ...s, objs: query ? s.objects.filter((o) => hay(o).includes(query)) : s.objects }))
         .filter((s) => !query || s.objs.length || s.name.toLowerCase().includes(query));
@@ -156,7 +186,7 @@ function render() {
   document.getElementById('tree').innerHTML = tree.join('');
   const tot = [...totals.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
   document.getElementById('main').innerHTML = `<header class="top"><h1>Inventory desain</h1><p>${shown} sub page · klik baris untuk menandai objeknya di gambar</p></header>
-    <div class="totals">${tot.map(([c, n]) => `<span class="pill">${esc(c)} <b>${n}</b></span>`).join('')}</div>` + (main.join('') || '<p class="empty">Tidak ada yang cocok.</p>');
+    <div class="totals">${tot.map(([c, n]) => `<span class="pill">${esc(c)} <b>${n}</b></span>`).join('')}</div>` + labelsSection() + (main.join('') || '<p class="empty">Tidak ada yang cocok.</p>');
 }
 
 const objIndex = new Map();

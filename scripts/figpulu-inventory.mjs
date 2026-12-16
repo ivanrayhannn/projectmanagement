@@ -8,14 +8,11 @@
 // Reads the files through figcraft-cli's MCP server (the same binary as the figpulu server),
 // working on copies in a temp folder, so the design files are never modified. Writes
 // <out>/index.html (the browsable page), <out>/inventory.json and <out>/thumbs/*.png.
-import { spawn, execFileSync } from 'node:child_process';
-import { createInterface } from 'node:readline';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT, CLI_VERSION, connect, pageTrees, variableUses } from './lib/figcraft-client.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, def) => {
   const i = args.indexOf(name);
@@ -23,20 +20,11 @@ const opt = (name, def) => {
 };
 const SRC = path.resolve(ROOT, opt('--src', 'design/figcraft'));
 const OUT = path.resolve(ROOT, opt('--out', 'design/figcraft/inventory'));
-const CLI = path.join(ROOT, '.figcraft/bin/figcraft-cli');
-const WANT = (process.env.FIGCRAFT_CLI_VERSION || '0.10.0').replace(/^v/, '');
 
 const die = (msg) => {
   console.error(`figpulu-inventory: ${msg}`);
   process.exit(1);
 };
-
-// ---------------------------------------------------------------- figcraft-cli
-let version = '';
-try { version = fs.readFileSync(path.join(ROOT, '.figcraft/bin/VERSION'), 'utf8').trim(); } catch {}
-if (!fs.existsSync(CLI) || version !== WANT) {
-  execFileSync(path.join(ROOT, 'scripts/fetch-figcraft-cli.sh'), [WANT], { stdio: ['ignore', 2, 2] });
-}
 
 function findFiles(dir) {
   const out = [];
@@ -54,34 +42,8 @@ if (!files.length) die(`no .figcraft files under ${path.relative(ROOT, SRC)}`);
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'figpulu-inventory-'));
 process.on('exit', () => fs.rmSync(WORK, { recursive: true, force: true }));
 
-const proc = spawn(CLI, ['mcp', '--automation-read-root', WORK, '--automation-write-root', WORK], {
-  stdio: ['pipe', 'pipe', 'inherit'],
-  env: { ...process.env, FIGCRAFT_NO_SYSTEM_FONTS: process.env.FIGCRAFT_NO_SYSTEM_FONTS ?? '1' },
-});
-proc.on('exit', (code) => { if (pending.size) die(`figcraft-cli exited (${code})`); });
-const pending = new Map();
-let nextId = 0;
-createInterface({ input: proc.stdout }).on('line', (line) => {
-  let msg;
-  try { msg = JSON.parse(line); } catch { return; }
-  const p = pending.get(msg.id);
-  if (!p) return;
-  pending.delete(msg.id);
-  msg.error ? p.reject(new Error(JSON.stringify(msg.error))) : p.resolve(msg.result);
-});
-const send = (m) => proc.stdin.write(JSON.stringify(m) + '\n');
-const rpc = (method, params) => new Promise((resolve, reject) => {
-  const id = ++nextId;
-  pending.set(id, { resolve, reject });
-  send({ jsonrpc: '2.0', id, method, params });
-});
-async function tool(name, args = {}) {
-  const res = await rpc('tools/call', { name, arguments: args });
-  const text = (res.content || []).find((c) => c.type === 'text')?.text ?? '';
-  if (res.isError) throw new Error(`${name}: ${text}`);
-  try { return JSON.parse(text); } catch { return text; }
-}
-const cmd = (command, params = {}) => tool('run_command', { command, params });
+const fc = await connect(WORK);
+const { tool, cmd } = fc;
 
 // ---------------------------------------------------------------- classification
 const SHAPES = new Set(['ELLIPSE', 'VECTOR', 'LINE', 'POLYGON', 'STAR', 'BOOLEAN_OPERATION']);
@@ -89,6 +51,8 @@ const CONTAINERS = new Set(['FRAME', 'GROUP', 'SECTION']);
 const solid = (paints) => (paints || []).find((p) => p.type === 'solid')?.color ?? null;
 const round = (n) => Math.round(n * 10) / 10;
 const slug = (s) => s.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'x';
+
+let varNames = {};
 
 function collect(node, origin, trail, sets, out) {
   for (const c of node.children || []) {
@@ -110,7 +74,8 @@ function collect(node, origin, trail, sets, out) {
         stroke: solid(c.strokes) });
     } else if (c.type === 'TEXT') {
       out.push({ ...base, category: 'Text', kind: 'text', text: c.characters, fill: solid(c.fills),
-        font: [c.fontFamily, c.fontStyle, c.fontSize].filter(Boolean).join(' ') });
+        font: [c.fontFamily, c.fontStyle, c.fontSize].filter(Boolean).join(' '),
+        variable: varNames[c.boundVariables?.characters] ?? null });
     } else if (c.type === 'RECTANGLE') {
       out.push({ ...base, category: 'Rectangle', kind: 'rect', fill: solid(c.fills), stroke: solid(c.strokes),
         radius: c.cornerRadius ?? 0 });
@@ -140,33 +105,34 @@ function componentSets(node, sets, page) {
 }
 
 // ---------------------------------------------------------------- walk the files
-await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {},
-  clientInfo: { name: 'figpulu-inventory', version: '1' } });
-send({ jsonrpc: '2.0', method: 'notifications/initialized' });
-
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true });
 fs.mkdirSync(path.join(WORK, 'thumbs'));
 
-const inventory = { generated: new Date().toISOString(), figcraftCli: WANT, files: [] };
+const inventory = { generated: new Date().toISOString(), figcraftCli: CLI_VERSION, files: [] };
 for (const [fi, file] of files.entries()) {
   const rel = path.relative(ROOT, file);
   const copy = path.join(WORK, `${fi}-${path.basename(file)}`);
   fs.copyFileSync(file, copy);
   await tool('open_file', { path: copy });
 
-  const pageList = (await tool('inspect_document', { depth: 1 })).pages;
-  const trees = [];
+  const trees = await pageTrees(fc);
   const sets = new Map();
-  for (const p of pageList) {
-    await cmd('page.select', { id: p.id });
-    const doc = await tool('inspect_document', { depth: 64 });
-    const tree = doc.pages.find((q) => q.id === p.id);
-    componentSets(tree, sets, p.name);
-    trees.push(tree);
-  }
+  for (const tree of trees) componentSets(tree, sets, tree.name);
 
-  const entry = { file: rel, name: path.basename(file, '.figcraft'), pages: [] };
+  // Variables (e.g. the "Label field" collection) with every layer bound to them.
+  const vl = await cmd('variable.list');
+  const modeName = Object.fromEntries((vl.collections || []).flatMap((c) => c.modes.map((m) => [m.id, m.name])));
+  const colName = Object.fromEntries((vl.collections || []).map((c) => [c.id, c.name]));
+  const uses = variableUses(trees);
+  const variables = (vl.variables || []).map((v) => ({
+    id: v.id, name: v.name, collection: colName[v.collection] ?? v.collection, type: v.resolvedType,
+    values: Object.fromEntries(Object.entries(v.values || {}).map(([m, val]) => [modeName[m] ?? m, val.value ?? val])),
+    uses: uses[v.id] || [],
+  }));
+  varNames = Object.fromEntries(variables.map((v) => [v.id, v.name]));
+
+  const entry = { file: rel, name: path.basename(file, '.figcraft'), variables, pages: [] };
   for (const tree of trees) {
     await cmd('page.select', { id: tree.id });
     const page = { id: tree.id, name: tree.name, subpages: [], loose: [] };
@@ -192,7 +158,7 @@ for (const [fi, file] of files.entries()) {
   inventory.files.push(entry);
   console.error(`${rel}: ${entry.pages.length} pages, ${entry.pages.reduce((n, p) => n + p.subpages.length, 0)} sub pages`);
 }
-proc.stdin.end();
+await fc.close();
 
 // ---------------------------------------------------------------- write
 const json = JSON.stringify(inventory, null, 1);
