@@ -440,3 +440,30 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .hl-var { color: #c678dd; }
 .hl-punct { color: #abb2bf; }
 .code-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 11px; }
+
+/* Export (Inspect tab "Export" and design-mode panel) */
+.export-panel { padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ex-head { display: flex; align-items: center; justify-content: space-between; }
+.ex-head .ip-section-title { margin: 0; }
+.ex-add, .ex-remove { width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 15px; background: transparent; }
+.ex-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ex-row { display: flex; align-items: center; gap: 6px; }
+.ex-row select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 4px; font: inherit; }
+.ex-scales { display: flex; gap: 6px; flex: 1; }
+.ex-scale { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ex-scale.is-disabled { color: var(--muted); opacity: 0.5; cursor: default; }
+.ex-scale input { margin: 0; accent-color: var(--accent); }
+.ex-thumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+.ex-thumb { margin: 0; flex: 1 1 100px; min-width: 0; max-width: 100%; }
+.ex-thumb-img {
+  display: flex; align-items: center; justify-content: center;
+  height: 96px; padding: 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: repeating-conic-gradient(#3a3c42 0 25%, #2f3136 0 50%) 0 0 / 12px 12px;
+}
+.ex-thumb-img svg { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.ex-thumb figcaption { margin-top: 2px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-go { width: 100%; padding: 6px 8px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-go:disabled { opacity: 0.6; }
+.ex-files { margin: 0; word-break: break-all; }
+.ex-status { margin: 0; font-size: 11px; color: var(--accent); word-break: break-all; }
+.ex-status.is-error { color: #ff6b6b; }
