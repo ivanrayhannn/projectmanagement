@@ -28,6 +28,8 @@ export const STORAGE_PREFIX = 'figcraft-devmode:'
 export const storageKeys = {
   edits: (docKey: string) => `${STORAGE_PREFIX}edits:${docKey}`,
   handoff: (docKey: string) => `${STORAGE_PREFIX}handoff:${docKey}`,
+  annotations: (docKey: string) => `${STORAGE_PREFIX}annotations:${docKey}`,
+  showAnnotations: `${STORAGE_PREFIX}showAnnotations`,
   handoffShowAll: `${STORAGE_PREFIX}handoffShowAll`,
   devMode: `${STORAGE_PREFIX}devMode`,
   colorFormat: `${STORAGE_PREFIX}colorFormat`,

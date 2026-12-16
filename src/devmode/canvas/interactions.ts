@@ -55,6 +55,8 @@ export function useCanvasInteractions(containerRef: RefObject<HTMLDivElement | n
       const s = store.getState()
       if (!s.document) return
       if (s.editingTextId != null) return // textarea handles its own events; blur commits
+      // Canvas UI (annotation pins, popovers) handles its own clicks: no select, drag or pan.
+      if ((e.target as Element | null)?.closest?.('[data-canvas-ui]')) return
       if (e.button === 1 || (e.button === 0 && spaceDown.current)) {
         e.preventDefault()
         gesture.current = { kind: 'pan', lastX: e.clientX, lastY: e.clientY }
@@ -97,7 +99,7 @@ export function useCanvasInteractions(containerRef: RefObject<HTMLDivElement | n
       const s = store.getState()
       const g = gesture.current
       if (!g) {
-        if (s.editingTextId == null) s.setHover(nodeIdFromTarget(e.target))
+        if (s.editingTextId == null) s.setHover((e.target as Element | null)?.closest?.('[data-canvas-ui]') ? null : nodeIdFromTarget(e.target))
         return
       }
       if (g.kind === 'pan') {
@@ -152,6 +154,7 @@ export function useCanvasInteractions(containerRef: RefObject<HTMLDivElement | n
     }
 
     const onDblClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('[data-canvas-ui]')) return
       // With pointer capture the event target is the container, so hit-test at the point.
       const id = nodeIdFromTarget(document.elementFromPoint(e.clientX, e.clientY))
       const s = store.getState()

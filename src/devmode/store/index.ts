@@ -1,4 +1,5 @@
 import { createStore, type Store } from './createStore'
+import { createAnnotationsSlice } from './slices/annotations'
 import { createDevModeSlice } from './slices/devmode'
 import { createDocumentSlice } from './slices/document'
 import { createEditsSlice } from './slices/edits'
@@ -28,6 +29,7 @@ export function createDevModeStore(opts: { storage?: KVStorage } = {}): DevModeS
       ...createEditsSlice(ctx),
       ...createInspectSlice(ctx),
       ...createHandoffSlice(ctx),
+      ...createAnnotationsSlice(ctx),
     }
   })
 }

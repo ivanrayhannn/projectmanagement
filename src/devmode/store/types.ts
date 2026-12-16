@@ -1,3 +1,4 @@
+import type { Annotation, AnnotationCategory, AnnotationFilter } from '../annotations/model'
 import type { HandoffMap } from '../handoff/model'
 import type { ColorFormat } from '../inspect/color'
 import type { DesignEdits } from '../model/edits'
@@ -109,7 +110,36 @@ export interface HandoffSlice {
   setCompareFocus: (id: NodeId | null) => void
 }
 
-export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice & HandoffSlice
+export type AnnotationPopover = { kind: 'view' | 'edit'; id: string } | { kind: 'new'; nodeId: NodeId }
+
+export interface AnnotationsSlice {
+  /** Notes pinned to elements. Persisted per document, outside document.json. Both modes may edit. */
+  annotations: Annotation[]
+  /** Pins on the canvas. Persisted (global preference). */
+  showAnnotations: boolean
+  /** Popover open on the canvas: viewing/editing a note, or writing a new one. */
+  annotationPopover: AnnotationPopover | null
+  annotationHoverId: string | null
+  /** Pin highlighted after clicking it in the list. */
+  annotationFocusId: string | null
+  annotationFilter: AnnotationFilter
+  addAnnotation: (nodeId: NodeId, text: string, opts?: { category?: AnnotationCategory; author?: string; offset?: { x: number; y: number } }) => Annotation | null
+  updateAnnotation: (id: string, patch: { text?: string; category?: AnnotationCategory; offset?: { x: number; y: number } | null }) => boolean
+  removeAnnotation: (id: string) => boolean
+  toggleAnnotationResolved: (id: string) => boolean
+  setShowAnnotations: (on: boolean) => void
+  /** Opens the "new note" popover for a node on the current page (default: the single selected node). */
+  startAnnotationDraft: (nodeId?: NodeId) => boolean
+  /** Selects the element and opens the note's popover. */
+  openAnnotation: (id: string, mode?: 'view' | 'edit') => boolean
+  closeAnnotationPopover: () => void
+  setAnnotationHover: (id: string | null) => void
+  /** Switch page if needed, select and zoom to the element, highlight the pin. */
+  revealAnnotation: (id: string) => boolean
+  setAnnotationFilter: (f: AnnotationFilter) => void
+}
+
+export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice & HandoffSlice & AnnotationsSlice
 
 export interface SliceContext {
   set: SetState<DevModeState>

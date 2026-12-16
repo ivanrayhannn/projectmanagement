@@ -12,6 +12,8 @@ export function Toolbar() {
   const canUndo = useStore((s) => !s.devMode && s.undoStack.length > 0)
   const canRedo = useStore((s) => !s.devMode && s.redoStack.length > 0)
   const hasEdits = useStore((s) => !isEmptyEdits(s.edits))
+  const showAnnotations = useStore((s) => s.showAnnotations)
+  const annotationCount = useStore((s) => s.annotations.length)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const onFile = async (f: File | undefined) => {
@@ -50,6 +52,15 @@ export function Toolbar() {
       <div className="toolbar-group">
         <span className="zoom-level" data-testid="zoom-level">{Math.round(zoom * 100)}%</span>
         <button onClick={() => api.getState().zoomToFit()} title="Zoom to fit (Shift+1)" data-testid="zoom-fit">Fit</button>
+        <button
+          className={`ann-toggle${showAnnotations ? ' is-on' : ''}`}
+          aria-pressed={showAnnotations}
+          data-testid="annotations-toggle"
+          onClick={() => api.getState().setShowAnnotations(!showAnnotations)}
+          title={showAnnotations ? 'Sembunyikan pin anotasi di kanvas' : 'Tampilkan pin anotasi di kanvas'}
+        >
+          Anotasi{annotationCount ? ` (${annotationCount})` : ''}
+        </button>
         {devMode && <span className="badge" data-testid="devmode-badge">Dev Mode</span>}
         <button
           className={`mode-toggle${devMode ? ' is-on' : ''}`}

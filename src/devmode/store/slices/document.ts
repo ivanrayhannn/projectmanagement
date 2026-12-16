@@ -2,6 +2,7 @@ import { applyEdits, EMPTY_EDITS, type DesignEdits } from '../../model/edits'
 import { getNode } from '../../model/loader'
 import { readJSON, storageKeys } from '../storage'
 import type { DocumentSlice, Slice } from '../types'
+import { readAnnotations } from './annotations'
 import { readHandoff } from './handoff'
 
 export const createDocumentSlice: Slice<DocumentSlice> = ({ set, get, storage }) => ({
@@ -34,6 +35,10 @@ export const createDocumentSlice: Slice<DocumentSlice> = ({ set, get, storage })
       compareFrameId: null,
       compareFocusId: null,
       revealRequest: null,
+      annotations: readAnnotations(storage, file.key),
+      annotationPopover: null,
+      annotationHoverId: null,
+      annotationFocusId: null,
     })
   },
 
@@ -44,6 +49,6 @@ export const createDocumentSlice: Slice<DocumentSlice> = ({ set, get, storage })
   setPage(id) {
     const doc = get().document
     if (!doc || getNode(doc, id)?.type !== 'page') return
-    set({ currentPageId: id, selection: [], hoverId: null, editingTextId: null })
+    set({ currentPageId: id, selection: [], hoverId: null, editingTextId: null, annotationPopover: null, annotationHoverId: null })
   },
 })
