@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "figcraft": {
+    "figpulu": {
       "type": "stdio",
       "command": "bash",
       "args": ["scripts/figcraft-mcp.sh"]
