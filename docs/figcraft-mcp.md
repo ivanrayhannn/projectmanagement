@@ -118,6 +118,7 @@ Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anythi
 | `scripts/figcraft-mcp.sh` | Starts `figcraft-cli mcp` confined to `design/figcraft/`; downloads the CLI when missing |
 | `scripts/fetch-figcraft-cli.sh [version]` | Downloads the Linux tarball (x86_64/aarch64), checks it against the release's `SHA256SUMS.txt`, installs `figcraft-cli` |
 | `scripts/figpulu-inventory.mjs` + `.html` | Builds the inventory page (above) |
+| `docs/figpulu-design.md` | Design direction of the inventory page, with the reason for each choice |
 | `scripts/figpulu-label.mjs` | Lists labels and where they are used; changes one everywhere |
 | `scripts/lib/figcraft-client.mjs` | Small `figcraft-cli mcp` client the two scripts share |
 | `design/figcraft/` | The agent's only folder |
