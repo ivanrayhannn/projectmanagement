@@ -26,3 +26,6 @@ smoke-output/
 
 # figcraft-cli binary for the FigCraft MCP server (scripts/fetch-figcraft-cli.sh)
 .figcraft/
+
+# Figpulu inventory output (scripts/figpulu-inventory.mjs); CI publishes it at /figpulu/
+design/figcraft/inventory/
