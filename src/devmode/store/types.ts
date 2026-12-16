@@ -1,3 +1,4 @@
+import type { HandoffMap } from '../handoff/model'
 import type { ColorFormat } from '../inspect/color'
 import type { DesignEdits } from '../model/edits'
 import type { FigDocument, FigNode, LoadedFile, NodeId, Rect } from '../model/types'
@@ -75,7 +76,32 @@ export interface InspectSlice {
   setCodeGenerator: (id: string) => void
 }
 
-export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice
+export interface HandoffSlice {
+  /** "Ready for dev" entries keyed by frame id (string). Persisted per document, outside document.json. */
+  handoff: HandoffMap
+  /** Dev Mode left panel: show the full layer tree instead of only Ready frames. Persisted. */
+  handoffShowAllLayers: boolean
+  /** Node the canvas should zoom to after a page switch (consumed by the canvas). */
+  revealRequest: NodeId | null
+  /** True when the node is a top-level frame and marking is allowed (design mode). */
+  canMarkReady: (id: NodeId) => boolean
+  /** Design mode only. Takes a snapshot of the frame subtree. Re-marking refreshes it. */
+  markReadyForDev: (id: NodeId, note?: string) => boolean
+  /** Design mode only. Refreshes the snapshot of an already marked frame. */
+  remarkReady: (id: NodeId, note?: string) => boolean
+  /** Design mode only. */
+  unmarkReadyForDev: (id: NodeId) => boolean
+  /** Design mode only. Changes the note without touching the snapshot. */
+  setHandoffNote: (id: NodeId, note: string) => boolean
+  /** Both modes. Keeps the snapshot; re-marking in design mode makes it 'ready' again. */
+  markCompleted: (id: NodeId) => boolean
+  setHandoffShowAllLayers: (on: boolean) => void
+  /** Switch page if needed, select the node and zoom the canvas to it. */
+  revealNode: (id: NodeId) => boolean
+  consumeRevealRequest: () => boolean
+}
+
+export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice & HandoffSlice
 
 export interface SliceContext {
   set: SetState<DevModeState>

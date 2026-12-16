@@ -63,7 +63,8 @@ export function Canvas() {
     const k = `${fileKey}:${pageId}`
     if (!fileKey || pageId == null || !canvasSize.width || fitted.current === k) return
     fitted.current = k
-    store.getState().zoomToFit()
+    // A pending reveal (e.g. clicking a Ready frame on another page) wins over fit-to-page.
+    if (!store.getState().consumeRevealRequest()) store.getState().zoomToFit()
   }, [fileKey, pageId, canvasSize.width, store])
 
   const bounds = useMemo(() => (doc && pageId != null ? computeAbsoluteBounds(doc, pageId) : new Map()), [doc, pageId])

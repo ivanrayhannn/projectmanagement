@@ -27,6 +27,8 @@ export function defaultStorage(): KVStorage {
 export const STORAGE_PREFIX = 'figcraft-devmode:'
 export const storageKeys = {
   edits: (docKey: string) => `${STORAGE_PREFIX}edits:${docKey}`,
+  handoff: (docKey: string) => `${STORAGE_PREFIX}handoff:${docKey}`,
+  handoffShowAll: `${STORAGE_PREFIX}handoffShowAll`,
   devMode: `${STORAGE_PREFIX}devMode`,
   colorFormat: `${STORAGE_PREFIX}colorFormat`,
   inspectTab: `${STORAGE_PREFIX}inspectTab`,

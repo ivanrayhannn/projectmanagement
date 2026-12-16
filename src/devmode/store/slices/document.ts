@@ -2,6 +2,7 @@ import { applyEdits, EMPTY_EDITS, type DesignEdits } from '../../model/edits'
 import { getNode } from '../../model/loader'
 import { readJSON, storageKeys } from '../storage'
 import type { DocumentSlice, Slice } from '../types'
+import { readHandoff } from './handoff'
 
 export const createDocumentSlice: Slice<DocumentSlice> = ({ set, get, storage }) => ({
   file: null,
@@ -29,6 +30,8 @@ export const createDocumentSlice: Slice<DocumentSlice> = ({ set, get, storage })
       redoStack: [],
       gestureActive: false,
       loadError: null,
+      handoff: readHandoff(storage, file.key, base),
+      revealRequest: null,
     })
   },
 

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { ancestorsOf, getNode } from '../model/loader'
 import type { FigNode, NodeId } from '../model/types'
 import { useStore, useStoreApi } from '../store/react'
+import { HandoffBadge } from '../handoff/HandoffBadge'
 
-const TYPE_ICON: Record<string, string> = {
+export const TYPE_ICON: Record<string, string> = {
   frame: '#', component: '◆', componentSet: '◇', instance: '◈', text: 'T', rectangle: '▭',
   ellipse: '○', vector: '✎', group: '▣', page: '▤',
 }
@@ -29,11 +30,21 @@ export function PagesList() {
   )
 }
 
-function LayerRow({ node, depth, expanded, toggle }: { node: FigNode; depth: number; expanded: Set<NodeId>; toggle: (id: NodeId) => void }) {
+export interface LayerRowProps {
+  node: FigNode
+  depth: number
+  expanded: Set<NodeId>
+  toggle: (id: NodeId) => void
+  /** Replaces the default click (select). Used by the Dev Mode Ready list to reveal across pages. */
+  onSelect?: (id: NodeId, e: MouseEvent) => void
+}
+
+export function LayerRow({ node, depth, expanded, toggle, onSelect }: LayerRowProps) {
   const api = useStoreApi()
   const doc = useStore((s) => s.document)!
   const selected = useStore((s) => s.selection.includes(node.id))
   const hovered = useStore((s) => s.hoverId === node.id)
+  const handoff = useStore((s) => s.handoff[String(node.id)])
   const hasChildren = !!node.children?.length
   const open = expanded.has(node.id)
   return (
@@ -42,7 +53,7 @@ function LayerRow({ node, depth, expanded, toggle }: { node: FigNode; depth: num
         className={`layer-row${selected ? ' is-selected' : ''}${hovered ? ' is-hovered' : ''}`}
         style={{ paddingLeft: 8 + depth * 14 }}
         data-layer-id={node.id}
-        onClick={(e) => api.getState().select(node.id, { additive: e.shiftKey })}
+        onClick={(e) => (onSelect ? onSelect(node.id, e) : api.getState().select(node.id, { additive: e.shiftKey }))}
         onMouseEnter={() => api.getState().setHover(node.id)}
         onMouseLeave={() => api.getState().setHover(null)}
       >
@@ -57,11 +68,12 @@ function LayerRow({ node, depth, expanded, toggle }: { node: FigNode; depth: num
         </span>
         <span className={`layer-icon type-${node.type}`}>{TYPE_ICON[node.type] ?? '·'}</span>
         <span className="layer-name">{node.name}</span>
+        {handoff && <HandoffBadge status={handoff.status} compact />}
       </div>
       {open &&
         node.children!.map((cid) => {
           const c = getNode(doc, cid)
-          return c ? <LayerRow key={cid} node={c} depth={depth + 1} expanded={expanded} toggle={toggle} /> : null
+          return c ? <LayerRow key={cid} node={c} depth={depth + 1} expanded={expanded} toggle={toggle} onSelect={onSelect} /> : null
         })}
     </>
   )

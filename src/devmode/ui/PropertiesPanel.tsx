@@ -1,4 +1,5 @@
 import { absoluteBounds, getNode } from '../model/loader'
+import { HandoffSection } from '../handoff/HandoffSection'
 import { useStore } from '../store/react'
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100)
@@ -24,13 +25,16 @@ export function PropertiesPanel() {
   ]
   if (abs) rows.push(['Absolut', `${fmt(abs.x)}, ${fmt(abs.y)}`])
   return (
-    <dl className="props" data-testid="props">
-      {rows.map(([k, v]) => (
-        <div key={k} className="props-row" data-prop={k}>
-          <dt>{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="props" data-testid="props">
+        {rows.map(([k, v]) => (
+          <div key={k} className="props-row" data-prop={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <HandoffSection id={node.id} />
+    </>
   )
 }
