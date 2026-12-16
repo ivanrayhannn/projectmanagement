@@ -106,3 +106,20 @@ describe('store', () => {
     expect(v.y).toBeCloseTo(48)
   })
 })
+
+describe('inspect slice', () => {
+  it('persists the colour format and the active Inspect tab', () => {
+    const storage = memoryStorage()
+    const store = createDevModeStore({ storage })
+    expect(store.getState().colorFormat).toBe('hex')
+    expect(store.getState().inspectTab).toBe('inspect')
+    store.getState().setColorFormat('hsl')
+    store.getState().setInspectTab('code')
+    // Unknown formats are ignored.
+    store.getState().setColorFormat('cmyk' as never)
+    expect(storage.getItem(storageKeys.colorFormat)).toBe('"hsl"')
+    const again = createDevModeStore({ storage })
+    expect(again.getState().colorFormat).toBe('hsl')
+    expect(again.getState().inspectTab).toBe('code')
+  })
+})

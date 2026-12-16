@@ -1,3 +1,4 @@
+import type { ColorFormat } from '../inspect/color'
 import type { DesignEdits } from '../model/edits'
 import type { FigDocument, FigNode, LoadedFile, NodeId, Rect } from '../model/types'
 import type { GetState, SetState } from './createStore'
@@ -62,7 +63,16 @@ export interface EditsSlice {
   resetEdits: () => boolean
 }
 
-export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice
+export interface InspectSlice {
+  /** Colour notation used everywhere in the Inspect panel. Persisted. */
+  colorFormat: ColorFormat
+  /** Active tab of the Inspect panel ('inspect', 'code', ...). Persisted. */
+  inspectTab: string
+  setColorFormat: (format: ColorFormat) => void
+  setInspectTab: (id: string) => void
+}
+
+export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice
 
 export interface SliceContext {
   set: SetState<DevModeState>

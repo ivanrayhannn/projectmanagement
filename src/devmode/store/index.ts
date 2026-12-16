@@ -2,6 +2,7 @@ import { createStore, type Store } from './createStore'
 import { createDevModeSlice } from './slices/devmode'
 import { createDocumentSlice } from './slices/document'
 import { createEditsSlice } from './slices/edits'
+import { createInspectSlice } from './slices/inspect'
 import { createSelectionSlice } from './slices/selection'
 import { createViewportSlice } from './slices/viewport'
 import { defaultStorage, type KVStorage } from './storage'
@@ -24,6 +25,7 @@ export function createDevModeStore(opts: { storage?: KVStorage } = {}): DevModeS
       ...createViewportSlice(ctx),
       ...createDevModeSlice(ctx),
       ...createEditsSlice(ctx),
+      ...createInspectSlice(ctx),
     }
   })
 }

@@ -28,6 +28,8 @@ export const STORAGE_PREFIX = 'figcraft-devmode:'
 export const storageKeys = {
   edits: (docKey: string) => `${STORAGE_PREFIX}edits:${docKey}`,
   devMode: `${STORAGE_PREFIX}devMode`,
+  colorFormat: `${STORAGE_PREFIX}colorFormat`,
+  inspectTab: `${STORAGE_PREFIX}inspectTab`,
 }
 
 export function readJSON<T>(s: KVStorage, key: string): T | undefined {

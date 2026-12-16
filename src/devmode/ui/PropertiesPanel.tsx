@@ -3,7 +3,7 @@ import { useStore } from '../store/react'
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100)
 
-/** Basic read-only properties. Replaced by the Inspect panel in Dev Mode (T-3). */
+/** Basic read-only properties for design mode. Dev Mode uses the Inspect panel (ui/inspect). */
 export function PropertiesPanel() {
   const doc = useStore((s) => s.document)
   const selection = useStore((s) => s.selection)
