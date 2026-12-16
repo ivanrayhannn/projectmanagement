@@ -30,6 +30,7 @@ export const storageKeys = {
   devMode: `${STORAGE_PREFIX}devMode`,
   colorFormat: `${STORAGE_PREFIX}colorFormat`,
   inspectTab: `${STORAGE_PREFIX}inspectTab`,
+  codeGenerator: `${STORAGE_PREFIX}codeGenerator`,
 }
 
 export function readJSON<T>(s: KVStorage, key: string): T | undefined {

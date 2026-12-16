@@ -68,8 +68,11 @@ export interface InspectSlice {
   colorFormat: ColorFormat
   /** Active tab of the Inspect panel ('inspect', 'code', ...). Persisted. */
   inspectTab: string
+  /** Generator id used by the Code tab ('css', 'tailwind', 'react', 'swiftui', 'compose'). Persisted. */
+  codeGenerator: string
   setColorFormat: (format: ColorFormat) => void
   setInspectTab: (id: string) => void
+  setCodeGenerator: (id: string) => void
 }
 
 export type DevModeState = DocumentSlice & SelectionSlice & ViewportSlice & DevModeSlice & EditsSlice & InspectSlice

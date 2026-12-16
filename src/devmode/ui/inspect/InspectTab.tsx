@@ -331,13 +331,3 @@ export function InspectTab({ data }: InspectTabProps) {
     </div>
   )
 }
-
-/** Shown in the Code tab until code generation lands (T-4). */
-export function CodePlaceholder() {
-  return (
-    <div className="ip-placeholder" data-testid="code-placeholder">
-      <strong>Code</strong>
-      <p>Segera: cuplikan CSS dan kode untuk layer terpilih.</p>
-    </div>
-  )
-}
