@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figpulu · Inventory desain</title>
+<style>
+  :root {
+    --bg: #f4f4f2; --panel: #fff; --ink: #1c1c1a; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #7c3aed; --accent-soft: #f1eafe; --hi: rgba(124, 58, 237, .18);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: inherit; }
+  .app { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 20px 0 32px; }
+  .brand { padding: 0 20px 16px; border-bottom: 1px solid var(--line); }
+  .brand b { font-size: 15px; letter-spacing: -.01em; }
+  .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .search { margin: 16px 20px 8px; width: calc(100% - 40px); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: var(--bg); }
+  .search:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
+  .tree { list-style: none; margin: 0; padding: 0; }
+  .tree .file { padding: 14px 20px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .tree .page > a { display: flex; justify-content: space-between; padding: 6px 20px; font-weight: 600; text-decoration: none; }
+  .tree .sub a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 20px 4px 34px; text-decoration: none; color: #3d3d39; }
+  .tree a:hover { background: var(--accent-soft); }
+  .tree a.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 2px 0 var(--accent); }
+  .tree .n { color: var(--muted); font: 12px var(--mono); }
+  main { padding: 28px 40px 80px; min-width: 0; }
+  header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  header.top h1 { font-size: 22px; margin: 0; letter-spacing: -.02em; }
+  header.top p { margin: 0; color: var(--muted); font-size: 13px; }
+  .totals { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 28px; }
+  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; font-size: 12px; }
+  .pill b { font-family: var(--mono); font-weight: 600; }
+  section.page { margin-bottom: 36px; }
+  section.page > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; }
+  section.page > h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  details.sub { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; scroll-margin-top: 16px; }
+  details.sub > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }
+  details.sub > summary::-webkit-details-marker { display: none; }
+  details.sub > summary::before { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; flex: none; }
+  details.sub[open] > summary::before { transform: rotate(45deg); }
+  summary .title { font-weight: 600; }
+  summary .dim { color: var(--muted); font: 12px var(--mono); }
+  summary .counts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  summary .counts span { font-size: 12px; color: #3d3d39; background: var(--bg); padding: 1px 8px; border-radius: 4px; }
+  .body { display: grid; grid-template-columns: minmax(280px, 42%) 1fr; gap: 24px; padding: 4px 18px 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .shot { position: sticky; top: 16px; align-self: start; }
+  .shot .frame { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .box { position: absolute; border: 2px solid var(--accent); background: var(--hi); border-radius: 2px; pointer-events: none; display: none; }
+  .shot a { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .groups details { border-bottom: 1px solid var(--line); }
+  .groups details:last-child { border-bottom: 0; }
+  .groups summary { cursor: pointer; padding: 8px 0; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .groups summary i { font-style: normal; font: 12px var(--mono); color: var(--muted); }
+  .groups summary .tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 5px 8px 5px 0; border-bottom: 1px solid #f0efeb; vertical-align: top; }
+  tr.obj:hover td, tr.obj.on td { background: var(--accent-soft); }
+  td.mono, .mono { font-family: var(--mono); font-size: 12px; }
+  td .where { display: block; color: var(--muted); font-size: 11px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); vertical-align: -2px; margin-right: 5px; }
+  .txt { max-width: 34ch; overflow-wrap: anywhere; }
+  .loose { color: var(--muted); font-size: 12px; margin: -4px 0 10px; }
+  .empty { color: var(--muted); padding: 40px 0; }
+  mark { background: #fde68a; color: inherit; border-radius: 2px; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } nav { position: static; height: auto; } .body { grid-template-columns: 1fr; } .shot { position: static; } main { padding: 20px; }
+    nav { padding-bottom: 8px; } .tree { max-height: 30vh; overflow: auto; border-top: 1px solid var(--line); }
+    details.sub > summary { flex-wrap: wrap; } summary .counts { margin-left: 19px; width: 100%; justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="brand"><b>Figpulu</b> · Inventory<small id="gen"></small></div>
+    <input class="search" id="q" type="search" placeholder="Cari teks, nama layer, warna…" autocomplete="off">
+    <ul class="tree" id="tree"></ul>
+  </nav>
+  <main id="main"></main>
+</div>
+<script type="application/json" id="data">/*INVENTORY*/null</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const ORDER = ['Button', 'Input', 'Chip', 'Variant', 'Text', 'Rectangle', 'Shape', 'Container'];
+const rank = (c) => { const i = ORDER.indexOf(c); return i < 0 ? 3.5 : i; };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sw = (c) => c ? `<span class="sw" style="background:${esc(c)}"></span><span class="mono">${esc(c)}</span>` : '<span class="mono" style="color:#aaa">—</span>';
+const size = (o) => `${o.w}×${o.h}`;
+let query = '';
+
+function groupsOf(objs) {
+  const g = new Map();
+  for (const o of objs) (g.get(o.category) || g.set(o.category, []).get(o.category)).push(o);
+  return [...g.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
+}
+function hay(o) { return [o.name, o.text, o.fill, o.stroke, o.variant, o.font, o.path, ...Object.values(o.props || {})].join(' ').toLowerCase(); }
+function hl(s) {
+  const t = esc(s);
+  if (!query) return t;
+  const i = String(s ?? '').toLowerCase().indexOf(query);
+  if (i < 0) return t;
+  const raw = String(s);
+  return esc(raw.slice(0, i)) + '<mark>' + esc(raw.slice(i, i + query.length)) + '</mark>' + esc(raw.slice(i + query.length));
+}
+function where(o) { return o.path ? `<span class="where">${hl(o.path)}</span>` : ''; }
+
+function rows(cat, objs) {
+  const comp = objs[0].kind === 'component';
+  if (comp) return `<table><thead><tr><th>Layer</th><th>Varian</th><th>Isi</th><th>Ukuran</th><th>Fill</th></tr></thead><tbody>${objs.map((o) =>
+    `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${hl((o.variant || '').replace(/^[^=]*=/, ''))}</td><td class="txt">${hl(o.text ?? '')}${o.opacity < 1 ? ` <span class="mono" style="color:#999">opacity ${o.opacity}</span>` : ''}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td></tr>`).join('')}</tbody></table>`;
+  if (cat === 'Text') return `<table><thead><tr><th>Teks</th><th>Font</th><th>Warna</th><th>Layer</th></tr></thead><tbody>${objs.map((o) =>
+    `<tr class="obj" data-id="${o.id}"><td class="txt">${hl(o.text)}</td><td class="mono">${hl(o.font)}</td><td>${sw(o.fill)}</td><td>${hl(o.name)}${where(o)}</td></tr>`).join('')}</tbody></table>`;
+  if (cat === 'Rectangle') return `<table><thead><tr><th>Layer</th><th>Ukuran</th><th>Fill</th><th>Stroke</th><th>Radius</th></tr></thead><tbody>${objs.map((o) =>
+    `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td><td>${sw(o.stroke)}</td><td class="mono">${Array.isArray(o.radius) ? o.radius.join(' ') : o.radius}</td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>Layer</th><th>Jenis</th><th>Ukuran</th><th>Fill</th></tr></thead><tbody>${objs.map((o) =>
+    `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${esc(o.shape || (o.children != null ? o.children + ' isi' : o.category))}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function render() {
+  const tree = [], main = [];
+  const totals = new Map();
+  let shown = 0;
+  for (const f of DATA.files) {
+    tree.push(`<li class="file">${esc(f.name)}</li>`);
+    for (const p of f.pages) {
+      const subs = p.subpages.map((s) => ({ ...s, objs: query ? s.objects.filter((o) => hay(o).includes(query)) : s.objects }))
+        .filter((s) => !query || s.objs.length || s.name.toLowerCase().includes(query));
+      if (!subs.length) continue;
+      const pid = `p-${f.name}-${p.id}`;
+      tree.push(`<li class="page"><a href="#${pid}">${esc(p.name)}<span class="n">${subs.length}</span></a></li>`);
+      main.push(`<section class="page" id="${pid}"><h2>${esc(p.name)} <span>${subs.length} sub page · ${esc(f.file)}</span></h2>`);
+      if (p.loose.length && !query) main.push(`<p class="loose">Di luar frame: ${p.loose.map((l) => esc(l.text || l.name)).join(' · ')}</p>`);
+      for (const s of subs) {
+        shown++;
+        const sid = `s-${f.name}-${s.id}`;
+        const groups = groupsOf(s.objs);
+        for (const [c, l] of groups) totals.set(c, (totals.get(c) || 0) + l.length);
+        tree.push(`<li class="sub"><a href="#${sid}" data-sub="${sid}"><span>${esc(s.name)}</span><span class="n">${s.objs.length}</span></a></li>`);
+        main.push(`<details class="sub" id="${sid}" data-w="${s.w}" data-h="${s.h}"${query ? ' open' : ''}>
+          <summary><span class="title">${hl(s.name)}</span><span class="dim">${s.w}×${s.h}</span>
+            <span class="counts">${groups.map(([c, l]) => `<span>${esc(c)} ${l.length}</span>`).join('')}</span></summary>
+          <div class="body">
+            <div class="shot"><div class="frame"><img loading="lazy" src="${esc(s.thumb)}" alt="${esc(s.name)}"><div class="box"></div></div>
+              <a href="${esc(s.thumb)}" target="_blank" rel="noopener">Buka PNG ukuran penuh</a></div>
+            <div class="groups">${groups.map(([c, l]) => `<details${l[0].kind === 'component' || query ? ' open' : ''}><summary>${esc(c)} <i>${l.length}</i>${l[0].kind === 'component' && c !== 'Variant' ? '<span class="tag">komponen</span>' : ''}</summary>${rows(c, l)}</details>`).join('')}</div>
+          </div></details>`);
+        s.objs.forEach((o) => { objIndex.set(`${sid}:${o.id}`, o); });
+      }
+      main.push('</section>');
+    }
+  }
+  document.getElementById('tree').innerHTML = tree.join('');
+  const tot = [...totals.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+  document.getElementById('main').innerHTML = `<header class="top"><h1>Inventory desain</h1><p>${shown} sub page · klik baris untuk menandai objeknya di gambar</p></header>
+    <div class="totals">${tot.map(([c, n]) => `<span class="pill">${esc(c)} <b>${n}</b></span>`).join('')}</div>` + (main.join('') || '<p class="empty">Tidak ada yang cocok.</p>');
+}
+
+const objIndex = new Map();
+function mark(row) {
+  const sub = row.closest('details.sub');
+  const o = objIndex.get(`${sub.id}:${row.dataset.id}`);
+  const box = sub.querySelector('.box');
+  if (!o) return;
+  const w = +sub.dataset.w, h = +sub.dataset.h;
+  Object.assign(box.style, { display: 'block', left: `${o.x / w * 100}%`, top: `${o.y / h * 100}%`,
+    width: `${Math.max(o.w / w * 100, .4)}%`, height: `${Math.max(o.h / h * 100, .4)}%` });
+}
+document.addEventListener('mouseover', (e) => { const r = e.target.closest('tr.obj'); if (r) mark(r); });
+document.addEventListener('click', (e) => {
+  const r = e.target.closest('tr.obj');
+  if (r) { document.querySelectorAll('tr.obj.on').forEach((x) => x.classList.remove('on')); r.classList.add('on'); mark(r); }
+  const a = e.target.closest('a[data-sub]');
+  if (a) { const d = document.getElementById(a.dataset.sub); if (d) d.open = true;
+    document.querySelectorAll('.tree a.on').forEach((x) => x.classList.remove('on')); a.classList.add('on'); }
+});
+document.getElementById('q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+document.getElementById('gen').textContent = `Dibuat ${new Date(DATA.generated).toLocaleString('id-ID')} · figcraft-cli ${DATA.figcraftCli}`;
+render();
+const first = document.querySelector('details.sub'); if (first && !location.hash) first.open = true;
+if (location.hash) { const d = document.querySelector(location.hash); if (d && d.tagName === 'DETAILS') d.open = true; }
+</script>
+</body>
+</html>

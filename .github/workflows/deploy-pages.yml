@@ -1,4 +1,5 @@
-# Deploys the prototype at the site root and the FigCraft web release (site/) under /figcraft/.
+# Deploys the prototype at the site root, the FigCraft web release (site/) under /figcraft/ and the
+# Figpulu design inventory (generated from design/figcraft/**/*.figcraft) under /figpulu/.
 # GitHub Pages serves one site per repo, so both go in the same artifact.
 # No secrets: Pages deploys with the workflow's own GITHUB_TOKEN (pages/id-token permissions).
 name: Deploy prototype + FigCraft web to GitHub Pages
@@ -41,6 +42,15 @@ jobs:
           mkdir -p dist/figcraft
           cp -R site/. dist/figcraft/
           ls -la dist/figcraft
+      - uses: actions/cache@v4
+        with:
+          path: .figcraft/bin
+          key: figcraft-cli-0.10.0-${{ runner.os }}-${{ runner.arch }}
+      - name: Figpulu inventory under /figpulu/
+        run: |
+          test ! -e dist/figpulu
+          node scripts/figpulu-inventory.mjs --out dist/figpulu
+          ls -la dist/figpulu dist/figpulu/thumbs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -83,3 +93,11 @@ jobs:
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: scripts/verify.sh "${PAGE_URL%/}/figcraft/" --profile github-pages
+      - name: Figpulu inventory is served
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          url="${PAGE_URL%/}/figpulu/"
+          curl -fsS "${url}?v=$GITHUB_SHA" | grep -q 'Figpulu · Inventory'
+          curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' "${url}inventory.json"
+          echo "ok: $url"

@@ -21,6 +21,38 @@ app, or look at the exported PNG/SVG.
 On first use `scripts/figcraft-mcp.sh` downloads `figcraft-cli` (about 89 MB from the release,
 about 78 MB unpacked) into `.figcraft/bin/` (gitignored); that took about 6 s in a cloud session.
 
+## Inventory: pages, sub pages and their objects
+
+`scripts/figpulu-inventory.mjs` lists every `.figcraft` under `design/figcraft/` as
+**file → page → sub page** (each top-level frame on a page) and, inside each sub page, its objects
+grouped by type:
+
+- **Components:** instances grouped by their component set (e.g. **Button**, **Input**, **Chip**) with
+  the variant and the text property (`Label`/`Value`)
+- **Text**, with font and colour
+- **Rectangle**, with fill, stroke and radius
+- **Shape** (ellipse, vector, line…)
+- **Container** (nested frames/groups)
+
+Each sub page gets a PNG; hovering a row outlines that object on the PNG, and the search box
+filters by text, layer name or colour.
+
+```bash
+node scripts/figpulu-inventory.mjs
+```
+
+The output goes to `design/figcraft/inventory/` (`index.html`, `inventory.json`, `thumbs/`;
+gitignored). Open `index.html` in a browser. The deploy workflow builds the same page from the committed
+`.figcraft` files on every push and serves it at **`/figpulu/`** on GitHub Pages, so it always
+matches what's in the repo. Asking Claude *"figpulu, buat inventory"* runs the same script. It reads
+copies of the files through `figcraft-cli mcp` and never changes them.
+
+For the components to show up as Button/Input/Chip, build them as FigCraft components (a component
+set whose variants are named `Type=Primary` and so on) and place instances. A rectangle with a
+text on top is listed as a Rectangle plus a Text. `design/figcraft/dashboard-mobil/` does this: its
+**Components** page holds the Button (Primary/Secondary/Dark/Disabled), Input
+(Text/Dropdown/Readonly) and Chip (Warning/Success/Neutral) sets, and every screen uses instances.
+
 ## Where it may read and write
 
 Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anything else
@@ -47,6 +79,7 @@ Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anythi
 | `.mcp.json` | Registers the `figpulu` server (project scope) |
 | `scripts/figcraft-mcp.sh` | Starts `figcraft-cli mcp` confined to `design/figcraft/`; downloads the CLI when missing |
 | `scripts/fetch-figcraft-cli.sh [version]` | Downloads the Linux tarball (x86_64/aarch64), checks it against the release's `SHA256SUMS.txt`, installs `figcraft-cli` |
+| `scripts/figpulu-inventory.mjs` + `.html` | Builds the inventory page (above) |
 | `design/figcraft/` | The agent's only folder |
 
 Linux only: the release has no `figcraft-cli` for Windows, and on macOS it is a separate zip that
