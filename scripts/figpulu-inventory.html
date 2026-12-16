@@ -5,99 +5,159 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Figpulu · Inventory desain</title>
 <style>
+  /* Direction: docs/figpulu-design.md (calm work tool, ENERGY 1 / RHYTHM 1 / MOTION 1). */
   :root {
-    --bg: #f4f4f2; --panel: #fff; --ink: #1c1c1a; --muted: #6b6b66; --line: #e2e1dc;
-    --accent: #7c3aed; --accent-soft: #f1eafe; --hi: rgba(124, 58, 237, .18);
+    --bg: #f4f4f2; --panel: #fff; --ink: #1c1c1a; --muted: #6b6b66;
+    --line: #e2e1dc;      /* separators only; never the only edge of a control */
+    --edge: #8a8984;      /* control borders: 3.5:1 on white */
+    --accent: #7c3aed; --accent-soft: #f1eafe; --accent-ink: #5b21b6;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  a { color: inherit; }
-  .app { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
-  nav { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 20px 0 32px; }
-  .brand { padding: 0 20px 16px; border-bottom: 1px solid var(--line); }
-  .brand b { font-size: 15px; letter-spacing: -.01em; }
-  .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .search { margin: 16px 20px 8px; width: calc(100% - 40px); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: var(--bg); }
-  .search:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
-  .tree { list-style: none; margin: 0; padding: 0; }
-  .tree .file { padding: 14px 20px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .tree .page > a { display: flex; justify-content: space-between; padding: 6px 20px; font-weight: 600; text-decoration: none; }
-  .tree .sub a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 20px 4px 34px; text-decoration: none; color: #3d3d39; }
-  .tree a:hover { background: var(--accent-soft); }
-  .tree a.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 2px 0 var(--accent); }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a, button, summary, label[for], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: 8px; top: -60px; z-index: 5; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 6px; }
+  .skip:focus { top: 8px; }
+  code, .mono { font-family: var(--mono); font-size: 12px; }
+
+  .app { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 18px 0 32px; }
+  .brand { padding: 0 20px 14px; font-weight: 650; font-size: 15px; }
+  .brand span { color: var(--muted); font-weight: 400; }
+  .find { padding: 0 20px 12px; border-bottom: 1px solid var(--line); }
+  .find label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .find input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; background: #fff; }
+  .tree { list-style: none; margin: 0; padding: 8px 0 0; }
+  .tree .file { padding: 12px 20px 4px; font-size: 12px; color: var(--muted); }
+  .tree a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 20px; text-decoration: none; color: inherit; }
+  .tree .page > a { font-weight: 600; }
+  .tree .sub > a { padding-left: 34px; color: #3d3d39; }
+  .tree a:hover { background: var(--bg); }
+  .tree a[aria-current="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 2px 0 var(--accent); }
   .tree .n { color: var(--muted); font: 12px var(--mono); }
-  main { padding: 28px 40px 80px; min-width: 0; }
-  header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-  header.top h1 { font-size: 22px; margin: 0; letter-spacing: -.02em; }
-  header.top p { margin: 0; color: var(--muted); font-size: 13px; }
-  .totals { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 28px; }
-  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; font-size: 12px; }
-  .pill b { font-family: var(--mono); font-weight: 600; }
-  section.page { margin-bottom: 36px; }
-  section.page > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; }
-  section.page > h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
-  details.sub { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; scroll-margin-top: 16px; }
-  details.sub > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }
-  details.sub > summary::-webkit-details-marker { display: none; }
-  details.sub > summary::before { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; flex: none; }
-  details.sub[open] > summary::before { transform: rotate(45deg); }
+
+  main { padding: 28px 40px 48px; min-width: 0; }
+  .top h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: -.01em; }
+  .top p { margin: 0 0 22px; color: var(--muted); }
+  .top b { color: var(--ink); font-weight: 600; }
+
+  .labels { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px 8px; margin-bottom: 32px; }
+  .labels h2 { font-size: 16px; margin: 0 0 4px; }
+  .labels > p { margin: 0 0 12px; color: var(--muted); max-width: 72ch; }
+  .labels .val { font-weight: 600; }
+  .uses a { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 4px; background: var(--bg); color: inherit; text-decoration: none; font-size: 13px; }
+  .uses a:hover { background: var(--accent-soft); color: var(--accent-ink); }
+
+  section.page { margin-bottom: 32px; }
+  section.page > h2 { font-size: 16px; margin: 0 0 2px; }
+  section.page > .meta { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  details.sub { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; scroll-margin-top: 16px; }
+  details.sub > summary { list-style: none; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 48px; border-radius: 8px; }
+  details.sub > summary:hover { background: #fafaf8; }
+  summary::-webkit-details-marker { display: none; }
+  .chev { width: 8px; height: 8px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(-45deg); flex: none; margin: 0 2px; }
+  details[open] > summary .chev { transform: rotate(45deg); }
   summary .title { font-weight: 600; }
-  summary .dim { color: var(--muted); font: 12px var(--mono); }
-  summary .counts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  summary .counts span { font-size: 12px; color: #3d3d39; background: var(--bg); padding: 1px 8px; border-radius: 4px; }
-  .body { display: grid; grid-template-columns: minmax(280px, 42%) 1fr; gap: 24px; padding: 4px 18px 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+  summary .counts { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .body { display: grid; grid-template-columns: minmax(260px, 40%) minmax(0, 1fr); gap: 24px; padding: 16px; border-top: 1px solid var(--line); }
+
   .shot { position: sticky; top: 16px; align-self: start; }
-  .shot .frame { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
-  .shot img { display: block; width: 100%; height: auto; }
-  .shot .box { position: absolute; border: 2px solid var(--accent); background: var(--hi); border-radius: 2px; pointer-events: none; display: none; }
-  .shot a { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .frame { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+  .frame .state { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--muted); font-size: 13px; }
+  .frame img { position: relative; display: block; width: 100%; height: auto; }
+  .frame.failed img { visibility: hidden; }
+  /* Same dashed purple outline FigCraft draws around components on its canvas; the white edge keeps it visible on dark areas. */
+  .box { position: absolute; display: none; border: 2px dashed var(--accent); box-shadow: 0 0 0 1px #fff, inset 0 0 0 1px #fff; background: rgba(124, 58, 237, .16); pointer-events: none; }
+  .caption { margin: 6px 0 0; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .caption b { color: var(--ink); font-weight: 600; }
+  .shot a { font-size: 13px; color: var(--accent-ink); }
+
   .groups details { border-bottom: 1px solid var(--line); }
   .groups details:last-child { border-bottom: 0; }
-  .groups summary { cursor: pointer; padding: 8px 0; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .groups summary { padding: 8px 0; font-weight: 600; display: flex; gap: 8px; align-items: center; min-height: 40px; }
   .groups summary i { font-style: normal; font: 12px var(--mono); color: var(--muted); }
-  .groups summary .tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
-  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
-  td { padding: 5px 8px 5px 0; border-bottom: 1px solid #f0efeb; vertical-align: top; }
+  .tag { font-size: 12px; font-weight: 500; padding: 0 6px; border: 1px dashed var(--accent); border-radius: 4px; color: var(--accent-ink); }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 4px 8px 4px 0; border-bottom: 1px solid #f0efeb; vertical-align: top; }
   tr.obj:hover td, tr.obj.on td { background: var(--accent-soft); }
-  td.mono, .mono { font-family: var(--mono); font-size: 12px; }
-  td .where { display: block; color: var(--muted); font-size: 11px; }
-  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); vertical-align: -2px; margin-right: 5px; }
-  .txt { max-width: 34ch; overflow-wrap: anywhere; }
-  .loose { color: var(--muted); font-size: 12px; margin: -4px 0 10px; }
-  .empty { color: var(--muted); padding: 40px 0; }
-  .labels { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 6px; margin-bottom: 32px; }
-  .labels h2 { font-size: 15px; margin: 0 0 2px; }
-  .labels p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
-  .labels td { padding: 7px 10px 7px 0; }
-  .labels .val { font-weight: 600; }
-  .labels .uses a { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 4px; background: var(--bg); text-decoration: none; font-size: 12px; }
-  .labels .uses a:hover { background: var(--accent-soft); color: var(--accent); }
-  .vtag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pick { all: unset; cursor: pointer; display: inline; text-align: left; overflow-wrap: anywhere; border-radius: 3px; }
+  .pick:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+  .pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .where { display: block; color: var(--muted); font-size: 12px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--edge); vertical-align: -2px; margin-right: 5px; }
+  .none { color: var(--muted); }
+  .txt { max-width: 36ch; overflow-wrap: anywhere; }
+  .vtag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; white-space: nowrap; }
   mark { background: #fde68a; color: inherit; border-radius: 2px; }
-  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } nav { position: static; height: auto; } .body { grid-template-columns: 1fr; } .shot { position: static; } main { padding: 20px; }
-    nav { padding-bottom: 8px; } .tree { max-height: 30vh; overflow: auto; border-top: 1px solid var(--line); }
-    details.sub > summary { flex-wrap: wrap; } summary .counts { margin-left: 19px; width: 100%; justify-content: flex-start; } }
+
+  .empty { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; max-width: 60ch; }
+  .empty h2 { font-size: 16px; margin: 0 0 4px; }
+  .empty p { margin: 0 0 12px; color: var(--muted); }
+  .btn { font: inherit; padding: 8px 14px; min-height: 40px; border: 1px solid var(--edge); border-radius: 6px; background: #fff; color: var(--ink); }
+  .btn:hover { background: var(--bg); }
+  .btn:active { background: var(--line); }
+  footer { grid-column: 2; padding: 0 40px 32px; color: var(--muted); font-size: 13px; }
+  footer p { margin: 0 0 2px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chev { transition: transform .15s; }
+  }
+  @media (max-width: 1100px) {
+    .body { grid-template-columns: 1fr; }
+    .shot { position: static; }
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+    .tree { max-height: 40vh; overflow: auto; }
+    .tree a, .uses a, .groups summary, .skip { min-height: 44px; align-items: center; }
+    .shot a { display: inline-flex; align-items: center; min-height: 44px; }
+    .uses a { display: inline-flex; }
+    .find input { min-height: 44px; }
+    main { padding: 20px 16px 32px; }
+    footer { grid-column: 1; padding: 0 16px 24px; }
+    summary .counts { margin-left: 22px; width: 100%; }
+    .body { padding: 12px; }
+    /* Tables become one card per object: each cell is labelled by its column name. */
+    table, tbody, tr, td { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    td { border: 0; padding: 2px 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; max-width: none; }
+    td.txt { max-width: none; }
+    td::before { content: attr(data-label); color: var(--muted); font-size: 12px; padding-top: 2px; }
+    .pick { display: block; min-height: 44px; display: flex; align-items: center; }
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Langsung ke isi</a>
 <div class="app">
-  <nav>
-    <div class="brand"><b>Figpulu</b> · Inventory<small id="gen"></small></div>
-    <input class="search" id="q" type="search" placeholder="Cari teks, nama layer, warna…" autocomplete="off">
+  <nav aria-label="Daftar halaman">
+    <div class="brand">Figpulu <span>· Inventory</span></div>
+    <div class="find" role="search">
+      <label for="q">Cari teks, nama layer atau warna</label>
+      <input id="q" type="search" autocomplete="off" spellcheck="false">
+    </div>
     <ul class="tree" id="tree"></ul>
   </nav>
-  <main id="main"></main>
+  <main id="main" tabindex="-1"></main>
+  <footer id="foot"></footer>
 </div>
 <script type="application/json" id="data">/*INVENTORY*/null</script>
 <script>
-const DATA = JSON.parse(document.getElementById('data').textContent);
+let DATA = null;
+try { DATA = JSON.parse(document.getElementById('data').textContent); } catch {}
 const ORDER = ['Button', 'Input', 'Chip', 'Variant', 'Text', 'Rectangle', 'Shape', 'Container'];
 const rank = (c) => { const i = ORDER.indexOf(c); return i < 0 ? 3.5 : i; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const sw = (c) => c ? `<span class="sw" style="background:${esc(c)}"></span><span class="mono">${esc(c)}</span>` : '<span class="mono" style="color:#aaa">—</span>';
+const slug = (s) => String(s).normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+const sw = (c) => c ? `<span class="sw" style="background:${esc(c)}"></span><span class="mono">${esc(c)}</span>` : '<span class="none">tidak ada</span>';
 const size = (o) => `${o.w}×${o.h}`;
+const subId = (f, id) => `s-${slug(f.name)}-${id}`;
 let query = '';
 
 function groupsOf(objs) {
@@ -107,111 +167,164 @@ function groupsOf(objs) {
 }
 function hay(o) { return [o.name, o.text, o.variable, o.fill, o.stroke, o.variant, o.font, o.path, ...Object.values(o.props || {})].join(' ').toLowerCase(); }
 function hl(s) {
-  const t = esc(s);
-  if (!query) return t;
-  const i = String(s ?? '').toLowerCase().indexOf(query);
-  if (i < 0) return t;
-  const raw = String(s);
+  const raw = String(s ?? '');
+  const i = query ? raw.toLowerCase().indexOf(query) : -1;
+  if (i < 0) return esc(raw);
   return esc(raw.slice(0, i)) + '<mark>' + esc(raw.slice(i, i + query.length)) + '</mark>' + esc(raw.slice(i + query.length));
 }
-function where(o) { return o.path ? `<span class="where">${hl(o.path)}</span>` : ''; }
+const where = (o) => o.path ? `<span class="where">${hl(o.path)}</span>` : '';
+// The first cell of every row is a button: click, tap, hover or keyboard focus marks the object on the PNG.
+const pick = (o, label) => `<button type="button" class="pick" data-id="${o.id}">${hl(label)}</button>`;
 
+function table(cols, objs, cells) {
+  return `<table><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${objs.map((o) =>
+    `<tr class="obj" data-id="${o.id}">${cells(o).map((v, i) => `<td data-label="${cols[i]}"${i === 0 ? ' class="txt"' : ''}><div>${v}</div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
 function rows(cat, objs) {
-  const comp = objs[0].kind === 'component';
-  if (comp) return `<table><thead><tr><th>Layer</th><th>Varian</th><th>Isi</th><th>Ukuran</th><th>Fill</th></tr></thead><tbody>${objs.map((o) =>
-    `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${hl((o.variant || '').replace(/^[^=]*=/, ''))}</td><td class="txt">${hl(o.text ?? '')}${o.opacity < 1 ? ` <span class="mono" style="color:#999">opacity ${o.opacity}</span>` : ''}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td></tr>`).join('')}</tbody></table>`;
-  if (cat === 'Text') return `<table><thead><tr><th>Teks</th><th>Font</th><th>Warna</th><th>Layer</th></tr></thead><tbody>${objs.map((o) =>
-    `<tr class="obj" data-id="${o.id}"><td class="txt">${hl(o.text)}${o.variable ? `<span class="vtag" title="Teks ini diambil dari label ${esc(o.variable)}">label: ${esc(o.variable.split('/').pop())}</span>` : ''}</td><td class="mono">${hl(o.font)}</td><td>${sw(o.fill)}</td><td>${hl(o.name)}${where(o)}</td></tr>`).join('')}</tbody></table>`;
-  if (cat === 'Rectangle') return `<table><thead><tr><th>Layer</th><th>Ukuran</th><th>Fill</th><th>Stroke</th><th>Radius</th></tr></thead><tbody>${objs.map((o) =>
-    `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td><td>${sw(o.stroke)}</td><td class="mono">${Array.isArray(o.radius) ? o.radius.join(' ') : o.radius}</td></tr>`).join('')}</tbody></table>`;
-  return `<table><thead><tr><th>Layer</th><th>Jenis</th><th>Ukuran</th><th>Fill</th></tr></thead><tbody>${objs.map((o) =>
-    `<tr class="obj" data-id="${o.id}"><td>${hl(o.name)}${where(o)}</td><td class="mono">${esc(o.shape || (o.children != null ? o.children + ' isi' : o.category))}</td><td class="mono">${size(o)}</td><td>${sw(o.fill)}</td></tr>`).join('')}</tbody></table>`;
+  if (objs[0].kind === 'component') {
+    return table(['Layer', 'Varian', 'Isi', 'Ukuran', 'Fill'], objs, (o) => [
+      pick(o, o.name) + where(o), `<span class="mono">${hl((o.variant || '').replace(/^[^=]*=/, ''))}</span>`,
+      hl(o.text ?? '') + (o.opacity < 1 ? ` <span class="none">(opacity ${o.opacity})</span>` : ''),
+      `<span class="mono">${size(o)}</span>`, sw(o.fill)]);
+  }
+  if (cat === 'Text') {
+    return table(['Teks', 'Font', 'Warna', 'Layer'], objs, (o) => [
+      pick(o, o.text) + (o.variable ? `<span class="vtag" title="Teks ini diambil dari label ${esc(o.variable)}">label: ${esc(o.variable.split('/').pop())}</span>` : ''),
+      `<span class="mono">${hl(o.font)}</span>`, sw(o.fill), hl(o.name) + where(o)]);
+  }
+  if (cat === 'Rectangle') {
+    return table(['Layer', 'Ukuran', 'Fill', 'Stroke', 'Radius'], objs, (o) => [
+      pick(o, o.name) + where(o), `<span class="mono">${size(o)}</span>`, sw(o.fill), sw(o.stroke),
+      `<span class="mono">${Array.isArray(o.radius) ? o.radius.join(' ') : o.radius}</span>`]);
+  }
+  return table(['Layer', 'Jenis', 'Ukuran', 'Fill'], objs, (o) => [
+    pick(o, o.name) + where(o), `<span class="mono">${esc(o.shape || (o.children != null ? o.children + ' isi' : o.category))}</span>`,
+    `<span class="mono">${size(o)}</span>`, sw(o.fill)]);
 }
 
-function labelsSection() {
-  const out = [];
-  for (const f of DATA.files) {
-    const vars = (f.variables || []).filter((v) => v.type === 'string' && (!query || [v.name, ...Object.values(v.values)].join(' ').toLowerCase().includes(query)));
-    if (!vars.length) continue;
-    const subName = new Map(f.pages.flatMap((p) => p.subpages.map((s) => [s.id, s.name])));
-    out.push(`<section class="labels" id="labels-${esc(f.name)}"><h2>Label field · ${esc(f.name)}</h2>
-      <p>Satu label dipakai di banyak halaman. Ubah sekali dan semua halaman di kolom "Dipakai di" ikut berubah:
-      <code class="mono">node scripts/figpulu-label.mjs "No. Order" "Nama baru"</code>, atau minta ke Claude: <i>"figpulu, ganti label No. Order jadi …"</i>.</p>
-      <table><thead><tr><th>Label</th><th>Nilai sekarang</th><th>Dipakai di</th><th>Layer</th></tr></thead><tbody>${vars.map((v) => {
-        const subs = [...new Map(v.uses.map((u) => [u.subpageId, u])).values()]
-          .sort((a, b) => a.pageId - b.pageId || String(a.subpage).localeCompare(String(b.subpage), 'id', { numeric: true }));
-        return `<tr><td>${hl(v.name.split('/').pop())}<span class="where">${esc(v.collection)} / ${esc(v.name)}</span></td>
-          <td class="val">${hl(Object.values(v.values)[0])}</td>
-          <td class="uses">${subs.map((u) => `<a href="#s-${esc(f.name)}-${u.subpageId}" data-sub="s-${esc(f.name)}-${u.subpageId}" title="${esc(v.uses.filter((x) => x.subpageId === u.subpageId).map((x) => x.layer).join(', '))}">${esc(subName.get(u.subpageId) || u.subpage)}</a>`).join('')}</td>
-          <td class="mono">${v.uses.length}</td></tr>`;
-      }).join('')}</tbody></table></section>`);
-  }
-  return out.join('');
+function labelsSection(f) {
+  const vars = (f.variables || []).filter((v) => v.type === 'string' &&
+    (!query || [v.name, ...Object.values(v.values)].join(' ').toLowerCase().includes(query)));
+  if (!vars.length) return '';
+  const subName = new Map(f.pages.flatMap((p) => p.subpages.map((s) => [s.id, s.name])));
+  return `<section class="labels" id="labels-${slug(f.name)}" aria-labelledby="labels-h-${slug(f.name)}">
+    <h2 id="labels-h-${slug(f.name)}">Label field</h2>
+    <p>Nama field disimpan sekali dan dipakai di semua halaman di kolom "Dipakai di". Ganti di satu tempat:
+    <code>node scripts/figpulu-label.mjs "No. Order" "Nama baru"</code>, atau minta ke Claude: "figpulu, ganti label No. Order jadi …".</p>
+    <table><thead><tr><th scope="col">Label</th><th scope="col">Nilai sekarang</th><th scope="col">Dipakai di</th><th scope="col">Layer</th></tr></thead><tbody>${vars.map((v) => {
+      const subs = [...new Map(v.uses.map((u) => [u.subpageId, u])).values()]
+        .sort((a, b) => a.pageId - b.pageId || String(a.subpage).localeCompare(String(b.subpage), 'id', { numeric: true }));
+      return `<tr><td data-label="Label"><div>${hl(v.name.split('/').pop())}<span class="where">${esc(v.name)}</span></div></td>
+        <td data-label="Nilai" class="val">${hl(Object.values(v.values)[0])}</td>
+        <td data-label="Dipakai di" class="uses"><div>${subs.map((u) => `<a href="#${subId(f, u.subpageId)}" title="Layer: ${esc(v.uses.filter((x) => x.subpageId === u.subpageId).map((x) => x.layer).join(', '))}">${esc(subName.get(u.subpageId) || u.subpage)}</a>`).join('')}</div></td>
+        <td data-label="Layer"><span class="mono">${v.uses.length}</span></td></tr>`;
+    }).join('')}</tbody></table></section>`;
 }
 
 function render() {
-  const tree = [], main = [];
+  const main = document.getElementById('main');
+  const treeEl = document.getElementById('tree');
+  if (!DATA || !Array.isArray(DATA.files)) {
+    treeEl.innerHTML = '';
+    main.innerHTML = `<div class="empty" role="alert"><h2>Data inventory tidak terbaca</h2>
+      <p>File ini dibuat tanpa data atau rusak. Buat ulang dengan <code>node scripts/figpulu-inventory.mjs</code>.</p></div>`;
+    return;
+  }
+  if (!DATA.files.length) {
+    main.innerHTML = `<div class="empty"><h2>Belum ada desain</h2>
+      <p>Simpan file .figcraft di <code>design/figcraft/</code>, lalu jalankan <code>node scripts/figpulu-inventory.mjs</code>.</p></div>`;
+    return;
+  }
+  const tree = [], body = [];
   const totals = new Map();
   let shown = 0;
   for (const f of DATA.files) {
+    const lab = labelsSection(f);
+    const parts = [];
     tree.push(`<li class="file">${esc(f.name)}</li>`);
-    if ((f.variables || []).some((v) => v.type === 'string')) tree.push(`<li class="page"><a href="#labels-${esc(f.name)}">Label field<span class="n">${f.variables.filter((v) => v.type === 'string').length}</span></a></li>`);
+    if (lab) tree.push(`<li class="page"><a href="#labels-${slug(f.name)}">Label field<span class="n">${f.variables.filter((v) => v.type === 'string').length}</span></a></li>`);
     for (const p of f.pages) {
       const subs = p.subpages.map((s) => ({ ...s, objs: query ? s.objects.filter((o) => hay(o).includes(query)) : s.objects }))
         .filter((s) => !query || s.objs.length || s.name.toLowerCase().includes(query));
       if (!subs.length) continue;
-      const pid = `p-${f.name}-${p.id}`;
+      const pid = `p-${slug(f.name)}-${p.id}`;
       tree.push(`<li class="page"><a href="#${pid}">${esc(p.name)}<span class="n">${subs.length}</span></a></li>`);
-      main.push(`<section class="page" id="${pid}"><h2>${esc(p.name)} <span>${subs.length} sub page · ${esc(f.file)}</span></h2>`);
-      if (p.loose.length && !query) main.push(`<p class="loose">Di luar frame: ${p.loose.map((l) => esc(l.text || l.name)).join(' · ')}</p>`);
+      parts.push(`<section class="page" id="${pid}"><h2>${esc(p.name)}</h2><p class="meta">${subs.length} sub page${p.loose.length && !query ? ` · di luar frame: ${p.loose.map((l) => esc(l.text || l.name)).join(' · ')}` : ''}</p>`);
       for (const s of subs) {
-        shown++;
-        const sid = `s-${f.name}-${s.id}`;
+        const sid = subId(f, s.id);
         const groups = groupsOf(s.objs);
         for (const [c, l] of groups) totals.set(c, (totals.get(c) || 0) + l.length);
-        tree.push(`<li class="sub"><a href="#${sid}" data-sub="${sid}"><span>${esc(s.name)}</span><span class="n">${s.objs.length}</span></a></li>`);
-        main.push(`<details class="sub" id="${sid}" data-w="${s.w}" data-h="${s.h}"${query ? ' open' : ''}>
-          <summary><span class="title">${hl(s.name)}</span><span class="dim">${s.w}×${s.h}</span>
-            <span class="counts">${groups.map(([c, l]) => `<span>${esc(c)} ${l.length}</span>`).join('')}</span></summary>
+        tree.push(`<li class="sub"><a href="#${sid}"><span>${esc(s.name)}</span><span class="n">${s.objs.length}</span></a></li>`);
+        const firstImg = shown === 0;
+        shown++;
+        parts.push(`<details class="sub" id="${sid}" data-w="${s.w}" data-h="${s.h}"${query ? ' open' : ''}>
+          <summary><span class="chev" aria-hidden="true"></span><span class="title">${hl(s.name)}</span><span class="mono">${s.w}×${s.h}</span>
+            <span class="counts">${groups.map(([c, l]) => `${esc(c)} ${l.length}`).join(' · ')}</span></summary>
           <div class="body">
-            <div class="shot"><div class="frame"><img loading="lazy" src="${esc(s.thumb)}" alt="${esc(s.name)}"><div class="box"></div></div>
-              <a href="${esc(s.thumb)}" target="_blank" rel="noopener">Buka PNG ukuran penuh</a></div>
-            <div class="groups">${groups.map(([c, l]) => `<details${l[0].kind === 'component' || query ? ' open' : ''}><summary>${esc(c)} <i>${l.length}</i>${l[0].kind === 'component' && c !== 'Variant' ? '<span class="tag">komponen</span>' : ''}</summary>${rows(c, l)}</details>`).join('')}</div>
+            <figure class="shot" style="margin:0">
+              <div class="frame"><span class="state">Memuat gambar…</span>
+                <img src="${esc(s.thumb)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" alt="Tampilan ${esc(s.name)}" ${firstImg ? 'fetchpriority="high"' : 'loading="lazy"'}
+                  onerror="this.parentNode.classList.add('failed');this.previousElementSibling.textContent='Gambar tidak ada. Buat ulang inventory: node scripts/figpulu-inventory.mjs'">
+                <div class="box"></div></div>
+              <figcaption class="caption" aria-live="polite">Pilih objek di daftar untuk menandainya di gambar.</figcaption>
+              <a href="${esc(s.thumb)}" target="_blank" rel="noopener">Buka PNG ukuran penuh<span class="sr-only"> (tab baru)</span></a>
+            </figure>
+            <div class="groups">${groups.map(([c, l]) => `<details${l[0].kind === 'component' || query ? ' open' : ''}><summary><span class="chev" aria-hidden="true"></span>${esc(c)} <i>${l.length}</i>${l[0].kind === 'component' && c !== 'Variant' ? '<span class="tag">komponen</span>' : ''}</summary>${rows(c, l)}</details>`).join('')}</div>
           </div></details>`);
-        s.objs.forEach((o) => { objIndex.set(`${sid}:${o.id}`, o); });
+        s.objs.forEach((o) => objIndex.set(`${sid}:${o.id}`, o));
       }
-      main.push('</section>');
+      parts.push('</section>');
     }
+    if (lab || parts.length) body.push(lab, ...parts);
   }
-  document.getElementById('tree').innerHTML = tree.join('');
-  const tot = [...totals.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
-  document.getElementById('main').innerHTML = `<header class="top"><h1>Inventory desain</h1><p>${shown} sub page · klik baris untuk menandai objeknya di gambar</p></header>
-    <div class="totals">${tot.map(([c, n]) => `<span class="pill">${esc(c)} <b>${n}</b></span>`).join('')}</div>` + labelsSection() + (main.join('') || '<p class="empty">Tidak ada yang cocok.</p>');
+  treeEl.innerHTML = tree.join('');
+  const tot = [...totals.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([c, n]) => `${esc(c)} <b>${n}</b>`).join(' · ');
+  main.innerHTML = `<header class="top"><h1>Inventory desain</h1><p>${shown} sub page${tot ? `: ${tot}` : ''}</p></header>` +
+    (body.join('') || `<div class="empty"><h2>Tidak ada yang cocok dengan "${esc(query)}"</h2>
+      <p>Pencarian melihat teks, nama layer, varian, font dan warna (mis. #C8102E).</p>
+      <button type="button" class="btn" id="clear">Hapus pencarian</button></div>`);
+  markCurrent();
 }
 
 const objIndex = new Map();
-function mark(row) {
-  const sub = row.closest('details.sub');
-  const o = objIndex.get(`${sub.id}:${row.dataset.id}`);
-  const box = sub.querySelector('.box');
+function mark(btn) {
+  const sub = btn.closest('details.sub');
+  const o = objIndex.get(`${sub.id}:${btn.dataset.id}`);
   if (!o) return;
+  const box = sub.querySelector('.box');
   const w = +sub.dataset.w, h = +sub.dataset.h;
   Object.assign(box.style, { display: 'block', left: `${o.x / w * 100}%`, top: `${o.y / h * 100}%`,
-    width: `${Math.max(o.w / w * 100, .4)}%`, height: `${Math.max(o.h / h * 100, .4)}%` });
+    width: `${Math.max(o.w / w * 100, .6)}%`, height: `${Math.max(o.h / h * 100, .6)}%` });
+  sub.querySelector('.caption').innerHTML = `Ditandai: <b>${esc(o.name)}</b> · x ${o.x}, y ${o.y} · ${size(o)}`;
+  sub.querySelectorAll('tr.obj.on').forEach((r) => r.classList.remove('on'));
+  btn.closest('tr').classList.add('on');
 }
-document.addEventListener('mouseover', (e) => { const r = e.target.closest('tr.obj'); if (r) mark(r); });
+function markCurrent() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  document.querySelectorAll('.tree a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${id}`));
+  document.querySelectorAll('.tree a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'true'));
+}
+function openTarget() {
+  const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (el && el.tagName === 'DETAILS') el.open = true;
+  markCurrent();
+}
 document.addEventListener('click', (e) => {
-  const r = e.target.closest('tr.obj');
-  if (r) { document.querySelectorAll('tr.obj.on').forEach((x) => x.classList.remove('on')); r.classList.add('on'); mark(r); }
-  const a = e.target.closest('a[data-sub]');
-  if (a) { const d = document.getElementById(a.dataset.sub); if (d) d.open = true;
-    document.querySelectorAll('.tree a.on').forEach((x) => x.classList.remove('on')); a.classList.add('on'); }
+  const b = e.target.closest('.pick');
+  if (b) mark(b);
+  if (e.target.id === 'clear') { const q = document.getElementById('q'); q.value = ''; query = ''; render(); q.focus(); }
 });
+document.addEventListener('focusin', (e) => { if (e.target.classList.contains('pick')) mark(e.target); });
+document.addEventListener('mouseover', (e) => { const r = e.target.closest('tr.obj'); if (r) mark(r.querySelector('.pick')); });
+window.addEventListener('hashchange', openTarget);
 document.getElementById('q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
-document.getElementById('gen').textContent = `Dibuat ${new Date(DATA.generated).toLocaleString('id-ID')} · figcraft-cli ${DATA.figcraftCli}`;
+if (DATA && DATA.generated) {
+  document.getElementById('foot').innerHTML = `<p>Dibuat ${esc(new Date(DATA.generated).toLocaleString('id-ID'))} dari ${DATA.files.map((f) => `<code>${esc(f.file)}</code>`).join(', ')} dengan figcraft-cli ${esc(DATA.figcraftCli)}.</p>
+    <p>Buat ulang: <code>node scripts/figpulu-inventory.mjs</code></p>`;
+}
 render();
-const first = document.querySelector('details.sub'); if (first && !location.hash) first.open = true;
-if (location.hash) { const d = document.querySelector(location.hash); if (d && d.tagName === 'DETAILS') d.open = true; }
+if (location.hash) openTarget();
+else { const first = document.querySelector('details.sub'); if (first) first.open = true; }
 </script>
 </body>
 </html>
