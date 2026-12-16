@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Figpulu inventory: lists every page, sub page (top-level frame) and the objects inside it
 // (component instances such as Button/Input/Chip, text, rectangles, shapes, containers) for each
-// .figcraft file under design/figcraft/, with a PNG of each sub page.
+// .figcraft file under design/figcraft/, with a PNG of each sub page, plus every button ID (Button
+// instances named BTN-<PAGE>-<ACTION>) with the sub pages, rows and layers it is used on and its label variable.
 //
 //   node scripts/figpulu-inventory.mjs [--src design/figcraft] [--out design/figcraft/inventory]
 //
@@ -53,6 +54,10 @@ const round = (n) => Math.round(n * 10) / 10;
 const slug = (s) => s.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'x';
 
 let varNames = {};
+let varCols = {};
+// Button instances are named by a fixed ID, BTN-<PAGE>-<ACTION>; a button repeated on table rows adds " (R1)".
+const BUTTON_ROW = /^(.*?)\s*\((R\d+)\)$/;
+const propVariable = (c) => Object.entries(c.boundVariables || {}).find(([k]) => k.startsWith('componentProperties/'))?.[1];
 
 function collect(node, origin, trail, sets, out) {
   for (const c of node.children || []) {
@@ -66,9 +71,16 @@ function collect(node, origin, trail, sets, out) {
       const set = sets.get(c.mainComponent);
       const props = c.componentProperties || {};
       const text = Object.values(props).find((v) => typeof v === 'string') ?? null;
-      out.push({ ...base, category: set?.name ?? c.mainComponentName ?? 'Instance', kind: 'component',
+      const category = set?.name ?? c.mainComponentName ?? 'Instance';
+      const vid = [propVariable(c)].flat()[0];
+      const extra = { variable: varNames[vid] ?? null, varCollection: varCols[vid] ?? null };
+      if (category === 'Button') {
+        const m = BUTTON_ROW.exec(c.name);
+        Object.assign(extra, { btnId: m ? m[1] : c.name, row: m ? m[2] : null });
+      }
+      out.push({ ...base, category, kind: 'component',
         variant: c.mainComponentName ?? null, props, text, fill: solid(c.fills), stroke: solid(c.strokes),
-        opacity: c.opacity ?? 1 });
+        opacity: c.opacity ?? 1, ...extra });
     } else if (c.type === 'COMPONENT') {
       out.push({ ...base, category: 'Variant', kind: 'component', variant: c.name, fill: solid(c.fills),
         stroke: solid(c.strokes) });
@@ -77,7 +89,8 @@ function collect(node, origin, trail, sets, out) {
         font: [c.fontFamily, c.fontStyle, c.fontSize].filter(Boolean).join(' '),
         fontFamily: c.fontFamily ?? null, fontStyle: c.fontStyle ?? null, fontSize: c.fontSize ?? null,
         textCase: c.textCase ?? null,
-        variable: varNames[c.boundVariables?.characters] ?? null });
+        variable: varNames[c.boundVariables?.characters] ?? null,
+        varCollection: varCols[c.boundVariables?.characters] ?? null });
     } else if (c.type === 'RECTANGLE') {
       out.push({ ...base, category: 'Rectangle', kind: 'rect', fill: solid(c.fills), stroke: solid(c.strokes),
         radius: c.cornerRadius ?? 0 });
@@ -104,6 +117,28 @@ function componentSets(node, sets, page) {
       componentSets(c, sets, page);
     }
   }
+}
+
+// Every button ID with each place it is used (sub page, table row, layer id) and the label variable
+// its text comes from, if any. Order: pages, then sub pages and layers as they appear.
+function buttonIndex(entry) {
+  const byVar = new Map(entry.variables.map((v) => [v.name, v]));
+  const ids = new Map();
+  for (const page of entry.pages) for (const sub of page.subpages) for (const o of sub.objects) {
+    if (!o.btnId) continue;
+    const b = ids.get(o.btnId) || ids.set(o.btnId, { id: o.btnId, page: page.name, pageId: page.id, texts: [],
+      variants: [], labels: [], uses: [] }).get(o.btnId);
+    const v = o.variable ? byVar.get(o.variable) : null;
+    const variant = (o.variant || '').replace(/^[^=]*=/, '');
+    if (o.text != null && !b.texts.includes(o.text)) b.texts.push(o.text);
+    if (variant && !b.variants.includes(variant)) b.variants.push(variant);
+    if (v && !b.labels.some((l) => l.name === v.name)) {
+      b.labels.push({ name: v.name, collection: v.collection, value: Object.values(v.values)[0] ?? null });
+    }
+    b.uses.push({ page: page.name, pageId: page.id, subpage: sub.name, subpageId: sub.id, layer: o.name,
+      layerId: o.id, row: o.row, text: o.text, variant, variable: v?.name ?? null });
+  }
+  return [...ids.values()];
 }
 
 // ---------------------------------------------------------------- walk the files
@@ -133,6 +168,7 @@ for (const [fi, file] of files.entries()) {
     uses: uses[v.id] || [],
   }));
   varNames = Object.fromEntries(variables.map((v) => [v.id, v.name]));
+  varCols = Object.fromEntries(variables.map((v) => [v.id, v.collection]));
 
   const entry = { file: rel, name: path.basename(file, '.figcraft'), variables, pages: [] };
   for (const tree of trees) {
@@ -157,6 +193,7 @@ for (const [fi, file] of files.entries()) {
     }
     entry.pages.push(page);
   }
+  entry.buttons = buttonIndex(entry);
   inventory.files.push(entry);
   console.error(`${rel}: ${entry.pages.length} pages, ${entry.pages.reduce((n, p) => n + p.subpages.length, 0)} sub pages`);
 }
