@@ -78,6 +78,16 @@ function collect(node, origin, trail, sets, out) {
         const m = BUTTON_ROW.exec(c.name);
         Object.assign(extra, { btnId: m ? m[1] : c.name, row: m ? m[2] : null });
       }
+      // A fixed-width instance that clips its content cuts off a longer label: keep its width, side
+      // padding and the width of the text layer showing the label, so the page can warn before a change.
+      if (c.sizing?.horizontal === 'fixed' && c.clip && text != null) {
+        const prop = Object.keys(props).find((k) => props[k] === text);
+        const label = (c.children || []).find((k) => k.type === 'TEXT' && k.name === prop) ||
+          (c.children || []).find((k) => k.type === 'TEXT');
+        const pad = c.layout?.padding || [];
+        Object.assign(extra, { fixedW: round(c.width), padX: (pad[1] || 0) + (pad[3] || 0),
+          labelW: label ? round(label.width) : null });
+      }
       out.push({ ...base, category, kind: 'component',
         variant: c.mainComponentName ?? null, props, text, fill: solid(c.fills), stroke: solid(c.strokes),
         opacity: c.opacity ?? 1, ...extra });
