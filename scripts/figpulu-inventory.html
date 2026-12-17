@@ -87,7 +87,16 @@
   .val .comp-name, .row:hover .comp-name, .links a:hover .comp-name { color: var(--purple-text); } /* #B67EFF is 4.14:1 on raised */
   .ic { width: 14px; height: 14px; color: var(--muted); }
   .ic.comp { color: var(--purple); }
-  .badge { font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--canvas); color: var(--ink); white-space: nowrap; }
+  /* Tombol view: the ID on the first line, its text under it */
+  .row .two { display: flex; flex-direction: column; min-width: 0; padding: 6px 0; line-height: 1.3; }
+  .row .two .t { max-width: none; }
+  .row .two .s { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grp { color: var(--muted); font-weight: 600; margin: 10px 0 4px 8px; }
+  .grp:first-child { margin-top: 0; }
+  .links a[aria-current="true"] { background: var(--green-soft); }
+  .links a .u { display: flex; flex-direction: column; min-width: 0; padding: 5px 0; line-height: 1.3; }
+  .links a .u .s { color: var(--muted); }
+  .badge { flex: none; font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--canvas); color: var(--ink); white-space: nowrap; }
   .row.sel .badge { background: var(--panel); }
 
   /* Canvas: the one bold element. Click an object on the screenshot to select it. */
@@ -131,7 +140,9 @@
   .f { display: block; }
   .f .l { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
   .val { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 0 8px; border-radius: 5px; background: var(--raised); overflow-wrap: anywhere; }
-  button.val:hover { background: var(--line); }
+  button.val:hover, a.val:hover { background: var(--line); }
+  a.val { color: inherit; text-decoration: none; }
+  a.val .go { margin-left: auto; color: var(--muted); }
   button.val:active { background: var(--canvas); } /* darker, not lighter: muted text drops under 4.5:1 above #444 */
   .val .k { color: var(--muted); }
   .wide { grid-column: 1 / -1; }
@@ -169,7 +180,7 @@
     .tab { min-width: 0; }
     .ed { display: flex; flex-direction: column; height: auto; }
     .rail { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px; }
-    .rail button { width: auto; min-width: 88px; min-height: 48px; }
+    .rail button { width: auto; flex: 1 1 0; max-width: 96px; min-height: 48px; }
     .left { order: 1; border-right: 0; max-height: 46vh; border-bottom: 1px solid var(--line); }
     main.canvas { order: 2; padding: 16px 12px 16px; overflow: visible; }
     .right { order: 3; max-height: none; border-top: 1px solid var(--line); }
@@ -206,6 +217,7 @@
     <button type="button" data-view="file" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>File</button>
     <button type="button" data-view="assets" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5 8.5 5 5 8.5 1.5 5zM11 1.5 14.5 5 11 8.5 7.5 5zM5 7.5 8.5 11 5 14.5 1.5 11zM11 7.5 14.5 11 11 14.5 7.5 11z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Assets</button>
     <button type="button" data-view="variables" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="5" r="2" fill="currentColor"/><circle cx="11" cy="5" r="2" fill="currentColor"/><circle cx="5" cy="11" r="2" fill="currentColor"/><circle cx="11" cy="11" r="2" fill="currentColor"/></svg>Variables</button>
+    <button type="button" data-view="buttons" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 8h5" stroke="currentColor" stroke-width="1.3"/></svg>Tombol</button>
   </nav>
   <aside class="left" id="left" aria-label="Daftar"></aside>
   <main class="canvas" id="main" tabindex="-1"></main>
@@ -229,19 +241,20 @@ const I = {
   shape: '<svg class="ic" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
   cont: '<svg class="ic" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.5"/></svg>',
   page: '<svg class="ic" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.5h5l2.5 2.5v8.5h-7.5z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  btn: '<svg class="ic" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="3.5" width="12" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 7h5" stroke="currentColor" stroke-width="1.2"/></svg>',
   vari: '<svg class="ic" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2.5h8M3 7h8M3 11.5h5" stroke="currentColor" stroke-width="1.3"/></svg>',
 };
 const iconOf = (o) => o.kind === 'component' ? I.comp : o.kind === 'text' ? I.text : o.kind === 'rect' ? I.rect : o.kind === 'shape' ? I.shape : o.kind === 'container' ? I.cont : I.rect;
 const groupIcon = (c, l) => l[0].kind === 'component' ? I.comp : iconOf(l[0]);
 
 // ---------------------------------------------------------------- state (kept in the URL hash)
-const S = { f: 0, view: 'file', p: null, s: null, o: null, label: null, asset: null, zoom: 'fit', q: '', open: new Set(), copied: '' };
+const S = { f: 0, view: 'file', p: null, s: null, o: null, label: null, asset: null, btn: null, zoom: 'fit', q: '', open: new Set(), copied: '' };
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   S.f = Math.min(+h.get('f') || 0, Math.max(0, (DATA?.files?.length || 1) - 1));
-  S.view = ['file', 'assets', 'variables'].includes(h.get('v')) ? h.get('v') : 'file';
+  S.view = ['file', 'assets', 'variables', 'buttons'].includes(h.get('v')) ? h.get('v') : 'file';
   S.s = h.has('s') ? +h.get('s') : null; S.o = h.has('o') ? +h.get('o') : null;
-  S.label = h.get('l'); S.asset = h.get('a');
+  S.label = h.get('l'); S.asset = h.get('a'); S.btn = h.get('b');
   const file = DATA?.files?.[S.f];
   if (!file) return;
   const owner = file.pages.find((p) => p.subpages.some((x) => x.id === S.s));
@@ -260,7 +273,7 @@ function readHash() {
   }
 }
 const link = (over) => {
-  const st = { f: S.f, v: S.view, p: S.p, s: S.s, o: S.o, l: S.label, a: S.asset, ...over };
+  const st = { f: S.f, v: S.view, p: S.p, s: S.s, o: S.o, l: S.label, a: S.asset, b: S.btn, ...over };
   const h = new URLSearchParams();
   for (const [k, v] of Object.entries(st)) if (v != null && v !== '' && !(k === 'v' && v === 'file') && !(k === 'f' && v === 0)) h.set(k, v);
   return '#' + h.toString();
@@ -270,7 +283,7 @@ const file = () => DATA.files[S.f];
 const curPage = () => file().pages.find((p) => p.id === S.p);
 const curSub = () => curPage()?.subpages.find((x) => x.id === S.s);
 const curObj = () => curSub()?.objects.find((x) => x.id === S.o) || null;
-const hay = (o) => [o.name, o.text, o.variable, o.fill, o.stroke, o.variant, o.font, o.path, ...Object.values(o.props || {})].join(' ').toLowerCase();
+const hay = (o) => [o.name, o.text, o.variable, o.btnId, o.fill, o.stroke, o.variant, o.font, o.path, ...Object.values(o.props || {})].join(' ').toLowerCase();
 const match = (o) => !S.q || hay(o).includes(S.q);
 function groupsOf(objs) {
   const g = new Map();
@@ -306,7 +319,7 @@ function leftFile() {
       for (const o of l) {
         const label = o.kind === 'text' ? o.text : o.name;
         const extra = o.kind === 'component' && o.text ? o.text : o.kind === 'text' ? '' : '';
-        layers += `<li class="row lv3${o.id === S.o ? ' sel' : ''}${o.kind === 'component' ? ' comp' : ''}"><span class="tw" aria-hidden="true"></span><button type="button" class="main" data-key="o${o.id}" data-obj="${o.id}" data-s="${s.id}">${iconOf(o)}<span class="t${o.kind === 'component' ? ' comp-name' : ''}">${esc(label)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}${o.variable ? '<span class="badge" title="Teksnya dari Label field">label</span>' : ''}</button></li>`;
+        layers += `<li class="row lv3${o.id === S.o ? ' sel' : ''}${o.kind === 'component' ? ' comp' : ''}"><span class="tw" aria-hidden="true"></span><button type="button" class="main" data-key="o${o.id}" data-obj="${o.id}" data-s="${s.id}">${iconOf(o)}<span class="t${o.kind === 'component' ? ' comp-name' : ''}">${esc(label)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}${o.variable && o.kind === 'text' ? '<span class="badge" title="Teksnya dari Label field">label</span>' : ''}</button></li>`;
       }
     }
   }
@@ -337,10 +350,27 @@ function leftAssets() {
 }
 function leftVariables() {
   const vars = (file().variables || []).filter((v) => v.type === 'string');
-  const cols = [...new Set(vars.map((v) => v.collection))];
+  const known = ['Label field', 'Label tombol'];
+  const cols = [...new Set(vars.map((v) => v.collection))].sort((a, b) => (known.indexOf(a) + 1 || 9) - (known.indexOf(b) + 1 || 9) || a.localeCompare(b));
   if (!vars.length) return `<div class="sect"><h2>Variables</h2><p class="lmsg">Belum ada label. Lihat docs/figcraft-mcp.md bagian Labels untuk membuatnya.</p></div>`;
-  return cols.map((c) => `<div class="sect"><h2 id="h-${esc(c)}">${esc(c)} <span class="n">${vars.filter((v) => v.collection === c).length}</span></h2><ul class="list">${vars.filter((v) => v.collection === c).map((v) =>
+  return cols.map((c, i) => `<div class="sect"><h2 id="h-col${i}">${esc(c)} <span class="n">${vars.filter((v) => v.collection === c).length}</span></h2><ul class="list" aria-labelledby="h-col${i}">${vars.filter((v) => v.collection === c).map((v) =>
     `<li class="row lv1${S.label === v.name ? ' sel' : ''}"><a class="main" style="display:flex;align-items:center;gap:8px;flex:1;min-height:inherit;padding:0 8px;color:inherit;text-decoration:none" href="${link({ v: 'variables', l: v.name })}">${I.vari}<span class="t">${esc(v.name.split('/').pop())}</span><span class="n">${esc(Object.values(v.values)[0])}</span></a></li>`).join('')}</ul></div>`).join('');
+}
+const buttons = () => file().buttons || [];
+const btnHay = (b) => [b.id, ...b.texts, ...b.variants, ...b.labels.map((l) => l.name), ...b.uses.map((u) => u.subpage)].join(' ').toLowerCase();
+const btnUse = (b) => b.uses.find((u) => u.subpageId === S.s && u.layerId === S.o) || b.uses[0];
+function leftButtons() {
+  const all = buttons();
+  const shown = all.filter((b) => !S.q || btnHay(b).includes(S.q));
+  const pages = [...new Set(shown.map((b) => b.page))];
+  const list = pages.map((pg, i) => `<p class="grp" id="h-bp${i}">${esc(pg)}</p><ul class="list" aria-labelledby="h-bp${i}">${shown.filter((b) => b.page === pg).map((b) => {
+    const u = b.uses[0];
+    return `<li class="row lv1${S.btn === b.id ? ' sel' : ''}"><a class="main" data-key="b${esc(b.id)}" style="display:flex;align-items:center;gap:8px;flex:1;min-height:inherit;padding:0 8px;color:inherit;text-decoration:none" href="${link({ v: 'buttons', b: b.id, s: u.subpageId, o: u.layerId })}" ${S.btn === b.id ? 'aria-current="true"' : ''}>${I.btn}<span class="two"><span class="t">${esc(b.id)}</span><span class="s">${esc(b.texts.join(' / '))}</span></span><span class="n">${b.uses.length}<span class="sr-only"> pemakaian</span></span></a></li>`;
+  }).join('')}</ul>`).join('');
+  return `<div class="sect find" role="search"><label for="q">Cari ID, teks atau sub page</label><input id="q" type="search" value="${esc(S.q)}" autocomplete="off" spellcheck="false"></div>
+    <div class="sect"><h2>Tombol <span class="n">${S.q ? `${shown.length} dari ${all.length}` : all.length} ID</span></h2>${!all.length ?
+      '<p class="lmsg">File ini belum punya tombol ber-ID. Beri nama instance Button dengan pola BTN-&lt;PAGE&gt;-&lt;AKSI&gt;, lalu buat ulang inventory.</p>' : shown.length ? list :
+      `<p class="lmsg">Tidak ada tombol yang cocok dengan "${esc(S.q)}".</p><button type="button" class="ghost" id="clear">Hapus pencarian</button>`}</div>`;
 }
 
 // ---------------------------------------------------------------- canvas
@@ -369,11 +399,13 @@ function canvas() {
 // ---------------------------------------------------------------- design panel
 const field = (label, value, copy, cls = '') => `<div class="f ${cls}"><span class="l">${label}</span>${copy != null ?
   `<button type="button" class="val" data-copy="${esc(copy)}" title="Klik untuk menyalin">${value}</button>` : `<span class="val">${value}</span>`}</div>`;
+const linkField = (label, value, href, cls = '') => `<div class="f ${cls}"><span class="l">${label}</span><a class="val" href="${href}">${value}<span class="go" aria-hidden="true">›</span></a></div>`;
 const colour = (c) => c ? `<span class="sw" style="background:${esc(c)}"></span>${esc(c)}` : '<span class="k">tidak ada</span>';
 function rightPanel() {
   const head = '<div class="tabsr"><span>Design</span></div>';
   if (S.view === 'variables' && S.label) return head + rightLabel();
   if (S.view === 'assets' && S.asset) return head + rightAsset();
+  if (S.view === 'buttons') return head + rightButton();
   const s = curSub();
   if (!s) return head + '<div class="sect"><p class="note">Pilih frame di Layers.</p></div>';
   const o = curObj();
@@ -392,6 +424,12 @@ function rightPanel() {
     out += `<div class="sect"><h2>Komponen</h2><div class="grid">${field('Set', `<span class="comp-name">${esc(o.category)}</span>`, null)}${field('Varian', esc((o.variant || '').replace(/^[^=]*=/, '')), null)}
       ${props.map(([k, v]) => field(esc(k), esc(v), String(v), 'wide')).join('')}</div>
       ${o.category !== 'Variant' ? `<p style="margin:10px 0 0"><a class="ghost" href="${link({ v: 'assets', a: o.category })}">Lihat semua ${esc(o.category)}</a></p>` : ''}</div>`;
+  }
+  if (o.btnId) {
+    out += `<div class="sect"><h2>Tombol</h2><div class="grid">
+      ${linkField('ID tombol', esc(o.btnId), link({ v: 'buttons', b: o.btnId }), 'wide')}
+      ${o.row ? field('Baris', esc(o.row), null) : ''}${field('Layer id', esc(o.id), String(o.id), o.row ? '' : 'wide')}
+      ${o.variable ? linkField('Label terpusat', esc(o.variable), link({ v: 'variables', l: o.variable }), 'wide') : field('Label terpusat', '<span class="k">Tidak terpusat</span>', null, 'wide')}</div></div>`;
   }
   if (o.kind === 'text') {
     out += `<div class="sect"><h2>Isi teks</h2><div class="grid">${field('Teks', esc(o.text), o.text, 'wide')}</div>
@@ -417,13 +455,28 @@ function rightLabel() {
   const subName = new Map(file().pages.flatMap((p) => p.subpages.map((s) => [s.id, s])));
   const uses = [...v.uses].sort((a, b) => a.pageId - b.pageId || String(a.subpage).localeCompare(String(b.subpage), 'id', { numeric: true }));
   const subs = new Set(uses.map((u) => u.subpageId));
+  const btn = buttons().find((b) => b.labels.some((l) => l.name === v.name));
   return `<div class="sect"><div class="head">${I.vari}<h2>${esc(v.name.split('/').pop())}</h2></div><p class="kind">${esc(v.collection)} / ${esc(v.name)}</p></div>
-    <div class="sect"><h2>Nilai</h2><div class="grid">${field('Teks', esc(val), val, 'wide')}</div>
+    <div class="sect"><h2>Nilai</h2><div class="grid">${field('Teks', esc(val), val, 'wide')}${btn ? linkField('ID tombol', esc(btn.id), link({ v: 'buttons', b: btn.id }), 'wide') : ''}</div>
       <p class="note" style="margin-top:10px">Ganti sekali, semua tempat di bawah ikut berubah: <code>node scripts/figpulu-label.mjs "${esc(v.name.split('/').pop())}" "Nama baru"</code></p></div>
     <div class="sect"><h2>Dipakai di <span class="n">${uses.length} layer, ${subs.size} frame</span></h2><ul class="links">${uses.map((u) => {
       const s = subName.get(u.subpageId);
       return `<li><a href="${link({ v: 'file', s: u.subpageId, o: u.id })}"><span>${esc(s?.name || u.subpage || u.page)}</span><span class="sub">${esc(u.layer)}</span></a></li>`;
     }).join('')}</ul></div><p class="copied" aria-live="polite">${esc(S.copied)}</p>`;
+}
+function rightButton() {
+  const b = buttons().find((x) => x.id === S.btn);
+  if (!b) return `<div class="sect"><p class="note">${S.btn ? 'ID tombol ini tidak ada di file ini. ' : ''}Pilih ID tombol di panel kiri.</p></div>`;
+  const cur = btnUse(b);
+  const subs = new Set(b.uses.map((u) => u.subpageId));
+  const label = b.labels.length ? b.labels.map((l) => linkField(b.labels.length > 1 ? `Label terpusat (${esc(l.value)})` : 'Label terpusat', esc(l.name), link({ v: 'variables', l: l.name }), 'wide')).join('')
+    : field('Label terpusat', '<span class="k">Tidak terpusat</span>', null, 'wide');
+  return `<div class="sect"><div class="head">${I.btn}<h2>${esc(b.id)}</h2></div><p class="kind">Tombol di page ${esc(b.page)}</p></div>
+    <div class="sect"><h2>Isi</h2><div class="grid">${field('Teks', esc(b.texts.join(' / ')), b.texts.join(' / '), 'wide')}${field('Varian', esc(b.variants.join(' / ')), null, 'wide')}${label}</div>
+      ${b.labels.length ? '' : '<p class="note" style="margin-top:10px">Teks tombol ini diisi langsung di tiap instance, tidak dari variabel. Mengubahnya berarti mengubah tiap layer.</p>'}</div>
+    <div class="sect"><h2>Dipakai di <span class="n">${b.uses.length} layer, ${subs.size} sub page</span></h2><ul class="links">${b.uses.map((u) =>
+      `<li><a href="${link({ v: 'buttons', b: b.id, s: u.subpageId, o: u.layerId })}"${u === cur && u.subpageId === S.s && u.layerId === S.o ? ' aria-current="true"' : ''}><span class="u"><span>${esc(u.subpage)}</span><span class="s">${u.row ? `Baris ${esc(u.row)}, ` : ''}layer ${esc(u.layerId)}</span></span><span class="sub">${esc(u.text)}</span></a></li>`).join('')}</ul></div>
+    <p class="copied" aria-live="polite">${esc(S.copied)}</p>`;
 }
 function rightAsset() {
   const e = componentIndex().find((x) => x.name === S.asset);
@@ -449,9 +502,9 @@ function render() {
   const key = active?.dataset?.key || (active?.id === 'q' ? 'q' : null);
   const caret = active?.id === 'q' ? active.selectionStart : null;
   document.getElementById('files').innerHTML = DATA.files.map((f, i) =>
-    `<a class="tab" href="${link({ f: i, p: null, s: null, o: null, l: null, a: null })}" ${i === S.f ? 'aria-current="page"' : ''} style="color:inherit;text-decoration:none">${esc(f.name)}</a>`).join('');
+    `<a class="tab" href="${link({ f: i, p: null, s: null, o: null, l: null, a: null, b: null })}" ${i === S.f ? 'aria-current="page"' : ''} style="color:inherit;text-decoration:none">${esc(f.name)}</a>`).join('');
   document.querySelectorAll('.rail button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
-  left.innerHTML = S.view === 'assets' ? leftAssets() : S.view === 'variables' ? leftVariables() : leftFile();
+  left.innerHTML = S.view === 'assets' ? leftAssets() : S.view === 'variables' ? leftVariables() : S.view === 'buttons' ? leftButtons() : leftFile();
   main.innerHTML = canvas();
   main.classList.toggle('zoomed', S.zoom === 'full');
   right.innerHTML = rightPanel();
@@ -471,7 +524,7 @@ document.addEventListener('click', async (e) => {
     const id = +t.dataset.obj;
     const o = curSub()?.objects.find((x) => x.id === id);
     if (o) S.open.add(`${S.s}:${o.category}`);
-    go({ o: id });
+    go(S.view === 'buttons' && o?.btnId ? { o: id, b: o.btnId } : { o: id });
     if (t.classList.contains('main') && matchMedia('(max-width: 760px)').matches) document.getElementById('main').scrollIntoView({ block: 'start' });
     return;
   }
