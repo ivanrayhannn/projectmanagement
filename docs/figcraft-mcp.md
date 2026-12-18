@@ -160,6 +160,47 @@ To make a new text use a label, bind its `characters` to the variable (FigCraft 
 "componentProperties/Label", variable}`. Binding the text layer inside the instance also works but
 leaves the instance's `Label` property on the old value, so bind the property.
 
+## Prototype: connect sub pages and play them
+
+The **Prototype** item in the page's left rail (`#v=proto`) shows a flow map: every
+sub page as a card with its PNG, grouped by page (Order, Buat Surat Jalan). Drag the background or
+scroll to move it; **−**, **+**, **Pas layar** in the bar under it (or Ctrl and scroll, or two
+fingers on a touch screen) zoom.
+
+Every Button instance has a connection dot at the right edge of its real position on the card, and
+every card has one at its bottom edge for a frame connection (*setelah jeda*). To connect:
+
+- **Drag** a dot onto another card (mouse or touch). A green dashed line follows the pointer, the
+  card under it is highlighted with *Lepas untuk menyambung ke …*, and releasing connects them.
+  Releasing outside a card, or pressing Esc, cancels; a frame cannot lead to itself. Each source has
+  one connection, so dragging it again only changes the target.
+- **Without dragging:** click a dot, or press Enter on it, or pick the button under **Sumber** in the
+  Design panel, then choose the sub page in **Tujuan**.
+
+Each connection is drawn as an arrow from the button to the target card, labelled with the button's
+text, or *Setelah N detik* for a frame connection. Clicking the arrow, its label or its row in
+**Sambungan** selects it; the Design panel then shows the source (ID, row, text, frame), the
+trigger (**Klik** or **Setelah jeda** with the number of seconds), the target with a preview, and
+**Hapus sambungan**. The left panel sets the **Titik awal** (start sub page), lists every
+connection with × to delete it, and has **Hapus semua** (with *Urungkan*) and **Pakai contoh alur**,
+which adds the example flow of `dashboard-mobil`: Cari (1 → 2), frame 2 → 4 after 1 second, Buat SJ
+row R1 (4 → SJ 1), Terbitkan (SJ 1 → SJ 2), Kembali ke Order (SJ 2 → 4) and Ubah kriteria (3 → 1).
+Selecting a connected Button in the **File** view shows *Prototype: menuju …* in the Design panel,
+linking back here.
+
+**Play** (in the left panel or the bar) opens the start sub page full screen (`#v=play&s=<id>`, so a
+frame can be linked). Only the connected buttons respond: hovering or focusing one outlines it with
+its target, clicking it (or Tab and Enter) goes there, and a frame connection runs by itself after
+its delay. Clicking elsewhere briefly shows every clickable area (a steady outline when the system
+asks for reduced motion). The top bar has the sub page name, a hint, **Kembali** (previous sub page),
+**Mulai ulang** and **Tutup** (Esc).
+
+Limits: connections live in this browser's `localStorage` per design file, like the label edits, so
+another browser or person does not see them and they are **not written to the `.figcraft` file**
+(nor exported with it). After the inventory is rebuilt, a connection whose button or sub page is no
+longer in the file is dropped with a notice. Hotspots are the buttons' rectangles on the PNG, so
+there are no overlays, scrolling or animated transitions.
+
 ## Where it may read and write
 
 Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anything else
