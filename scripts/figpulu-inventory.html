@@ -373,6 +373,112 @@
   @media (pointer: coarse) and (min-width: 761px) and (max-width: 1200px) {
     .ed { grid-template-columns: 56px 300px minmax(0, 1fr); }
   }
+
+  /* Prototype view: a flow map of every sub page, connections dragged from a button to a frame */
+  .ed.proto { grid-template-columns: 56px 272px minmax(0, 1fr) 264px; }
+  main.canvas.map { padding: 0; overflow: hidden; display: block; }
+  .pmap { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .pmap.panning { cursor: grabbing; }
+  html.pdragging { overflow-anchor: none; } /* the panels change during a drag; the page must not move under the finger */
+  .pmap.dragging, .pmap.dragging * { cursor: crosshair; }
+  .pcard { position: absolute; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .pcard img { display: block; width: 100%; height: 100%; pointer-events: none; }
+  .pdrop { position: absolute; pointer-events: none; box-shadow: 0 0 0 2px var(--green), 0 0 0 6px rgba(2,218,150,.25); background: rgba(2,218,150,.14); }
+  svg.pw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  svg.pw .whit { pointer-events: stroke; cursor: pointer; }
+  .pct, .pgh { position: absolute; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .pct { height: 18px; color: var(--muted); font-size: 11px; line-height: 18px; }
+  .pct.start { color: var(--ink); }
+  .pct.drop { color: var(--green-text); }
+  .flag { display: inline-flex; align-items: center; gap: 3px; margin-right: 5px; padding: 0 5px; border-radius: 4px; background: var(--green-badge); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; }
+  .pgh { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
+  .wl { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 9px;
+    background: #12305a; color: #fff; border: 1px solid #3b8cff; } /* white on navy, 13:1 */
+  .wl:hover { background: #1b4580; }
+  .wl.sel { background: var(--green); color: var(--green-ink); border-color: var(--green); font-weight: 600; z-index: 1; }
+  .pdot { position: absolute; width: 16px; height: 16px; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; touch-action: none; cursor: crosshair; }
+  .pdot::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1e1e1e; box-shadow: 0 0 0 1.3px #d0d0d0; }
+  .pdot:hover::after { width: 9px; height: 9px; box-shadow: 0 0 0 1.5px var(--green); }
+  .pdot.on::after { width: 8px; height: 8px; background: #3b8cff; box-shadow: 0 0 0 1.3px #fff; }
+  .pdot.sel::after, .pdot.src::after { width: 9px; height: 9px; background: var(--green); box-shadow: 0 0 0 1.5px #fff; }
+  .pdot:focus-visible { outline: 2px solid var(--green); outline-offset: 0; border-radius: 50%; }
+  .droptip { position: absolute; padding: 6px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--edge); color: var(--ink); white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.5); pointer-events: none; z-index: 2; }
+  .droptip b { color: var(--green-text); font-weight: 600; }
+  .droptip.no { border-color: #a8434d; }
+  .bar.pbar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; z-index: 3; }
+  .bar.pbar button { white-space: nowrap; }
+  .bar .zv { display: flex; justify-content: center; min-width: 48px; color: var(--ink); }
+  .bar .ico { display: inline-flex; gap: 6px; align-items: center; }
+  /* left panel */
+  .pl-l { display: block; color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+  .psel { position: relative; display: block; margin-right: 8px; }
+  .psel select, .pnum { appearance: none; -webkit-appearance: none; width: 100%; min-height: 32px; padding: 0 28px 0 8px; border-radius: 5px; border: 1px solid var(--edge); background: var(--raised); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+  .pnum { padding-right: 8px; width: 96px; }
+  .psel::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border: solid var(--muted); border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); pointer-events: none; }
+  .right .psel { margin-right: 0; }
+  .playb { gap: 8px; width: calc(100% - 8px); margin-top: 10px; }
+  .cl { list-style: none; margin: 0 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .cl li { display: flex; align-items: center; gap: 2px; border-radius: 5px; }
+  .cl li:hover { background: var(--raised); }
+  .cl li.sel { background: var(--green-soft); }
+  .cl .cb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0 4px 8px; border-radius: 5px; }
+  .cl .ci { flex: none; color: #6fa8ff; display: inline-flex; } /* 6.6:1 on the panel */
+  .cl li.sel .ci { color: var(--green-text); }
+  .cl .cx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+  .cl .cn { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl .cv { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl li.sel .cv { color: #d6d6d6; }
+  .pacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 8px 0 0; }
+  .pstat { color: var(--green-text); font-size: 11px; margin: 8px 8px 0 0; }
+  .pstat:empty { display: none; }
+  .pstat .linkb { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
+  .dragnote { display: flex; gap: 8px; align-items: flex-start; margin: 0 8px 8px 0; padding: 8px 10px; border-radius: 6px; background: var(--green-soft); border: 1px solid #1f6b54; color: #d7fff0; }
+  .dragnote[hidden] { display: none; }
+  .kbd { display: inline-block; padding: 0 4px; border: 1px solid var(--edge); border-radius: 3px; font-size: 10px; color: var(--ink); }
+  /* right panel */
+  .grid1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-right: 8px; }
+  .danger { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #a8434d; color: #ffb3ba; background: transparent; }
+  .danger:hover { background: #3a1d20; }
+  .mini { display: block; margin-top: 6px; position: relative; width: 100%; box-shadow: 0 0 0 1px var(--line); background: #fff; }
+  .mini img { display: block; width: 100%; height: auto; }
+  /* Play: the frames full screen, only the connected buttons answer */
+  .pm { position: fixed; inset: 0; z-index: 50; background: #101010; display: flex; flex-direction: column; }
+  .pm .top { flex: none; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 16px; background: var(--chrome); border-bottom: 1px solid var(--line); }
+  .pm .nm { margin: 0; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .pm .nm .k { color: var(--muted); font-weight: 400; }
+  .pm .phint { flex: 1; margin: 0; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pm .acts { display: flex; gap: 6px; margin: 0; flex: none; }
+  .pm .ghost { gap: 6px; min-height: 32px; background: var(--panel); }
+  .pm .stagep { flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px; container-type: size; }
+  .pm .fr { position: relative; width: min(100cqw - 32px, (100cqh - 32px) * var(--ar)); aspect-ratio: var(--ar); box-shadow: 0 10px 40px rgba(0,0,0,.6); background: #fff; }
+  .pm .fr:focus { outline: none; }
+  .pm .fr img { display: block; width: 100%; height: 100%; }
+  .hs { position: absolute; border-radius: 6px; }
+  .hs:hover, .hs:focus-visible, .pm.flash .hs { box-shadow: 0 0 0 2px #3b8cff, 0 0 0 4px rgba(16,16,16,.8); background: rgba(59,140,255,.16); outline: none; }
+  .pm.flash .hs { animation: hsflash .35s ease-in-out 2; }
+  @keyframes hsflash { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+  @media (prefers-reduced-motion: reduce) { .pm.flash .hs { animation: none; } }
+  .hs .tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); padding: 5px 9px; border-radius: 6px; background: var(--chrome); color: #fff; border: 1px solid #3b8cff; white-space: nowrap; font-size: 12px; pointer-events: none; }
+  .hs.below .tip { bottom: auto; top: calc(100% + 10px); }
+  .hs.endr .tip { left: auto; right: 0; transform: none; }
+  .hs:hover .tip, .hs:focus-visible .tip { display: block; }
+  @media (max-width: 1200px) {
+    .ed.proto { grid-template-columns: 56px 272px minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    main.canvas.map { height: min(70vh, 560px); min-height: 360px; padding: 0; overflow: hidden; }
+    .bar.pbar { bottom: 12px; max-width: calc(100% - 16px); }
+    .pm .top { flex-wrap: wrap; gap: 4px 8px; }
+    .pm .nm { flex: 1 1 100%; }
+    .pm .phint { order: 3; flex: 1 1 100%; text-align: left; white-space: normal; }
+    .pm .acts { flex-wrap: wrap; }
+    .pm .kesc { display: none; }
+    .pm .stagep { padding: 8px; }
+    .pm .fr { width: min(100cqw - 8px, (100cqh - 8px) * var(--ar)); }
+  }
+  @media (max-width: 760px), (pointer: coarse) {
+    .psel select, .pnum, .danger, .pm .ghost, .cl .cb { min-height: 44px; }
+  }
 </style>
 </head>
 <body>
@@ -387,6 +493,7 @@
     <button type="button" data-view="assets" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5 8.5 5 5 8.5 1.5 5zM11 1.5 14.5 5 11 8.5 7.5 5zM5 7.5 8.5 11 5 14.5 1.5 11zM11 7.5 14.5 11 11 14.5 7.5 11z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Assets</button>
     <button type="button" data-view="variables" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="5" r="2" fill="currentColor"/><circle cx="11" cy="5" r="2" fill="currentColor"/><circle cx="5" cy="11" r="2" fill="currentColor"/><circle cx="11" cy="11" r="2" fill="currentColor"/></svg>Variables</button>
     <button type="button" data-view="buttons" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 8h5" stroke="currentColor" stroke-width="1.3"/></svg>Tombol</button>
+    <button type="button" data-view="proto" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="9.5" y="10" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4C10.5 4 12 5.5 12 9" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M10.3 7.6 12 9.6l1.7-2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Prototype</button>
   </nav>
   <aside class="left" id="left" aria-label="Daftar"></aside>
   <main class="canvas" id="main" tabindex="-1"></main>
@@ -420,16 +527,18 @@ const groupIcon = (c, l) => l[0].kind === 'component' ? I.comp : iconOf(l[0]);
 
 // ---------------------------------------------------------------- state (kept in the URL hash)
 const S = { f: 0, view: 'file', p: null, s: null, o: null, label: null, u: null, asset: null, btn: null, zoom: 'fit', q: '', open: new Set(), copied: '',
-  lopen: new Set(), cEdit: null, rEdit: null, pop: null, draft: null, err: null, said: '' };
+  lopen: new Set(), cEdit: null, rEdit: null, pop: null, draft: null, err: null, said: '', src: null, psaid: '', pundo: null };
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   S.f = Math.min(+h.get('f') || 0, Math.max(0, (DATA?.files?.length || 1) - 1));
-  S.view = ['file', 'assets', 'variables', 'buttons'].includes(h.get('v')) ? h.get('v') : 'file';
+  S.view = ['file', 'assets', 'variables', 'buttons', 'proto', 'play'].includes(h.get('v')) ? h.get('v') : 'file';
+  S.src = h.get('c');
   S.s = h.has('s') ? +h.get('s') : null; S.o = h.has('o') ? +h.get('o') : null;
   S.label = h.get('l'); S.asset = h.get('a'); S.btn = h.get('b'); S.u = h.has('u') ? +h.get('u') : null;
   const file = DATA?.files?.[S.f];
   if (!file) return;
   if (EDITS_FOR !== S.f) loadEdits();
+  if (PROTO_FOR !== S.f) loadProto();
   const owner = file.pages.find((p) => p.subpages.some((x) => x.id === S.s));
   if (owner) S.p = owner.id; else {
     const p0 = file.pages.find((p) => p.subpages.length);
@@ -446,9 +555,10 @@ function readHash() {
   }
 }
 const link = (over) => {
-  const st = { f: S.f, v: S.view, p: S.p, s: S.s, o: S.o, l: S.label, u: S.u, a: S.asset, b: S.btn, ...over };
+  const st = { f: S.f, v: S.view, p: S.p, s: S.s, o: S.o, l: S.label, u: S.u, a: S.asset, b: S.btn, c: S.src, ...over };
   if ('l' in over && over.l !== S.label && !('u' in over)) st.u = null;
   if (st.v !== 'variables') st.u = null;
+  if (st.v !== 'proto') st.c = null;
   const h = new URLSearchParams();
   for (const [k, v] of Object.entries(st)) if (v != null && v !== '' && !(k === 'v' && v === 'file') && !(k === 'f' && v === 0)) h.set(k, v);
   return '#' + h.toString();
@@ -847,6 +957,7 @@ function rightPanel() {
   if (S.view === 'variables') return head + rightLabel();
   if (S.view === 'assets' && S.asset) return head + rightAsset();
   if (S.view === 'buttons') return head + rightButton();
+  if (S.view === 'proto' || S.view === 'play') return head + rightProto();
   const s = curSub();
   if (!s) return head + '<div class="sect"><p class="note">Pilih frame di Layers.</p></div>';
   const o = curObj();
@@ -871,6 +982,8 @@ function rightPanel() {
       ${linkField('ID tombol', esc(o.btnId), link({ v: 'buttons', b: o.btnId }), 'wide')}
       ${o.row ? field('Baris', esc(o.row), null) : ''}${field('Layer id', esc(o.id), String(o.id), o.row ? '' : 'wide')}
       ${o.variable ? linkField('Label terpusat', esc(o.variable), link({ v: 'variables', l: o.variable }), 'wide') : field('Label terpusat', '<span class="k">Tidak terpusat</span>', null, 'wide')}</div></div>`;
+    const pl = PROTO.links[`o:${o.id}`], to = pl && subOf(pl.to);
+    if (to) out += `<div class="sect"><h2>Prototype</h2><div class="grid">${linkField(`Menuju, saat ${esc(trigText(pl))}`, `Prototype: menuju ${esc(subShort(to))}`, link({ v: 'proto', c: `o:${o.id}` }), 'wide')}</div></div>`;
   }
   if (o.kind === 'text') {
     out += `<div class="sect"><h2>Isi teks</h2><div class="grid">${field('Teks', esc(o.text), o.text, 'wide')}</div>
@@ -916,6 +1029,575 @@ function rightAsset() {
       `<li><a href="${link({ v: 'file', s: x.s.id, o: x.first })}"><span>${esc(x.s.name)}</span><span class="sub">${x.n}</span></a></li>`).join('')}</ul></div>`;
 }
 
+// ---------------------------------------------------------------- prototype: connections between sub pages
+// A source (a Button instance, or a whole frame for "after a delay") leads to one sub page. Kept in
+// localStorage per design file, like the label edits, and never written to the .figcraft file. After
+// the inventory is rebuilt a connection whose button, frame or target is gone is dropped, with a notice.
+const BLUE = '#3b8cff', GREEN = '#02da96';
+const I2 = {
+  link: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4c5 0 6 2 6 6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 8.4 8 10.8l2.2-2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="2" cy="4" r="1.6" fill="currentColor"/></svg>',
+  play: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/></svg>',
+  back: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  again: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6a3.5 3.5 0 1 0 1-2.5M2.5 1.5v2.5H5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+};
+// The example flow of dashboard-mobil: [from sub page, button ID, row, to sub page, delay in seconds].
+// Sub pages are matched by the start of their name; no button ID means the frame itself.
+const SAMPLE = [
+  ['Order / 1.', 'BTN-ORDER-CARI', null, 'Order / 2.'],
+  ['Order / 2.', null, null, 'Order / 4.', 1],
+  ['Order / 4.', 'BTN-ORDER-BUATSJ', 'R1', 'Surat Jalan / 1.'],
+  ['Surat Jalan / 1.', 'BTN-SJ-TERBITKAN', null, 'Surat Jalan / 2.'],
+  ['Surat Jalan / 2.', 'BTN-SJ-KEMBALI', null, 'Order / 4.'],
+  ['Order / 3.', 'BTN-ORDER-UBAHKRITERIA', null, 'Order / 1.'],
+];
+let PROTO = { start: null, links: {} }, PROTO_FOR = null, PNOTICE = '', PIX = null;
+function protoIndex() {
+  if (PIX?.f === S.f) return PIX;
+  const fr = new Map(), btn = new Map(), groups = [];
+  for (const p of file().pages) {
+    const subs = p.subpages.filter((s) => s.type !== 'COMPONENT_SET' && s.type !== 'COMPONENT');
+    if (!subs.length) continue;
+    groups.push({ p, subs });
+    for (const s of subs) {
+      fr.set(s.id, { s, p });
+      for (const o of s.objects) if (o.btnId && o.w > 0 && o.h > 0) btn.set(o.id, { o, s });
+    }
+  }
+  return (PIX = { f: S.f, fr, btn, groups });
+}
+const subOf = (id) => protoIndex().fr.get(id)?.s || null;
+const subShort = (s) => String(s?.name ?? '').replace(/^[^/]+\/\s*/, '');
+function srcOf(k) {
+  const m = /^([of]):(\d+)$/.exec(k || '');
+  if (!m) return null;
+  if (m[1] === 'f') { const s = subOf(+m[2]); return s ? { k, o: null, s } : null; }
+  const b = protoIndex().btn.get(+m[2]);
+  return b ? { k, o: b.o, s: b.s } : null;
+}
+const srcName = (src) => src.o ? `${src.o.btnId}${src.o.row ? ` (${src.o.row})` : ''}` : `Frame ${subShort(src.s)}`;
+const secs = (n) => String(n).replace('.', ',');
+const trigText = (l) => l.trig === 'delay' ? `setelah ${secs(l.delay)} detik` : 'klik';
+const wireText = (src, l) => l.trig === 'delay' ? `Setelah ${secs(l.delay)} detik` : (src.o.text || src.o.btnId);
+const clampDelay = (n) => { n = Math.round(Number(n) * 10) / 10; return Number.isFinite(n) ? Math.min(60, Math.max(0, n)) : 1; };
+const protoKey = () => `figpulu:prototype:${file().file}`;
+const firstFrame = () => protoIndex().groups[0]?.subs[0]?.id ?? null;
+const plinks = () => Object.entries(PROTO.links).map(([k, l]) => ({ k, l, src: srcOf(k) })).filter((x) => x.src);
+function saveProto() {
+  try {
+    const links = Object.fromEntries(Object.entries(PROTO.links).map(([k, l]) => [k, { ...l, name: srcName(srcOf(k)) }]));
+    if (Object.keys(links).length || PROTO.start !== firstFrame()) localStorage.setItem(protoKey(), JSON.stringify({ file: file().file, generated: DATA.generated, start: PROTO.start, links }));
+    else localStorage.removeItem(protoKey());
+  } catch { PNOTICE = 'Browser ini tidak mengizinkan penyimpanan lokal, jadi sambungan hilang saat halaman ditutup.'; }
+}
+function loadProto() {
+  PROTO = { start: null, links: {} }; PROTO_FOR = S.f; PNOTICE = '';
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem(protoKey()) || 'null'); } catch {}
+  if (rec && typeof rec === 'object') {
+    if (subOf(rec.start)) PROTO.start = rec.start;
+    const stale = [];
+    for (const [k, l] of Object.entries(rec.links && typeof rec.links === 'object' ? rec.links : {})) {
+      const src = srcOf(k);
+      if (!src || !subOf(l?.to) || l.to === src.s.id || (src.o && l.btnId !== src.o.btnId)) { stale.push(String(l?.name || k)); continue; }
+      PROTO.links[k] = { to: l.to, trig: !src.o || l.trig === 'delay' ? 'delay' : 'click', delay: clampDelay(l.delay ?? 1), btnId: src.o?.btnId ?? null };
+    }
+    if (stale.length) PNOTICE = `Sambungan dibuang karena tombol atau frame-nya sudah tidak ada di file: ${stale.join(', ')}.`;
+    if (stale.length || rec.generated !== DATA.generated) saveProto();
+  }
+  if (PROTO.start == null) PROTO.start = firstFrame();
+}
+// Connect a source to a sub page; the same source dragged again only changes its target.
+function setLink(k, to) {
+  const src = srcOf(k);
+  if (!src || !subOf(to) || to === src.s.id) return false;
+  const old = PROTO.links[k];
+  PROTO.links[k] = old ? { ...old, to } : { to, trig: src.o ? 'click' : 'delay', delay: 1, btnId: src.o?.btnId ?? null };
+  saveProto();
+  return true;
+}
+function useSample() {
+  const ix = protoIndex(), find = (pre) => [...ix.fr.values()].find((f) => f.s.name.startsWith(pre))?.s;
+  const out = [];
+  for (const [from, id, row, to, delay] of SAMPLE) {
+    const a = find(from), b = find(to);
+    if (!a || !b) return null;
+    if (!id) { out.push([`f:${a.id}`, b.id, delay]); continue; }
+    const o = a.objects.find((x) => x.btnId === id && (x.row || null) === row);
+    if (!o) return null;
+    out.push([`o:${o.id}`, b.id, delay]);
+  }
+  return out;
+}
+function applySample() {
+  const xs = useSample();
+  if (!xs) return;
+  for (const [k, to, delay] of xs) {
+    const src = srcOf(k);
+    PROTO.links[k] = { to, trig: delay != null ? 'delay' : 'click', delay: delay ?? 1, btnId: src.o?.btnId ?? null };
+  }
+  PROTO.start = srcOf(xs[0][0]).s.id;
+  saveProto();
+}
+const subOptions = (sel, skip) => protoIndex().groups.map((g) => `<optgroup label="${esc(g.p.name)}">${g.subs.filter((s) => s.id !== skip).map((s) =>
+  `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(subShort(s))}</option>`).join('')}</optgroup>`).join('');
+
+// ---------------------------------------------------------------- prototype: left and right panels
+function leftProto() {
+  const ix = protoIndex();
+  if (!ix.fr.size) return `<div class="sect doc"><h2>Prototype</h2><p>${esc(file().name)}</p></div><div class="sect"><p class="lmsg">File ini belum punya frame untuk disambung.</p></div>`;
+  const xs = plinks();
+  const rows = xs.map(({ k, l, src }) => {
+    const to = subOf(l.to), sel = S.src === k;
+    return `<li class="${sel ? 'sel' : ''}"><button type="button" class="cb" data-csel="${esc(k)}" data-key="l${esc(k)}"${sel ? ' aria-current="true"' : ''} title="${esc(`${srcName(src)}: ${src.s.name} → ${to.name}, ${trigText(l)}`)}">
+      <span class="ci">${I2.link}</span><span class="cx"><span class="cn">${esc(srcName(src))}</span><span class="cv">${esc(subShort(src.s))} → ${esc(subShort(to))}${l.trig === 'delay' ? `, ${esc(trigText(l))}` : ''}</span></span></button>
+      <button type="button" class="xbtn" data-cdel="${esc(k)}" data-key="x${esc(k)}" aria-label="Hapus sambungan ${esc(srcName(src))}" title="Hapus">${I.x}</button></li>`;
+  }).join('');
+  const notice = PNOTICE ? `<div class="notice" role="status"><span>${esc(PNOTICE)}</span><button type="button" class="xbtn" data-pnotice-x aria-label="Tutup pemberitahuan">${I.x}</button></div>` : '';
+  const sample = useSample();
+  return `<div class="sect doc"><h2>Prototype</h2><p>${esc(file().name)}</p></div>
+    <div class="sect"><label class="pl-l" for="pstart">Titik awal</label><span class="psel"><select id="pstart">${subOptions(PROTO.start)}</select></span>
+      <button type="button" class="primary playb" data-play="left" data-key="playL">${I2.play}Play</button></div>
+    <div class="sect"><h2 id="h-conn" tabindex="-1">Sambungan <span class="n">${xs.length}</span></h2>${notice}
+      <div class="dragnote" id="dragnote" hidden></div>
+      ${xs.length ? `<ul class="cl" aria-labelledby="h-conn">${rows}</ul>` : '<p class="lmsg">Belum ada sambungan.</p>'}
+      <div class="pacts">${sample ? '<button type="button" class="ghost" id="psample">Pakai contoh alur</button>' : ''}<button type="button" class="ghost" id="pclear"${xs.length ? '' : ' disabled'}>Hapus semua</button></div>
+      <p class="pstat" id="pstat" role="status">${esc(S.psaid)}${S.pundo ? '<button type="button" class="linkb" id="pundo">Urungkan</button>' : ''}</p>
+      <p class="note" style="margin-top:10px;font-size:11px">Tarik titik di tepi kanan tombol ke frame tujuan untuk menyambung, atau pilih tombolnya lalu pilih tujuan di panel kanan. Tersimpan di browser ini saja.</p></div>`;
+}
+function srcFields(src) {
+  return src.o ? `${field('Tombol', `${esc(src.o.btnId)}${src.o.row ? ` <span class="k">baris ${esc(src.o.row)}</span>` : ''}`, null, 'wide')}
+      ${field('Teks', esc(src.o.text ?? ''), null, 'wide')}${field('Di frame', esc(src.s.name), null, 'wide')}`
+    : `${field('Frame', esc(src.s.name), null, 'wide')}`;
+}
+function srcPicker() {
+  const opts = protoIndex().groups.map((g) => g.subs.map((s) => `<optgroup label="${esc(`${g.p.name}: ${subShort(s)}`)}">
+    <option value="f:${s.id}">Frame, setelah jeda</option>${s.objects.filter((o) => protoIndex().btn.has(o.id)).map((o) =>
+    `<option value="o:${o.id}">${esc(srcName({ o }))}, ${esc(o.text ?? '')}</option>`).join('')}</optgroup>`).join('')).join('');
+  return `<div class="f"><label class="l" for="psrcsel">Sumber</label><span class="psel"><select id="psrcsel"><option value="">Pilih tombol atau frame</option>${opts}</select></span></div>`;
+}
+function rightProto() {
+  const src = srcOf(S.src);
+  if (!src) {
+    return `<div class="sect"><div class="head">${I2.link}<h2>Sambungan</h2></div><p class="kind">Belum ada yang dipilih</p></div>
+      <div class="sect"><h2>Sambungan baru</h2><div class="grid1">${srcPicker()}</div>
+      <p class="note" style="margin-top:10px">Pilih sumber di sini, klik titik tombol di peta, atau pilih sambungan di daftar.</p></div>`;
+  }
+  const l = PROTO.links[src.k], to = l && subOf(l.to);
+  const head = l ? `<div class="sect"><div class="head">${I2.link}<h2>Sambungan</h2></div><p class="kind">${esc(subShort(src.s))} → ${esc(subShort(to))}</p></div>`
+    : `<div class="sect"><div class="head">${I2.link}<h2>Sambungan baru</h2></div><p class="kind">Belum ada tujuan</p></div>`;
+  const trig = src.o ? `<div class="f"><label class="l" for="ptrig">Pemicu</label><span class="psel"><select id="ptrig"${l ? '' : ' disabled'}>
+      <option value="click"${l?.trig !== 'delay' ? ' selected' : ''}>Klik</option><option value="delay"${l?.trig === 'delay' ? ' selected' : ''}>Setelah jeda</option></select></span></div>`
+    : field('Pemicu', 'Setelah jeda', null);
+  const delay = l?.trig === 'delay' ? `<div class="f"><label class="l" for="pdelay">Jeda (detik)</label><input id="pdelay" class="pnum" type="number" min="0" max="60" step="0.5" value="${l.delay}" inputmode="decimal"></div>` : '';
+  return head + `<div class="sect"><h2>Sumber</h2><div class="grid1">${srcFields(src)}</div></div>
+    <div class="sect"><h2>Interaksi</h2><div class="grid1">${trig}${delay}
+      <div class="f"><label class="l" for="pto">Tujuan</label><span class="psel"><select id="pto">${l ? '' : '<option value="" selected>Pilih sub page</option>'}${subOptions(l?.to, src.s.id)}</select></span>
+        ${to ? `<span class="mini"><img src="${esc(to.thumb)}" width="${Math.round(to.w)}" height="${Math.round(to.h)}" alt="Pratinjau ${esc(to.name)}"></span>` : ''}</div></div>
+      ${l ? '' : '<p class="note" style="margin-top:10px">Atau tarik titik sambungnya di peta ke frame tujuan.</p>'}</div>
+    ${l ? '<div class="sect"><button type="button" class="danger" id="pdelsel">' + I.x + 'Hapus sambungan</button></div>' : ''}`;
+}
+function rightDrag(src) {
+  return `<div class="tabsr"><span>Design</span></div><div class="sect"><div class="head">${I2.link}<h2>Sambungan baru</h2></div><p class="kind">Belum dilepas</p></div>
+    <div class="sect"><div class="grid1">${srcFields(src)}${field('Tujuan', '<span id="dragTo" class="k">Arahkan ke frame tujuan</span>', null, 'wide')}</div>
+    <p class="note" style="margin-top:10px">Kartu yang disorot hijau menjadi tujuan saat dilepas.</p></div>`;
+}
+
+// ---------------------------------------------------------------- prototype: flow map
+// Cards are laid out in world units (design px), drawn at zoom MAP.z and offset MAP.x/y; titles, wires,
+// labels and connection dots are drawn in screen px over them so they stay the same size at any zoom.
+const GX = 440, GY = 700, GH = 420, ZMIN = 0.03, ZMAX = 1;
+const MAP = { z: 0.15, x: 0, y: 0, fit: true, f: -1, cols: 0, L: null, R: null };
+function mapLayout(cols) {
+  const groups = protoIndex().groups, cards = [], heads = [];
+  const cw = Math.max(...groups.flatMap((g) => g.subs.map((s) => s.w))), ch = Math.max(...groups.flatMap((g) => g.subs.map((s) => s.h)));
+  let y = 0;
+  for (const g of groups) {
+    y += GH;
+    heads.push({ g, first: g.subs[0].id });
+    g.subs.forEach((s, i) => cards.push({ s, x: (i % cols) * (cw + GX), y: y + Math.floor(i / cols) * (ch + GY) }));
+    y += Math.ceil(g.subs.length / cols) * (ch + GY);
+  }
+  const x0 = -GX * 0.7;
+  return { cards, heads, x0, y0: 0, w: cols * cw + (cols - 1) * GX + 2 * GX * 0.7, h: y - GY * 0.45 };
+}
+function mapView() {
+  const ix = protoIndex();
+  if (!ix.fr.size) return `<div class="empty"><h2>Belum ada frame</h2><p>File ini belum punya frame untuk disambung.</p></div>`;
+  const sel = srcOf(S.src);
+  let cards = '', titles = '', dots = '', labels = '';
+  for (const { s } of ix.fr.values()) {
+    cards += `<div class="pcard" data-sub="${s.id}"><img src="${esc(s.thumb)}" alt="" draggable="false"></div>`;
+    const start = s.id === PROTO.start;
+    titles += `<span class="pct${start ? ' start' : ''}" data-sub="${s.id}" title="${esc(s.name)}">${start ? `<span class="flag">${I2.play.replace('width="12" height="12"', 'width="8" height="8"')}Mulai</span>` : ''}${esc(subShort(s))}</span>`;
+    const srcs = [...s.objects.filter((o) => ix.btn.has(o.id)).map((o) => ({ k: `o:${o.id}`, o, s })), { k: `f:${s.id}`, o: null, s }];
+    for (const src of srcs) {
+      const l = PROTO.links[src.k];
+      const desc = `Titik sambung ${srcName(src)}${src.o ? `, ${src.o.text ?? ''}` : ''}, di ${subShort(s)}${l ? `, menuju ${subShort(subOf(l.to))}` : ', belum tersambung'}`;
+      dots += `<button type="button" class="pdot${src.o ? '' : ' fr'}${l ? ' on' : ''}${sel?.k === src.k ? ' sel' : ''}" data-psrc="${src.k}" data-key="d${src.k}" aria-label="${esc(desc)}" title="${esc(srcName(src))}"></button>`;
+    }
+  }
+  for (const { k, l, src } of plinks()) {
+    labels += `<button type="button" class="wl${S.src === k ? ' sel' : ''}" data-csel="${esc(k)}" data-key="w${esc(k)}" aria-label="${esc(`Sambungan ${srcName(src)} ke ${subShort(subOf(l.to))}`)}">${esc(wireText(src, l))}</button>`;
+  }
+  const heads = ix.groups.map((g) => `<span class="pgh" data-gp="${g.p.id}">${I.page}${esc(g.p.name)}</span>`).join('');
+  return `<h1 class="sr-only">Peta alur prototype</h1>
+    <section class="pmap" id="pmap" aria-label="Peta alur. Tarik titik sambung ke frame lain untuk menyambung, Esc untuk batal. Tarik latar untuk menggeser, Ctrl dan scroll untuk zoom.">
+      <div aria-hidden="true">${cards}</div><div class="pdrop" id="pdrop" hidden></div>
+      <svg class="pw" id="pwires" aria-hidden="true"></svg><div aria-hidden="true">${heads}${titles}</div>
+      <div>${labels}</div><div>${dots}</div>
+      <svg class="pw" id="pdrag" aria-hidden="true"></svg><div class="droptip" id="droptip" hidden></div></section>
+    <div class="bar pbar" role="group" aria-label="Tampilan peta">
+      <button type="button" data-pz="out" aria-label="Perkecil">−</button><span class="zv" id="pzv" aria-live="polite"></span><button type="button" data-pz="in" aria-label="Perbesar">+</button>
+      <span class="sep" aria-hidden="true"></span><button type="button" data-pz="fit" id="pfit">Pas layar</button>
+      <span class="sep" aria-hidden="true"></span><button type="button" data-play="bar" data-key="playB"><span class="ico">${I2.play}Play</span></button></div>`;
+}
+function mapInit() {
+  const el = document.getElementById('pmap');
+  if (!el) { MAP.L = null; return; }
+  // As many columns as make the whole map largest in this space.
+  const most = Math.max(...protoIndex().groups.map((g) => g.subs.length));
+  let cols = 2, best = 0;
+  for (let c = 2; c <= Math.max(2, Math.min(5, most)); c++) {
+    const L = mapLayout(c), z = Math.min((el.clientWidth - 32) / L.w, (el.clientHeight - 88) / L.h);
+    if (z > best * 1.02) { best = z; cols = c; }
+  }
+  if (MAP.f !== S.f || MAP.cols !== cols) { MAP.f = S.f; MAP.cols = cols; MAP.fit = true; }
+  MAP.L = mapLayout(cols);
+  if (MAP.fit) fitMap(); else place();
+}
+function fitMap() {
+  const el = document.getElementById('pmap'), L = MAP.L;
+  if (!el || !L) return;
+  const W = el.clientWidth, H = el.clientHeight, bot = 76;
+  let top = 12, z = 1;
+  // The first page name sits 46 px above its first row: leave room when the gap above is smaller than that.
+  for (let k = 0; k < 2; k++) { z = Math.max(ZMIN, Math.min(ZMAX, (W - 32) / L.w, (H - top - bot) / L.h)); top = 12 + Math.max(0, 50 - GH * z); }
+  MAP.z = z; MAP.x = (W - L.w * z) / 2 - L.x0 * z; MAP.y = top + Math.max(0, (H - top - bot - L.h * z) / 2) - L.y0 * z; MAP.fit = true;
+  place();
+}
+function zoomAt(f, cx, cy) {
+  const z = Math.max(ZMIN, Math.min(ZMAX, MAP.z * f));
+  MAP.x = cx - (cx - MAP.x) * z / MAP.z; MAP.y = cy - (cy - MAP.y) * z / MAP.z; MAP.z = z; MAP.fit = false;
+  place();
+}
+function dotXY(src, R) {
+  const r = R.get(src.s.id), z = MAP.z;
+  return src.o ? [r.l + (src.o.x + src.o.w) * z, r.t + (src.o.y + src.o.h / 2) * z] : [r.l + r.w / 2, r.t + r.h];
+}
+function rounded(pts) {
+  const P = pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.5);
+  let d = `M${P[0][0]},${P[0][1]}`;
+  for (let i = 1; i < P.length - 1; i++) {
+    const [a, b, n] = [P[i - 1], P[i], P[i + 1]];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ln = Math.hypot(n[0] - b[0], n[1] - b[1]), r = Math.min(10, la / 2, ln / 2);
+    d += ` L${b[0] + (a[0] - b[0]) / la * r},${b[1] + (a[1] - b[1]) / la * r} Q${b[0]},${b[1]} ${b[0] + (n[0] - b[0]) / ln * r},${b[1] + (n[1] - b[1]) / ln * r}`;
+  }
+  const e = P[P.length - 1];
+  return d + ` L${e[0]},${e[1]}`;
+}
+// A button to a card further right: one curve into its left edge. Anything else runs in the gaps:
+// out to the column gap, along the row gap, down or up the gap left of the target, into its left edge.
+function route(src, l, R, i) {
+  const A = R.get(src.s.id), B = R.get(l.to), z = MAP.z, gx = GX * z, gy = GY * z, j = (i % 3) * Math.min(7, gy * 0.06);
+  const [x0, y0] = dotXY(src, R), yE = B.t + B.h / 2 + ((i % 3) - 1) * 10;
+  if (src.o && B.l > A.l + A.w) {
+    const P = [[x0, y0], null, null, [B.l, yE]], d = Math.max(30, (B.l - x0) / 2);
+    P[1] = [x0 + d, y0]; P[2] = [B.l - d, yE];
+    const t = 0.5, m = (k) => (1 - t) ** 3 * P[0][k] + 3 * (1 - t) ** 2 * t * P[1][k] + 3 * (1 - t) * t ** 2 * P[2][k] + t ** 3 * P[3][k];
+    return { d: `M${P[0]} C${P[1]} ${P[2]} ${P[3]}`, lx: m(0), ly: m(1) };
+  }
+  const lane = (B.t + B.h < A.t ? B.t + B.h : A.t + A.h) + gy * 0.32 + j, xB = B.l - gx * 0.5 + j, xA = A.l + A.w + gx * 0.5 - j;
+  const pts = src.o ? [[x0, y0], [xA, y0], [xA, lane], [xB, lane], [xB, yE], [B.l, yE]] : [[x0, y0], [x0, lane], [xB, lane], [xB, yE], [B.l, yE]];
+  const h = src.o ? [xA, xB] : [x0, xB], t = [0.5, 0.3, 0.7][i % 3]; // spread labels that share a lane
+  return { d: rounded(pts), lx: h[0] + (h[1] - h[0]) * t, ly: lane };
+}
+function place() {
+  const el = document.getElementById('pmap'), L = MAP.L;
+  if (!el || !L) return;
+  const z = MAP.z, R = new Map();
+  for (const c of L.cards) R.set(c.s.id, { l: c.x * z + MAP.x, t: c.y * z + MAP.y, w: c.s.w * z, h: c.s.h * z });
+  MAP.R = R;
+  const px = (n) => `${Math.round(n * 10) / 10}px`;
+  for (const n of el.querySelectorAll('.pcard')) { const r = R.get(+n.dataset.sub); Object.assign(n.style, { left: px(r.l), top: px(r.t), width: px(r.w), height: px(r.h) }); }
+  for (const n of el.querySelectorAll('.pct')) { const r = R.get(+n.dataset.sub); Object.assign(n.style, { left: px(r.l), top: px(r.t - 20), maxWidth: px(Math.max(r.w, 60)) }); }
+  for (const h of L.heads) { const n = el.querySelector(`.pgh[data-gp="${h.g.p.id}"]`), r = R.get(h.first); Object.assign(n.style, { left: px(r.l), top: px(r.t - 46) }); }
+  // Connection dots: finger-sized where there is room, never covering the next dot.
+  const coarse = matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+  const ds = [...el.querySelectorAll('.pdot')].map((n) => ({ n, p: dotXY(srcOf(n.dataset.psrc), R) }));
+  for (const d of ds) {
+    let near = Infinity;
+    for (const e of ds) if (e !== d) near = Math.min(near, Math.hypot(e.p[0] - d.p[0], e.p[1] - d.p[1]));
+    const size = Math.max(12, Math.min(coarse ? 44 : 20, near));
+    Object.assign(d.n.style, { left: px(d.p[0]), top: px(d.p[1]), width: px(size), height: px(size) });
+  }
+  // Wires, with the button outlines on the cards.
+  let boxes = '', wires = '', back = '';
+  for (const { o, s } of protoIndex().btn.values()) {
+    const r = R.get(s.id), on = S.src === `o:${o.id}` || DRAG?.k === `o:${o.id}`;
+    boxes += `<rect x="${r.l + o.x * z}" y="${r.t + o.y * z}" width="${o.w * z}" height="${o.h * z}" rx="2" fill="none" stroke="${on ? GREEN : BLUE}" stroke-width="${on ? 2 : 1}"/>`;
+  }
+  const xs = plinks().sort((a, b) => (a.k === S.src) - (b.k === S.src));
+  xs.forEach(({ k, l, src }, i) => {
+    const r = route(src, l, R, i), sel = k === S.src;
+    back += `<path d="${r.d}" fill="none" stroke="#141414" stroke-width="${sel ? 6 : 5}" stroke-linecap="round"/>`;
+    wires += `<path d="${r.d}" fill="none" stroke="${sel ? GREEN : BLUE}" stroke-width="${sel ? 2.5 : 1.8}" marker-end="url(#ah${sel ? 's' : ''})"/><path class="whit" data-cpath="${esc(k)}" d="${r.d}" fill="none" stroke="transparent" stroke-width="12"/>`;
+    const lb = el.querySelector(`.wl[data-csel="${CSS.escape(k)}"]`);
+    if (lb) Object.assign(lb.style, { left: px(r.lx), top: px(r.ly) });
+  });
+  const mk = (id, c, s) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="${s}" markerHeight="${s}" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${c}" stroke="#141414" stroke-width=".8"/></marker>`;
+  document.getElementById('pwires').innerHTML = `<defs>${mk('ah', BLUE, 7)}${mk('ahs', GREEN, 6)}</defs>${boxes}${back}${wires}`;
+  const zv = document.getElementById('pzv'); if (zv) zv.textContent = `${Math.round(z * 100)}%`;
+  document.getElementById('pfit')?.setAttribute('aria-pressed', String(MAP.fit));
+  if (DRAG?.on) dragDraw();
+}
+
+// ---------------------------------------------------------------- prototype: drag to connect, pan and zoom
+let DRAG = null, PAN = null, PINCH = null, NOCLICK = 0;
+const TOUCHES = new Map();
+const mapXY = (e) => { const r = document.getElementById('pmap').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function cardAt(x, y) {
+  for (const [id, r] of MAP.R || []) if (x >= r.l && x <= r.l + r.w && y >= r.t - 20 && y <= r.t + r.h) return id;
+  return null;
+}
+function dragStart() {
+  const src = srcOf(DRAG.k), el = document.getElementById('pmap');
+  DRAG.on = true; el.classList.add('dragging'); document.documentElement.classList.add('pdragging');
+  DRAG.el.classList.add('src');
+  const note = document.getElementById('dragnote');
+  if (note) { note.hidden = false; note.innerHTML = `${I2.link}<span>Menyambung dari ${esc(srcName(src))}. Lepas di frame tujuan, <span class="kbd">Esc</span> untuk batal.</span>`; }
+  const right = document.getElementById('right');
+  right.style.minHeight = `${right.offsetHeight}px`; // a shorter panel would scroll a phone's page under the finger
+  right.innerHTML = rightDrag(src);
+  place();
+}
+function dragDraw() {
+  const src = srcOf(DRAG.k), [x0, y0] = dotXY(src, MAP.R), [x1, y1] = DRAG.p;
+  const id = cardAt(x1, y1), self = id === src.s.id, ok = id != null && !self;
+  DRAG.to = ok ? id : null;
+  const d = `M${x0},${y0} C${x0 + 40},${y0} ${x1 - 40},${y1} ${x1},${y1}`;
+  document.getElementById('pdrag').innerHTML = `<path d="${d}" fill="none" stroke="#141414" stroke-width="5"/><path d="${d}" fill="none" stroke="${GREEN}" stroke-width="2" stroke-dasharray="6 4"/><circle cx="${x1}" cy="${y1}" r="4" fill="${GREEN}" stroke="#fff" stroke-width="1.3"/>`;
+  const drop = document.getElementById('pdrop'), tip = document.getElementById('droptip'), el = document.getElementById('pmap');
+  for (const n of el.querySelectorAll('.pct')) n.classList.toggle('drop', +n.dataset.sub === DRAG.to);
+  const to = document.getElementById('dragTo');
+  if (!id) { drop.hidden = true; tip.hidden = true; if (to) { to.className = 'k'; to.textContent = 'Arahkan ke frame tujuan'; } return; }
+  const r = MAP.R.get(id), s = subOf(id);
+  drop.hidden = !ok;
+  if (ok) Object.assign(drop.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${r.w}px`, height: `${r.h}px` });
+  tip.hidden = false; tip.classList.toggle('no', self);
+  tip.innerHTML = self ? 'Tidak bisa menyambung ke frame sendiri' : `Lepas untuk menyambung ke <b>${esc(subShort(s))}</b>`;
+  const below = r.t + r.h + 10 + 36 < el.clientHeight - 70;
+  const tw = tip.offsetWidth, left = Math.max(8, Math.min(el.clientWidth - tw - 8, r.l + r.w - tw));
+  Object.assign(tip.style, { left: `${left}px`, top: `${below ? r.t + r.h + 10 : Math.max(8, r.t - 20 - 44)}px` });
+  if (to) { to.className = ok ? '' : 'k'; to.style.color = ok ? 'var(--green-text)' : ''; to.textContent = ok ? s.name : 'Bukan frame sendiri'; }
+}
+function dragEnd(commit) {
+  const d = DRAG; DRAG = null;
+  if (!d) return;
+  document.documentElement.classList.remove('pdragging');
+  try { d.el.releasePointerCapture(d.id); } catch {}
+  if (!d.on) return;
+  NOCLICK = performance.now();
+  const src = srcOf(d.k);
+  if (commit && d.to != null && setLink(d.k, d.to)) S.psaid = `Tersambung: ${srcName(src)} → ${subShort(subOf(d.to))}.`;
+  else S.psaid = 'Sambungan dibatalkan.';
+  S.pundo = null;
+  S.focus = `[data-key="${CSS.escape('d' + d.k)}"]`;
+  if (commit && d.to != null && S.src !== d.k) go({ c: d.k }); else render();
+}
+const isMap = () => S.view === 'proto' && document.getElementById('pmap');
+const mainEl = document.getElementById('main');
+mainEl.addEventListener('pointerdown', (e) => {
+  if (!isMap() || e.button > 0) return;
+  let dot = e.target.closest('.pdot');
+  if (dot) {
+    e.preventDefault();
+    // Dots of neighbouring buttons can overlap when zoomed out: take the one nearest the pointer.
+    let best = Infinity;
+    for (const n of document.querySelectorAll('.pdot')) {
+      const r = n.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
+      if (d < best) { best = d; dot = n; }
+    }
+    DRAG = { k: dot.dataset.psrc, id: e.pointerId, x0: e.clientX, y0: e.clientY, el: dot, on: false, p: mapXY(e), to: null };
+    dot.setPointerCapture(e.pointerId);
+    return;
+  }
+  if (!e.target.closest('#pmap') || e.target.closest('button')) return;
+  if (e.pointerType === 'touch') {
+    TOUCHES.set(e.pointerId, [e.clientX, e.clientY]);
+    if (TOUCHES.size === 2) {
+      const [a, b] = [...TOUCHES.values()];
+      PINCH = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: MAP.z }; PAN = null;
+      return;
+    }
+  }
+  PAN = { id: e.pointerId, x0: e.clientX, y0: e.clientY, mx: MAP.x, my: MAP.y, moved: false };
+});
+window.addEventListener('pointermove', (e) => {
+  if (DRAG && e.pointerId === DRAG.id) {
+    if (!DRAG.on && Math.hypot(e.clientX - DRAG.x0, e.clientY - DRAG.y0) < 5) return;
+    DRAG.p = mapXY(e);
+    if (!DRAG.on) dragStart(); else dragDraw();
+    return;
+  }
+  if (TOUCHES.has(e.pointerId)) TOUCHES.set(e.pointerId, [e.clientX, e.clientY]);
+  if (PINCH && TOUCHES.size === 2) {
+    const [a, b] = [...TOUCHES.values()], r = document.getElementById('pmap').getBoundingClientRect();
+    const f = (Math.hypot(a[0] - b[0], a[1] - b[1]) / PINCH.d) * PINCH.z / MAP.z;
+    zoomAt(f, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    return;
+  }
+  if (!PAN || e.pointerId !== PAN.id) return;
+  const dx = e.clientX - PAN.x0, dy = e.clientY - PAN.y0;
+  if (!PAN.moved && Math.hypot(dx, dy) < 4) return;
+  if (!PAN.moved) { PAN.moved = true; const m = document.getElementById('pmap'); m.classList.add('panning'); try { m.setPointerCapture(e.pointerId); } catch {} }
+  MAP.x = PAN.mx + dx; MAP.y = PAN.my + dy; MAP.fit = false;
+  place();
+});
+function pointerUp(e) {
+  TOUCHES.delete(e.pointerId);
+  if (TOUCHES.size < 2) PINCH = null;
+  if (DRAG && e.pointerId === DRAG.id) { dragEnd(e.type === 'pointerup'); return; }
+  if (PAN && e.pointerId === PAN.id) {
+    if (PAN.moved) NOCLICK = performance.now();
+    document.getElementById('pmap')?.classList.remove('panning');
+    PAN = null;
+  }
+}
+window.addEventListener('pointerup', pointerUp);
+window.addEventListener('pointercancel', pointerUp);
+mainEl.addEventListener('wheel', (e) => {
+  if (!isMap()) return;
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) { const [x, y] = mapXY(e); zoomAt(Math.exp(-e.deltaY * 0.002), x, y); return; }
+  MAP.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; MAP.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY; MAP.fit = false;
+  place();
+}, { passive: false });
+
+// ---------------------------------------------------------------- prototype: Play
+const PLAY = { on: false, cur: null, hist: [], timer: 0, flash: 0 };
+function setInert(on) { for (const n of document.body.children) if (n.id !== 'pm' && n.tagName !== 'SCRIPT') n.inert = on; }
+function renderPlay() {
+  const old = document.getElementById('pm');
+  if (S.view !== 'play' || !DATA?.files?.length) {
+    if (old) { old.remove(); setInert(false); }
+    clearTimeout(PLAY.timer); PLAY.on = false;
+    return;
+  }
+  const id = subOf(S.s) ? S.s : PROTO.start;
+  if (!PLAY.on) { PLAY.on = true; PLAY.hist = []; PLAY.cur = id; }
+  else if (id !== PLAY.cur) { PLAY.hist.push(PLAY.cur); PLAY.cur = id; }
+  drawPlay(!old);
+}
+function drawPlay(focus) {
+  const s = subOf(PLAY.cur);
+  clearTimeout(PLAY.timer);
+  if (!s) return;
+  const owner = protoIndex().fr.get(s.id).p;
+  const hot = plinks().filter((x) => x.src.o && x.src.s.id === s.id);
+  const timed = plinks().filter((x) => x.src.s.id === s.id && x.l.trig === 'delay').sort((a, b) => a.l.delay - b.l.delay)[0];
+  const spots = hot.map(({ k, l, src: { o } }) => {
+    const to = subShort(subOf(l.to)), cx = (o.x + o.w / 2) / s.w;
+    return `<button type="button" class="hs${o.y < 60 ? ' below' : ''}${cx > 0.85 ? ' endr' : ''}" data-hs="${esc(k)}" style="left:${(o.x - 3) / s.w * 100}%;top:${(o.y - 3) / s.h * 100}%;width:${(o.w + 6) / s.w * 100}%;height:${(o.h + 6) / s.h * 100}%">
+      <span class="tip" aria-hidden="true">Ke ${esc(to)}</span><span class="sr-only">${esc(o.text || o.btnId)}, ke ${esc(to)}</span></button>`;
+  }).join('');
+  const hint = [hot.length ? 'Klik area yang disorot untuk lanjut' : '', timed ? `Lanjut ke ${subShort(subOf(timed.l.to))} setelah ${secs(timed.l.delay)} detik` : ''].filter(Boolean).join('. ')
+    || 'Frame ini belum punya sambungan. Pakai Kembali atau Mulai ulang.';
+  const html = `<div class="top"><p class="nm" id="pm-nm" aria-live="polite"><span class="k">${esc(owner.name)} / </span>${esc(subShort(s))}</p>
+      <p class="phint">${esc(hint)}</p>
+      <div class="acts"><button type="button" class="ghost" id="pback"${PLAY.hist.length ? '' : ' disabled'}>${I2.back}Kembali</button>
+      <button type="button" class="ghost" id="prestart">${I2.again}Mulai ulang</button>
+      <button type="button" class="ghost" id="pclose">${I.x}Tutup<span class="kesc"> (Esc)</span></button></div></div>
+    <div class="stagep"><div class="fr" id="pfr" tabindex="-1" style="--ar:${s.w / s.h}"><img src="${esc(s.thumb)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" alt="Tampilan ${esc(s.name)}" draggable="false">${spots}</div></div>`;
+  let pm = document.getElementById('pm');
+  if (!pm) {
+    document.body.insertAdjacentHTML('beforeend', '<div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pm-nm"></div>');
+    pm = document.getElementById('pm'); setInert(true);
+  }
+  pm.innerHTML = html;
+  pm.classList.remove('flash');
+  if (focus) document.getElementById('pfr').focus();
+  if (timed) PLAY.timer = setTimeout(() => playGo(timed.l.to), timed.l.delay * 1000);
+}
+function playGo(to, focus = false) {
+  if (!subOf(to)) return;
+  PLAY.hist.push(PLAY.cur); PLAY.cur = to; S.s = to;
+  history.replaceState(null, '', link({ v: 'play', s: to }));
+  drawPlay(focus);
+}
+function playJump(to, hist) {
+  PLAY.hist = hist; PLAY.cur = to; S.s = to;
+  history.replaceState(null, '', link({ v: 'play', s: to }));
+  drawPlay(true);
+}
+function closePlay() {
+  clearTimeout(PLAY.timer);
+  S.focus = '[data-key="playL"]';
+  go({ v: 'proto', c: null });
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (DRAG) { e.preventDefault(); e.stopImmediatePropagation(); dragEnd(false); return; }
+  if (S.view === 'play') { e.preventDefault(); e.stopImmediatePropagation(); closePlay(); }
+}, true);
+
+// ---------------------------------------------------------------- prototype: events
+document.addEventListener('click', (e) => {
+  if (S.view === 'play') {
+    const t = e.target.closest('#pm button');
+    if (t?.dataset.hs) { const l = PROTO.links[t.dataset.hs]; if (l) playGo(l.to, e.detail === 0); return; }
+    if (t?.id === 'pback' && PLAY.hist.length) { const h = PLAY.hist.slice(0, -1); playJump(PLAY.hist[PLAY.hist.length - 1], h); return; }
+    if (t?.id === 'prestart') { playJump(PROTO.start, []); return; }
+    if (t?.id === 'pclose') { closePlay(); return; }
+    if (e.target.closest('#pfr')) {
+      const pm = document.getElementById('pm');
+      pm.classList.remove('flash'); void pm.offsetWidth; pm.classList.add('flash');
+      clearTimeout(PLAY.flash); PLAY.flash = setTimeout(() => pm.classList.remove('flash'), 900);
+    }
+    return;
+  }
+  if (S.view !== 'proto') return;
+  const t = e.target.closest('button, [data-cpath]');
+  if (performance.now() - NOCLICK < 350 && e.target.closest('#pmap')) return;
+  if (!t) { if (e.target.closest('#pmap') && S.src) go({ c: null }); return; }
+  const d = t.dataset;
+  if (d.psrc) { if (e.detail === 0) S.focus = '#pto'; go({ c: d.psrc }); return; }
+  if (d.csel || d.cpath) { const k = d.csel || d.cpath; if (k !== S.src) go({ c: k }); return; }
+  if (d.cdel) {
+    const xs = [...document.querySelectorAll('[data-cdel]')], i = xs.indexOf(t), next = xs[i + 1] || xs[i - 1];
+    const src = srcOf(d.cdel);
+    delete PROTO.links[d.cdel]; saveProto();
+    S.psaid = `Sambungan ${src ? srcName(src) : ''} dihapus.`; S.pundo = null;
+    S.focus = next ? `[data-key="${CSS.escape(next.dataset.key)}"]` : '#h-conn';
+    render(); return;
+  }
+  if (t.id === 'pdelsel') { delete PROTO.links[S.src]; saveProto(); S.psaid = 'Sambungan dihapus.'; S.pundo = null; S.focus = '#h-conn'; go({ c: null }); return; }
+  if (t.id === 'pclear') { S.pundo = { ...PROTO.links }; PROTO.links = {}; saveProto(); S.psaid = 'Semua sambungan dihapus.'; S.focus = '#pundo'; go({ c: null }); return; }
+  if (t.id === 'pundo' && S.pundo) { PROTO.links = { ...S.pundo, ...PROTO.links }; S.pundo = null; saveProto(); S.psaid = 'Sambungan dikembalikan.'; S.focus = '#h-conn'; render(); return; }
+  if (t.id === 'psample') { applySample(); S.psaid = 'Contoh alur dipakai: 6 sambungan, titik awal Order / 1. Initial.'; S.pundo = null; S.focus = '#psample'; render(); return; }
+  if (d.pnoticeX != null) { PNOTICE = ''; S.focus = '#h-conn'; render(); return; }
+  if (d.play) { S.psaid = ''; go({ v: 'play', s: PROTO.start, c: null, o: null }); return; }
+  if (d.pz) {
+    const el = document.getElementById('pmap');
+    if (d.pz === 'fit') fitMap(); else zoomAt(d.pz === 'in' ? 1.25 : 0.8, el.clientWidth / 2, el.clientHeight / 2);
+  }
+});
+document.addEventListener('change', (e) => {
+  const id = e.target.id, v = e.target.value;
+  if (id === 'pstart') { PROTO.start = +v; saveProto(); S.focus = '#pstart'; render(); return; }
+  if (id === 'psrcsel' && v) { S.focus = '#pto'; go({ c: v }); return; }
+  const l = PROTO.links[S.src];
+  if (id === 'pto' && v) {
+    const src = srcOf(S.src);
+    if (setLink(S.src, +v)) S.psaid = `Tersambung: ${srcName(src)} → ${subShort(subOf(+v))}.`;
+    S.focus = '#pto'; render(); return;
+  }
+  if (!l) return;
+  if (id === 'ptrig') { l.trig = v === 'delay' ? 'delay' : 'click'; saveProto(); S.focus = '#ptrig'; render(); return; }
+  if (id === 'pdelay') { l.delay = clampDelay(v); saveProto(); S.focus = '#pdelay'; render(); }
+});
+window.addEventListener('resize', () => { if (S.view === 'proto' || S.view === 'play') mapInit(); });
+window.addEventListener('storage', (e) => { if (DATA?.files?.length && e.key === protoKey()) { loadProto(); render(); } });
+
 // ---------------------------------------------------------------- render
 function render() {
   const left = document.getElementById('left'), main = document.getElementById('main'), right = document.getElementById('right');
@@ -939,15 +1621,21 @@ function render() {
   document.getElementById('files').innerHTML = DATA.files.map((f, i) =>
     `<a class="tab" href="${link({ f: i, p: null, s: null, o: null, l: null, a: null, b: null })}" ${i === S.f ? 'aria-current="page"' : ''} style="color:inherit;text-decoration:none">${esc(f.name)}</a>`).join('');
   document.querySelectorAll('.rail button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
-  left.innerHTML = S.view === 'assets' ? leftAssets() : S.view === 'variables' ? leftVariables() : S.view === 'buttons' ? leftButtons() : leftFile();
+  const proto = S.view === 'proto' || S.view === 'play';
+  left.innerHTML = S.view === 'assets' ? leftAssets() : vars ? leftVariables() : S.view === 'buttons' ? leftButtons() : proto ? leftProto() : leftFile();
   document.querySelector('.ed').classList.toggle('vars', vars);
+  document.querySelector('.ed').classList.toggle('proto', proto);
   main.classList.toggle('tbl', vars);
-  main.innerHTML = vars ? tableView() : canvas();
-  main.classList.toggle('zoomed', !vars && S.zoom === 'full');
+  main.classList.toggle('map', proto);
+  main.innerHTML = vars ? tableView() : proto ? mapView() : canvas();
+  main.classList.toggle('zoomed', !vars && !proto && S.zoom === 'full');
+  if (proto) mapInit();
   right.innerHTML = rightPanel();
+  right.style.minHeight = '';
   const wrap = document.querySelector('.tb-wrap');
   if (wrap) wrap.scrollTop = wrapTop;
   placePop();
+  renderPlay();
   if (S.focus) {
     const el = document.querySelector(S.focus);
     if (el) { el.focus(); if (el.select && el.id !== 'q') el.select(); }
