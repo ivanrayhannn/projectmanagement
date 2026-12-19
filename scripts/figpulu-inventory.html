@@ -434,6 +434,41 @@
   .pstat .linkb { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
   .dragnote { display: flex; gap: 8px; align-items: flex-start; margin: 0 8px 8px 0; padding: 8px 10px; border-radius: 6px; background: var(--green-soft); border: 1px solid #1f6b54; color: #d7fff0; }
   .dragnote[hidden] { display: none; }
+  /* shared connections: one per button ID, exceptions per sub page */
+  .wl .x { font-weight: 600; margin-left: 2px; }
+  .wl.cus { background: #3d2a05; border-color: #f5a524; color: #ffd58a; } /* 10:1 */
+  .wl.cus:hover { background: #573c08; }
+  .wl.cus.sel { background: #f5a524; color: #2a1c00; font-weight: 600; }
+  .wl.lew { background: #2c2c2c; border-color: #8a8a8a; color: #d6d6d6; transform: translate(0, -50%); pointer-events: none; }
+  .pdot.lew::after { background: #1e1e1e; box-shadow: 0 0 0 1.3px #a0a0a0; }
+  .pdot.cus::after { width: 9px; height: 9px; background: #f5a524; box-shadow: 0 0 0 1.5px #fff; }
+  .pdot.cus.off::after { background: #1e1e1e; box-shadow: 0 0 0 1.5px #f5a524; }
+  .cl li.kid { margin-left: 30px; }
+  .cl li.kid:hover { background: none; }
+  .cl li.kid .kb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 0 2px 8px; font-size: 12px; color: #d6d6d6; border-left: 1px solid #555; }
+  .cl li.kid .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st { flex: none; display: inline-flex; align-items: center; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 18px; font-weight: 500; }
+  .st.ikut { background: var(--green-soft); color: var(--green-text); }
+  .st.cus { background: #3d2a05; color: #ffd58a; box-shadow: inset 0 0 0 1px #f5a524; }
+  .st.lew { background: var(--raised); color: #d6d6d6; box-shadow: inset 0 0 0 1px #6a6a6a; }
+  .st.none { background: var(--raised); color: var(--ink); }
+  .apl { list-style: none; margin: 0; padding: 0 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+  .apl li { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: #303030; min-width: 0; }
+  .apl li.cus { border-color: #7a5410; }
+  .apl .nm { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apl .pg { color: var(--muted); font-weight: 400; }
+  .apl .rw { display: flex; align-items: center; gap: 6px; margin-top: 3px; min-height: 26px; min-width: 0; }
+  .apl .rw.col { flex-direction: column; align-items: stretch; }
+  .apl .rw.col .psel { margin: 0; }
+  .apl .why { color: var(--muted); font-size: 11px; line-height: 1.3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apl .why.wrap { white-space: normal; }
+  .apl .to { color: #ffd58a; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .apl .sm { margin-left: auto; flex: none; min-height: 26px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--edge); background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }
+  .apl .sm:hover { background: var(--line); }
+  .apl .sm.cusb { margin-left: 0; border-color: #f5a524; color: #ffd58a; }
+  .apl .rw.col .sm { margin-left: 0; align-self: flex-start; }
+  .sumr { color: var(--muted); font-size: 11px; margin: -4px 0 8px; }
+  .droptip { white-space: normal; max-width: 330px; line-height: 1.4; }
   .kbd { display: inline-block; padding: 0 4px; border: 1px solid var(--edge); border-radius: 3px; font-size: 10px; color: var(--ink); }
   /* right panel */
   .grid1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-right: 8px; }
@@ -477,7 +512,7 @@
     .pm .fr { width: min(100cqw - 8px, (100cqh - 8px) * var(--ar)); }
   }
   @media (max-width: 760px), (pointer: coarse) {
-    .psel select, .pnum, .danger, .pm .ghost, .cl .cb { min-height: 44px; }
+    .psel select, .pnum, .danger, .pm .ghost, .cl .cb, .apl .sm { min-height: 44px; }
   }
 </style>
 </head>
@@ -539,6 +574,7 @@ function readHash() {
   if (!file) return;
   if (EDITS_FOR !== S.f) loadEdits();
   if (PROTO_FOR !== S.f) loadProto();
+  if (S.src) S.src = selKey(S.src);
   const owner = file.pages.find((p) => p.subpages.some((x) => x.id === S.s));
   if (owner) S.p = owner.id; else {
     const p0 = file.pages.find((p) => p.subpages.length);
@@ -982,8 +1018,9 @@ function rightPanel() {
       ${linkField('ID tombol', esc(o.btnId), link({ v: 'buttons', b: o.btnId }), 'wide')}
       ${o.row ? field('Baris', esc(o.row), null) : ''}${field('Layer id', esc(o.id), String(o.id), o.row ? '' : 'wide')}
       ${o.variable ? linkField('Label terpusat', esc(o.variable), link({ v: 'variables', l: o.variable }), 'wide') : field('Label terpusat', '<span class="k">Tidak terpusat</span>', null, 'wide')}</div></div>`;
-    const pl = PROTO.links[`o:${o.id}`], to = pl && subOf(pl.to);
-    if (to) out += `<div class="sect"><h2>Prototype</h2><div class="grid">${linkField(`Menuju, saat ${esc(trigText(pl))}`, `Prototype: menuju ${esc(subShort(to))}`, link({ v: 'proto', c: `o:${o.id}` }), 'wide')}</div></div>`;
+    const pe = protoIndex().btn.has(o.id) ? effLinks().find((x) => x.k === `o:${o.id}`) : null, pst = protoIndex().btn.has(o.id) ? instState(o.btnId, curSub().id).st : 'none';
+    if (pe) out += `<div class="sect"><h2>Prototype</h2><div class="grid">${linkField(`Menuju, saat ${esc(trigText(pe))}`, `<span>Prototype: menuju ${esc(toName(pe.to))} <span class="k">${pe.kind === 'cus' ? '(khusus sub page ini)' : pe.kind === 'shared' ? '(bersama)' : ''}</span></span>`, link({ v: 'proto', c: selKey(`o:${o.id}`) }), 'wide')}</div></div>`;
+    else if (pst === 'skip' || pst === 'cus') out += `<div class="sect"><h2>Prototype</h2><div class="grid">${linkField('Sambungan bersama', pst === 'skip' ? 'Dilewati: tujuannya sub page ini' : '<span>Tanpa sambungan <span class="k">(khusus sub page ini)</span></span>', link({ v: 'proto', c: gkey(o.btnId) }), 'wide')}</div></div>`;
   }
   if (o.kind === 'text') {
     out += `<div class="sect"><h2>Isi teks</h2><div class="grid">${field('Teks', esc(o.text), o.text, 'wide')}</div>
@@ -1030,12 +1067,14 @@ function rightAsset() {
 }
 
 // ---------------------------------------------------------------- prototype: connections between sub pages
-// A source (a Button instance, or a whole frame for "after a delay") leads to one sub page. Kept in
-// localStorage per design file, like the label edits, and never written to the .figcraft file. After
-// the inventory is rebuilt a connection whose button, frame or target is gone is dropped, with a notice.
-const BLUE = '#3b8cff', GREEN = '#02da96';
+// A button ID leads to one sub page from every sub page it is on (a sub page can have its own target);
+// a whole frame leads to one sub page "after a delay". Kept in localStorage per design file, like the
+// label edits, and never written to the .figcraft file. After the inventory is rebuilt a connection
+// whose button, frame or target is gone is dropped, with a notice.
+const BLUE = '#3b8cff', GREEN = '#02da96', AMBER = '#f5a524';
 const I2 = {
   link: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4c5 0 6 2 6 6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 8.4 8 10.8l2.2-2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="2" cy="4" r="1.6" fill="currentColor"/></svg>',
+  shared: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 3.5h3.5c1.5 0 2 1 2 2.5M1.5 10.5h3.5c1.5 0 2-1 2-2.5M7 7h4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 5l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="1.6" cy="3.5" r="1.4" fill="currentColor"/><circle cx="1.6" cy="10.5" r="1.4" fill="currentColor"/></svg>',
   play: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/></svg>',
   back: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
   again: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6a3.5 3.5 0 1 0 1-2.5M2.5 1.5v2.5H5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
@@ -1050,23 +1089,39 @@ const SAMPLE = [
   ['Surat Jalan / 2.', 'BTN-SJ-KEMBALI', null, 'Order / 4.'],
   ['Order / 3.', 'BTN-ORDER-UBAHKRITERIA', null, 'Order / 1.'],
 ];
-let PROTO = { start: null, links: {} }, PROTO_FOR = null, PNOTICE = '', PIX = null;
+// PROTO.shared: one connection per button ID, for every instance of that ID in every sub page.
+// PROTO.exc: per ID and sub page, a target of its own (to: null means no connection there).
+// PROTO.links: per source, for frames ("after a delay") and buttons without an ID.
+let PROTO = { start: null, links: {}, shared: {}, exc: {} }, PROTO_FOR = null, PNOTICE = '', PIX = null;
+// The most frequent value; a tie goes to the one that comes first.
+const mostOf = (xs) => { const n = new Map(); for (const x of xs) n.set(x, (n.get(x) || 0) + 1); const m = Math.max(...n.values()); return xs.find((x) => n.get(x) === m); };
 function protoIndex() {
   if (PIX?.f === S.f) return PIX;
-  const fr = new Map(), btn = new Map(), groups = [];
+  const fr = new Map(), btn = new Map(), ids = new Map(), ord = new Map(), groups = [];
+  let n = 0;
   for (const p of file().pages) {
     const subs = p.subpages.filter((s) => s.type !== 'COMPONENT_SET' && s.type !== 'COMPONENT');
     if (!subs.length) continue;
     groups.push({ p, subs });
     for (const s of subs) {
       fr.set(s.id, { s, p });
-      for (const o of s.objects) if (o.btnId && o.w > 0 && o.h > 0) btn.set(o.id, { o, s });
+      ord.set(`f:${s.id}`, n++);
+      for (const o of s.objects) {
+        if (!o.btnId || !(o.w > 0) || !(o.h > 0)) continue;
+        btn.set(o.id, { o, s }); ord.set(`o:${o.id}`, n++);
+        if (!ids.has(o.btnId)) ids.set(o.btnId, { id: o.btnId, insts: [], subs: [] });
+        const g = ids.get(o.btnId);
+        g.insts.push({ k: `o:${o.id}`, o, s });
+        if (!g.subs.includes(s.id)) g.subs.push(s.id);
+      }
     }
   }
-  return (PIX = { f: S.f, fr, btn, groups });
+  for (const g of ids.values()) { g.text = mostOf(g.insts.map((x) => x.o.text || x.o.btnId)); g.ord = ord.get(g.insts[0].k); }
+  return (PIX = { f: S.f, fr, btn, ids, ord, groups });
 }
 const subOf = (id) => protoIndex().fr.get(id)?.s || null;
 const subShort = (s) => String(s?.name ?? '').replace(/^[^/]+\/\s*/, '');
+const toName = (to) => to == null ? 'tanpa sambungan' : subShort(subOf(to));
 function srcOf(k) {
   const m = /^([of]):(\d+)$/.exec(k || '');
   if (!m) return null;
@@ -1074,6 +1129,27 @@ function srcOf(k) {
   const b = protoIndex().btn.get(+m[2]);
   return b ? { k, o: b.o, s: b.s } : null;
 }
+const gkey = (id) => `b:${id}`;
+const grpOf = (k) => { const m = /^b:(.+)$/.exec(k || ''); return m ? protoIndex().ids.get(m[1]) || null : null; };
+const excKey = (id, sid) => `${id}@${sid}`;
+// What a selection stands for: a button instance with an ID stands for the shared connection of that ID.
+function selKey(k) {
+  const src = srcOf(k);
+  if (src?.o?.btnId) return gkey(src.o.btnId);
+  return src || grpOf(k) ? k : null;
+}
+// Where one instance of a shared connection leads. ikut: the shared target; cus: its sub page's own
+// target (null = not connected); skip: the shared target is the sub page it is on; none: no shared connection.
+function instState(id, sid) {
+  const sh = PROTO.shared[id];
+  if (!sh) return { st: 'none', to: null };
+  const ex = PROTO.exc[excKey(id, sid)];
+  if (ex) return { st: 'cus', to: ex.to ?? null };
+  if (sh.to === sid) return { st: 'skip', to: null };
+  return { st: 'ikut', to: sh.to };
+}
+const subStates = (g) => g.subs.map((sid) => ({ sid, s: subOf(sid), n: g.insts.filter((x) => x.s.id === sid).length, ...instState(g.id, sid) }));
+const ikutOf = (g) => g.insts.filter((x) => instState(g.id, x.s.id).st === 'ikut');
 const srcName = (src) => src.o ? `${src.o.btnId}${src.o.row ? ` (${src.o.row})` : ''}` : `Frame ${subShort(src.s)}`;
 const secs = (n) => String(n).replace('.', ',');
 const trigText = (l) => l.trig === 'delay' ? `setelah ${secs(l.delay)} detik` : 'klik';
@@ -1082,31 +1158,89 @@ const clampDelay = (n) => { n = Math.round(Number(n) * 10) / 10; return Number.i
 const protoKey = () => `figpulu:prototype:${file().file}`;
 const firstFrame = () => protoIndex().groups[0]?.subs[0]?.id ?? null;
 const plinks = () => Object.entries(PROTO.links).map(([k, l]) => ({ k, l, src: srcOf(k) })).filter((x) => x.src);
+const sharedList = () => Object.keys(PROTO.shared).map((id) => protoIndex().ids.get(id)).filter(Boolean);
+// Every source that leads somewhere, with its effective target: what Play and the File view use.
+function effLinks() {
+  const out = plinks().map(({ k, l, src }) => ({ k, src, to: l.to, trig: l.trig, delay: l.delay, kind: src.o ? 'single' : 'frame' }));
+  for (const g of sharedList()) {
+    const sh = PROTO.shared[g.id];
+    for (const src of g.insts) {
+      const st = instState(g.id, src.s.id);
+      if (st.to != null) out.push({ k: src.k, src, to: st.to, trig: sh.trig, delay: sh.delay, kind: st.st === 'cus' ? 'cus' : 'shared', id: g.id });
+    }
+  }
+  return out;
+}
 function saveProto() {
   try {
     const links = Object.fromEntries(Object.entries(PROTO.links).map(([k, l]) => [k, { ...l, name: srcName(srcOf(k)) }]));
-    if (Object.keys(links).length || PROTO.start !== firstFrame()) localStorage.setItem(protoKey(), JSON.stringify({ file: file().file, generated: DATA.generated, start: PROTO.start, links }));
-    else localStorage.removeItem(protoKey());
+    if (Object.keys(links).length || Object.keys(PROTO.shared).length || PROTO.start !== firstFrame()) {
+      localStorage.setItem(protoKey(), JSON.stringify({ v: 2, file: file().file, generated: DATA.generated, start: PROTO.start, links, shared: PROTO.shared, exc: PROTO.exc }));
+    } else localStorage.removeItem(protoKey());
   } catch { PNOTICE = 'Browser ini tidak mengizinkan penyimpanan lokal, jadi sambungan hilang saat halaman ditutup.'; }
 }
+// Connections saved per button instance (before shared connections) become one shared connection per
+// ID: the target most instances had (a tie goes to the first instance in sub page order), and a
+// sub page exception for each sub page whose instances led elsewhere.
+function migrate(old) {
+  const byId = new Map(), joined = [], lost = [];
+  for (const x of old) { const id = x.src.o.btnId; if (!PROTO.shared[id]) { if (!byId.has(id)) byId.set(id, []); byId.get(id).push(x); } }
+  let nx = 0;
+  for (const [id, xs] of byId) {
+    const g = protoIndex().ids.get(id), ord = protoIndex().ord;
+    xs.sort((a, b) => ord.get(a.src.k) - ord.get(b.src.k));
+    const to = mostOf(xs.map((x) => x.l.to)), first = xs.find((x) => x.l.to === to);
+    PROTO.shared[id] = { to, trig: first.l.trig === 'delay' ? 'delay' : 'click', delay: clampDelay(first.l.delay ?? 1) };
+    for (const sid of g.subs) {
+      const here = xs.filter((x) => x.src.s.id === sid);
+      if (!here.length) continue;
+      const t = mostOf(here.map((x) => x.l.to));
+      if (t !== to) { PROTO.exc[excKey(id, sid)] = { to: t }; nx++; }
+      for (const x of here) if (x.l.to !== t) lost.push(`${srcName(x.src)} di ${subShort(x.src.s)} (dulu ke ${toName(x.l.to)}, sekarang ke ${toName(t)})`);
+    }
+    const had = new Set(xs.map((x) => x.src.k));
+    for (const sid of g.subs) {
+      const st = instState(id, sid);
+      const rows = g.insts.filter((x) => x.s.id === sid && !had.has(x.k));
+      if (!rows.length || st.to == null) continue;
+      const named = rows.filter((x) => x.o.row).map((x) => x.o.row);
+      joined.push(`${id}${named.length ? ` ${named.join(', ')}` : ''} di ${subShort(subOf(sid))}`);
+    }
+  }
+  if (!byId.size) return '';
+  return [`Sambungan lama dipindahkan ke sambungan bersama: ${old.length} sambungan tombol menjadi ${byId.size} sambungan bersama${nx ? ` dan ${nx} pengecualian` : ''}.`,
+    joined.length ? `Ikut tersambung karena ID-nya sama: ${joined.join('; ')}.` : '',
+    lost.length ? `Tujuan berbeda dalam satu sub page tidak bisa dipertahankan: ${lost.join('; ')}.` : ''].filter(Boolean).join(' ');
+}
 function loadProto() {
-  PROTO = { start: null, links: {} }; PROTO_FOR = S.f; PNOTICE = '';
+  PROTO = { start: null, links: {}, shared: {}, exc: {} }; PROTO_FOR = S.f; PNOTICE = '';
   let rec = null;
   try { rec = JSON.parse(localStorage.getItem(protoKey()) || 'null'); } catch {}
   if (rec && typeof rec === 'object') {
     if (subOf(rec.start)) PROTO.start = rec.start;
-    const stale = [];
-    for (const [k, l] of Object.entries(rec.links && typeof rec.links === 'object' ? rec.links : {})) {
+    const stale = [], old = [], obj = (x) => x && typeof x === 'object' ? x : {};
+    for (const [id, l] of Object.entries(obj(rec.shared))) {
+      if (!protoIndex().ids.has(id) || !subOf(l?.to)) { stale.push(id); continue; }
+      PROTO.shared[id] = { to: l.to, trig: l.trig === 'delay' ? 'delay' : 'click', delay: clampDelay(l.delay ?? 1) };
+    }
+    for (const [k, l] of Object.entries(obj(rec.exc))) {
+      const m = /^(.+)@(\d+)$/.exec(k), g = m && protoIndex().ids.get(m[1]);
+      if (!g || !PROTO.shared[m[1]] || !g.subs.includes(+m[2]) || (l?.to != null && (!subOf(l.to) || l.to === +m[2]))) continue;
+      PROTO.exc[k] = { to: l?.to ?? null };
+    }
+    for (const [k, l] of Object.entries(obj(rec.links))) {
       const src = srcOf(k);
       if (!src || !subOf(l?.to) || l.to === src.s.id || (src.o && l.btnId !== src.o.btnId)) { stale.push(String(l?.name || k)); continue; }
+      if (src.o?.btnId) { old.push({ src, l }); continue; }
       PROTO.links[k] = { to: l.to, trig: !src.o || l.trig === 'delay' ? 'delay' : 'click', delay: clampDelay(l.delay ?? 1), btnId: src.o?.btnId ?? null };
     }
-    if (stale.length) PNOTICE = `Sambungan dibuang karena tombol atau frame-nya sudah tidak ada di file: ${stale.join(', ')}.`;
-    if (stale.length || rec.generated !== DATA.generated) saveProto();
+    const moved = old.length ? migrate(old) : '';
+    PNOTICE = [stale.length ? `Sambungan dibuang karena tombol atau frame-nya sudah tidak ada di file: ${stale.join(', ')}.` : '', moved].filter(Boolean).join(' ');
+    if (stale.length || old.length || rec.generated !== DATA.generated || rec.v !== 2) saveProto();
   }
   if (PROTO.start == null) PROTO.start = firstFrame();
 }
-// Connect a source to a sub page; the same source dragged again only changes its target.
+// Connect a frame (or a button without an ID) to a sub page; the same source again only changes its target.
 function setLink(k, to) {
   const src = srcOf(k);
   if (!src || !subOf(to) || to === src.s.id) return false;
@@ -1115,6 +1249,33 @@ function setLink(k, to) {
   saveProto();
   return true;
 }
+// The shared connection of a button ID; an exception that now matches the shared target is dropped.
+function setShared(id, to) {
+  if (!protoIndex().ids.has(id) || !subOf(to)) return false;
+  const old = PROTO.shared[id];
+  PROTO.shared[id] = old ? { ...old, to } : { to, trig: 'click', delay: 1 };
+  for (const sid of protoIndex().ids.get(id).subs) if (PROTO.exc[excKey(id, sid)]?.to === to && sid !== to) delete PROTO.exc[excKey(id, sid)];
+  saveProto();
+  return true;
+}
+function setExc(id, sid, to) {
+  const sh = PROTO.shared[id];
+  if (!sh || (to != null && (!subOf(to) || to === sid))) return false;
+  if (to === sh.to) delete PROTO.exc[excKey(id, sid)]; else PROTO.exc[excKey(id, sid)] = { to };
+  saveProto();
+  return true;
+}
+function dropShared(id) {
+  delete PROTO.shared[id];
+  for (const k of Object.keys(PROTO.exc)) if (k.startsWith(`${id}@`)) delete PROTO.exc[k];
+  saveProto();
+}
+// Remove whatever a list row, wire label or panel stands for.
+function dropSel(k) {
+  const g = grpOf(k);
+  if (g) dropShared(g.id); else { delete PROTO.links[k]; saveProto(); }
+}
+const snapProto = () => JSON.parse(JSON.stringify({ links: PROTO.links, shared: PROTO.shared, exc: PROTO.exc }));
 function useSample() {
   const ix = protoIndex(), find = (pre) => [...ix.fr.values()].find((f) => f.s.name.startsWith(pre))?.s;
   const out = [];
@@ -1133,7 +1294,8 @@ function applySample() {
   if (!xs) return;
   for (const [k, to, delay] of xs) {
     const src = srcOf(k);
-    PROTO.links[k] = { to, trig: delay != null ? 'delay' : 'click', delay: delay ?? 1, btnId: src.o?.btnId ?? null };
+    if (src.o) { dropShared(src.o.btnId); PROTO.shared[src.o.btnId] = { to, trig: 'click', delay: 1 }; }
+    else PROTO.links[k] = { to, trig: 'delay', delay: delay ?? 1, btnId: null };
   }
   PROTO.start = srcOf(xs[0][0]).s.id;
   saveProto();
@@ -1142,15 +1304,41 @@ const subOptions = (sel, skip) => protoIndex().groups.map((g) => `<optgroup labe
   `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(subShort(s))}</option>`).join('')}</optgroup>`).join('');
 
 // ---------------------------------------------------------------- prototype: left and right panels
+// One row per shared connection (with its exceptions and skipped sub pages under it) and per frame connection.
+function protoRows() {
+  const ord = protoIndex().ord;
+  return [...sharedList().map((g) => ({ k: gkey(g.id), g, n: g.ord })), ...plinks().map((x) => ({ ...x, n: ord.get(x.k) }))].sort((a, b) => a.n - b.n);
+}
+function sharedSummary(g) {
+  const sh = PROTO.shared[g.id], to = toName(sh.to), subs = subStates(g), ik = subs.filter((x) => x.st === 'ikut');
+  const delay = sh.trig === 'delay' ? `, ${trigText(sh)}` : '';
+  if (g.insts.length === 1) return `${subShort(g.insts[0].s)} → ${to}${delay}`;
+  if (g.subs.length === 1) return `${g.insts.length} baris di ${subShort(g.insts[0].s)} → ${to}${delay}`;
+  return `${ik.length} sub page → ${to}${delay}`;
+}
 function leftProto() {
   const ix = protoIndex();
   if (!ix.fr.size) return `<div class="sect doc"><h2>Prototype</h2><p>${esc(file().name)}</p></div><div class="sect"><p class="lmsg">File ini belum punya frame untuk disambung.</p></div>`;
-  const xs = plinks();
-  const rows = xs.map(({ k, l, src }) => {
-    const to = subOf(l.to), sel = S.src === k;
-    return `<li class="${sel ? 'sel' : ''}"><button type="button" class="cb" data-csel="${esc(k)}" data-key="l${esc(k)}"${sel ? ' aria-current="true"' : ''} title="${esc(`${srcName(src)}: ${src.s.name} → ${to.name}, ${trigText(l)}`)}">
-      <span class="ci">${I2.link}</span><span class="cx"><span class="cn">${esc(srcName(src))}</span><span class="cv">${esc(subShort(src.s))} → ${esc(subShort(to))}${l.trig === 'delay' ? `, ${esc(trigText(l))}` : ''}</span></span></button>
-      <button type="button" class="xbtn" data-cdel="${esc(k)}" data-key="x${esc(k)}" aria-label="Hapus sambungan ${esc(srcName(src))}" title="Hapus">${I.x}</button></li>`;
+  const xs = protoRows();
+  const row = (k, icon, name, cv, title) => {
+    const sel = S.src === k;
+    return `<li class="${sel ? 'sel' : ''}"><button type="button" class="cb" data-csel="${esc(k)}" data-key="l${esc(k)}"${sel ? ' aria-current="true"' : ''} title="${esc(title)}">
+      <span class="ci">${icon}</span><span class="cx"><span class="cn">${esc(name)}</span><span class="cv">${esc(cv)}</span></span></button>
+      <button type="button" class="xbtn" data-cdel="${esc(k)}" data-key="x${esc(k)}" aria-label="Hapus sambungan ${esc(name)}" title="Hapus">${I.x}</button></li>`;
+  };
+  const kid = (st, txt) => `<li class="kid"><span class="kb"><span class="st ${st}">${st === 'cus' ? 'Khusus' : 'Dilewati'}</span><span class="t">${esc(txt)}</span></span></li>`;
+  const rows = xs.map((x) => {
+    if (!x.g) {
+      const to = subOf(x.l.to);
+      return row(x.k, I2.link, srcName(x.src), `${subShort(x.src.s)} → ${subShort(to)}${x.l.trig === 'delay' ? `, ${trigText(x.l)}` : ''}`, `${srcName(x.src)}: ${x.src.s.name} → ${to.name}, ${trigText(x.l)}`);
+    }
+    const g = x.g, cv = sharedSummary(g);
+    let out = row(x.k, g.insts.length > 1 ? I2.shared : I2.link, g.id, cv, `${g.id}, ${g.text}: ${cv}`);
+    for (const s of subStates(g)) {
+      if (s.st === 'cus') out += kid('cus', `${subShort(s.s)} → ${toName(s.to)}`);
+      if (s.st === 'skip' && g.insts.length > 1) out += kid('lew', `${subShort(s.s)}, tujuan sama`);
+    }
+    return out;
   }).join('');
   const notice = PNOTICE ? `<div class="notice" role="status"><span>${esc(PNOTICE)}</span><button type="button" class="xbtn" data-pnotice-x aria-label="Tutup pemberitahuan">${I.x}</button></div>` : '';
   const sample = useSample();
@@ -1162,7 +1350,7 @@ function leftProto() {
       ${xs.length ? `<ul class="cl" aria-labelledby="h-conn">${rows}</ul>` : '<p class="lmsg">Belum ada sambungan.</p>'}
       <div class="pacts">${sample ? '<button type="button" class="ghost" id="psample">Pakai contoh alur</button>' : ''}<button type="button" class="ghost" id="pclear"${xs.length ? '' : ' disabled'}>Hapus semua</button></div>
       <p class="pstat" id="pstat" role="status">${esc(S.psaid)}${S.pundo ? '<button type="button" class="linkb" id="pundo">Urungkan</button>' : ''}</p>
-      <p class="note" style="margin-top:10px;font-size:11px">Tarik titik di tepi kanan tombol ke frame tujuan untuk menyambung, atau pilih tombolnya lalu pilih tujuan di panel kanan. Tersimpan di browser ini saja.</p></div>`;
+      <p class="note" style="margin-top:10px;font-size:11px">Tarik titik di tepi kanan tombol ke frame tujuan untuk menyambung, atau pilih tombolnya lalu pilih tujuan di panel kanan. Sambungan dari tombol berlaku untuk semua tombol dengan ID yang sama di semua sub page; pengecualian diatur per sub page di panel kanan. Tersimpan di browser ini saja.</p></div>`;
 }
 function srcFields(src) {
   return src.o ? `${field('Tombol', `${esc(src.o.btnId)}${src.o.row ? ` <span class="k">baris ${esc(src.o.row)}</span>` : ''}`, null, 'wide')}
@@ -1170,12 +1358,51 @@ function srcFields(src) {
     : `${field('Frame', esc(src.s.name), null, 'wide')}`;
 }
 function srcPicker() {
-  const opts = protoIndex().groups.map((g) => g.subs.map((s) => `<optgroup label="${esc(`${g.p.name}: ${subShort(s)}`)}">
-    <option value="f:${s.id}">Frame, setelah jeda</option>${s.objects.filter((o) => protoIndex().btn.has(o.id)).map((o) =>
-    `<option value="o:${o.id}">${esc(srcName({ o }))}, ${esc(o.text ?? '')}</option>`).join('')}</optgroup>`).join('')).join('');
-  return `<div class="f"><label class="l" for="psrcsel">Sumber</label><span class="psel"><select id="psrcsel"><option value="">Pilih tombol atau frame</option>${opts}</select></span></div>`;
+  const ids = [...protoIndex().ids.values()].map((g) => `<option value="${esc(gkey(g.id))}">${esc(g.id)}, ${esc(g.text)}${g.subs.length > 1 ? `, ${g.subs.length} sub page` : ''}</option>`).join('');
+  const frames = protoIndex().groups.map((g) => `<optgroup label="${esc(`Frame di ${g.p.name}, setelah jeda`)}">${g.subs.map((s) => `<option value="f:${s.id}">${esc(subShort(s))}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="f"><label class="l" for="psrcsel">Sumber</label><span class="psel"><select id="psrcsel"><option value="">Pilih tombol atau frame</option>
+    ${ids ? `<optgroup label="Tombol, berlaku di semua sub page">${ids}</optgroup>` : ''}${frames}</select></span></div>`;
+}
+const trigField = (l, on) => `<div class="f"><label class="l" for="ptrig">Pemicu</label><span class="psel"><select id="ptrig"${on ? '' : ' disabled'}>
+      <option value="click"${l?.trig !== 'delay' ? ' selected' : ''}>Klik</option><option value="delay"${l?.trig === 'delay' ? ' selected' : ''}>Setelah jeda</option></select></span></div>`
+  + (l?.trig === 'delay' ? `<div class="f"><label class="l" for="pdelay">Jeda (detik)</label><input id="pdelay" class="pnum" type="number" min="0" max="60" step="0.5" value="${l.delay}" inputmode="decimal"></div>` : '');
+const stBadge = (st) => `<span class="st ${st === 'skip' ? 'lew' : st}">${{ ikut: 'Ikut', cus: 'Khusus', skip: 'Dilewati', none: 'Belum' }[st]}</span>`;
+// One line per sub page the ID is on: follows the shared target, has its own, or is skipped.
+function applyRow(g, x) {
+  const pg = protoIndex().fr.get(x.sid).p.name;
+  const nm = `<span class="nm" title="${esc(x.s.name)}"><span class="pg">${esc(pg)} / </span>${esc(subShort(x.s))}${x.n > 1 ? ` <span class="pg">(${x.n} baris)</span>` : ''}</span>`;
+  if (S.pexc === excKey(g.id, x.sid)) {
+    return `<li class="cus">${nm}<span class="rw col"><label class="why" for="pexcto">Tujuan khusus untuk sub page ini</label>
+      <span class="psel"><select id="pexcto" data-sid="${x.sid}"><option value="" selected>Pilih tujuan</option><option value="none">Tanpa sambungan</option>${subOptions(null, x.sid)}</select></span>
+      <button type="button" class="sm" data-pexcx="1">Batal</button></span></li>`;
+  }
+  if (x.st === 'ikut') return `<li>${nm}<span class="rw">${stBadge('ikut')}<span class="why">ke ${esc(toName(x.to))}</span><button type="button" class="sm" data-pexc="${x.sid}" aria-label="Atur khusus untuk ${esc(subShort(x.s))}">Atur khusus</button></span></li>`;
+  if (x.st === 'cus') return `<li class="cus">${nm}<span class="rw">${stBadge('cus')}<span class="to">ke ${esc(toName(x.to))}</span></span>
+    <span class="rw"><button type="button" class="sm cusb" data-preset="${x.sid}" aria-label="Kembalikan ${esc(subShort(x.s))} ke sambungan bersama">Kembalikan ke bersama</button></span></li>`;
+  return `<li>${nm}<span class="rw">${stBadge('skip')}<span class="why wrap">Tujuan sama dengan sub page ini</span></span></li>`;
+}
+function rightShared(g) {
+  const sh = PROTO.shared[g.id], many = g.insts.length > 1;
+  if (!sh) {
+    return `<div class="sect"><div class="head">${many ? I2.shared : I2.link}<h2>${many ? 'Sambungan bersama baru' : 'Sambungan baru'}</h2></div><p class="kind">Belum ada tujuan</p></div>
+      <div class="sect"><h2>Sumber</h2><div class="grid1">${field('Tombol', esc(g.id), null, 'wide')}${field('Teks', esc(g.text), null, 'wide')}
+        ${field('Ada di', esc(g.subs.length > 1 ? `${g.subs.length} sub page` : subOf(g.subs[0]).name) + (g.insts.length > g.subs.length ? ` <span class="k">${g.insts.length} tombol</span>` : ''), null, 'wide')}</div></div>
+      <div class="sect"><h2>Interaksi</h2><div class="grid1">${trigField(null, false)}
+        <div class="f"><label class="l" for="pto">Tujuan</label><span class="psel"><select id="pto"><option value="" selected>Pilih sub page</option>${subOptions(null)}</select></span></div></div>
+        <p class="note" style="margin-top:10px">${many ? 'Tujuan berlaku untuk semua tombol dengan ID ini. ' : ''}Atau tarik titik sambungnya di peta ke frame tujuan.</p></div>`;
+  }
+  const subs = subStates(g), cnt = (st) => subs.filter((x) => x.st === st).length;
+  const sum = [`${cnt('ikut')} ikut`, cnt('cus') ? `${cnt('cus')} khusus` : '', cnt('skip') ? `${cnt('skip')} dilewati` : ''].filter(Boolean).join(', ');
+  const list = g.subs.length > 1 ? `<div class="sect"><h2>Berlaku di ${g.subs.length} sub page</h2><p class="sumr">${sum}</p><ul class="apl">${subs.map((x) => applyRow(g, x)).join('')}</ul></div>` : '';
+  return `<div class="sect"><div class="head">${many ? I2.shared : I2.link}<h2>${many ? 'Sambungan bersama' : 'Sambungan'}</h2></div><p class="kind">${esc(g.id)}, ${esc(g.text)}</p></div>
+    <div class="sect"><h2>Interaksi</h2><div class="grid1">${trigField(sh, true)}
+      <div class="f"><label class="l" for="pto">Tujuan</label><span class="psel"><select id="pto">${subOptions(sh.to)}</select></span></div></div>
+      ${g.subs.length > 1 ? '<p class="note" style="margin-top:8px;font-size:11px">Mengganti tujuan di sini berlaku untuk semua sub page yang ikut.</p>' : ''}</div>
+    ${list}<div class="sect"><button type="button" class="danger" id="pdelsel">${I.x}${many ? 'Hapus sambungan bersama' : 'Hapus sambungan'}</button></div>`;
 }
 function rightProto() {
+  const g = grpOf(S.src);
+  if (g) return rightShared(g);
   const src = srcOf(S.src);
   if (!src) {
     return `<div class="sect"><div class="head">${I2.link}<h2>Sambungan</h2></div><p class="kind">Belum ada yang dipilih</p></div>
@@ -1185,21 +1412,47 @@ function rightProto() {
   const l = PROTO.links[src.k], to = l && subOf(l.to);
   const head = l ? `<div class="sect"><div class="head">${I2.link}<h2>Sambungan</h2></div><p class="kind">${esc(subShort(src.s))} → ${esc(subShort(to))}</p></div>`
     : `<div class="sect"><div class="head">${I2.link}<h2>Sambungan baru</h2></div><p class="kind">Belum ada tujuan</p></div>`;
-  const trig = src.o ? `<div class="f"><label class="l" for="ptrig">Pemicu</label><span class="psel"><select id="ptrig"${l ? '' : ' disabled'}>
-      <option value="click"${l?.trig !== 'delay' ? ' selected' : ''}>Klik</option><option value="delay"${l?.trig === 'delay' ? ' selected' : ''}>Setelah jeda</option></select></span></div>`
-    : field('Pemicu', 'Setelah jeda', null);
-  const delay = l?.trig === 'delay' ? `<div class="f"><label class="l" for="pdelay">Jeda (detik)</label><input id="pdelay" class="pnum" type="number" min="0" max="60" step="0.5" value="${l.delay}" inputmode="decimal"></div>` : '';
+  const trig = src.o ? trigField(l, !!l) : field('Pemicu', 'Setelah jeda', null)
+    + (l ? `<div class="f"><label class="l" for="pdelay">Jeda (detik)</label><input id="pdelay" class="pnum" type="number" min="0" max="60" step="0.5" value="${l.delay}" inputmode="decimal"></div>` : '');
   return head + `<div class="sect"><h2>Sumber</h2><div class="grid1">${srcFields(src)}</div></div>
-    <div class="sect"><h2>Interaksi</h2><div class="grid1">${trig}${delay}
+    <div class="sect"><h2>Interaksi</h2><div class="grid1">${trig}
       <div class="f"><label class="l" for="pto">Tujuan</label><span class="psel"><select id="pto">${l ? '' : '<option value="" selected>Pilih sub page</option>'}${subOptions(l?.to, src.s.id)}</select></span>
         ${to ? `<span class="mini"><img src="${esc(to.thumb)}" width="${Math.round(to.w)}" height="${Math.round(to.h)}" alt="Pratinjau ${esc(to.name)}"></span>` : ''}</div></div>
       ${l ? '' : '<p class="note" style="margin-top:10px">Atau tarik titik sambungnya di peta ke frame tujuan.</p>'}</div>
     ${l ? '<div class="sect"><button type="button" class="danger" id="pdelsel">' + I.x + 'Hapus sambungan</button></div>' : ''}`;
 }
+// While dragging: what the drop will change. Dragging an instance whose sub page has its own target
+// changes only that target; any other instance sets the shared connection of its ID.
+function dragMode(src) {
+  if (!src.o?.btnId) return { kind: 'single' };
+  const g = protoIndex().ids.get(src.o.btnId), cus = instState(g.id, src.s.id).st === 'cus';
+  return { kind: cus ? 'exc' : 'shared', g };
+}
+// Sub pages that would follow the shared target `to` (all but those with their own target and the target itself).
+const joiners = (g, to) => g.subs.filter((sid) => sid !== to && !PROTO.exc[excKey(g.id, sid)]);
 function rightDrag(src) {
-  return `<div class="tabsr"><span>Design</span></div><div class="sect"><div class="head">${I2.link}<h2>Sambungan baru</h2></div><p class="kind">Belum dilepas</p></div>
-    <div class="sect"><div class="grid1">${srcFields(src)}${field('Tujuan', '<span id="dragTo" class="k">Arahkan ke frame tujuan</span>', null, 'wide')}</div>
-    <p class="note" style="margin-top:10px">Kartu yang disorot hijau menjadi tujuan saat dilepas.</p></div>`;
+  const md = dragMode(src), head = (ic, t) => `<div class="tabsr"><span>Design</span></div><div class="sect"><div class="head">${ic}<h2>${t}</h2></div><p class="kind">Belum dilepas</p></div>`;
+  const dest = field('Tujuan', '<span id="dragTo" class="k">Arahkan ke frame tujuan</span>', null, 'wide');
+  if (md.kind === 'single') {
+    return head(I2.link, 'Sambungan baru') + `<div class="sect"><div class="grid1">${srcFields(src)}${dest}</div>
+      <p class="note" style="margin-top:10px">Kartu yang disorot hijau menjadi tujuan saat dilepas.</p></div>`;
+  }
+  const g = md.g;
+  if (md.kind === 'exc') {
+    return head(I2.link, 'Tujuan khusus') + `<div class="sect"><div class="grid1">${field('Tombol', esc(g.id), null, 'wide')}${field('Teks', esc(src.o.text ?? g.text), null, 'wide')}
+      ${field('Hanya di', esc(src.s.name), null, 'wide')}${dest}</div>
+      <p class="note" style="margin-top:10px">Sub page ini punya tujuan khusus, jadi hanya tujuan khususnya yang berubah. Sub page lain tetap.</p></div>`;
+  }
+  const rows = g.subs.map((sid) => {
+    const s = subOf(sid), cus = PROTO.exc[excKey(g.id, sid)];
+    const why = cus ? `tetap ke ${toName(cus.to)}` : sid === src.s.id ? 'tombol yang ditarik' : 'ID yang sama';
+    return `<li><span class="nm"><span class="pg">${esc(protoIndex().fr.get(sid).p.name)} / </span>${esc(subShort(s))}</span><span class="rw">${stBadge(cus ? 'cus' : 'ikut')}<span class="why">${esc(why)}</span></span></li>`;
+  }).join('');
+  const many = g.insts.length > 1;
+  return head(many ? I2.shared : I2.link, PROTO.shared[g.id] ? (many ? 'Ubah sambungan bersama' : 'Ubah sambungan') : (many ? 'Sambungan bersama baru' : 'Sambungan baru'))
+    + `<div class="sect"><div class="grid1">${field('Tombol', esc(g.id), null, 'wide')}${field('Teks', esc(g.text), null, 'wide')}${dest}</div></div>`
+    + (g.subs.length > 1 ? `<div class="sect"><h2>Ikut tersambung, ${joiners(g, null).length} sub page</h2><ul class="apl">${rows}</ul>
+      <p class="note" style="margin-top:10px;font-size:11px">Setelah dilepas, satu sub page bisa diberi tujuan khusus tanpa mengubah yang lain.</p></div>` : '');
 }
 
 // ---------------------------------------------------------------- prototype: flow map
@@ -1223,7 +1476,6 @@ function mapLayout(cols) {
 function mapView() {
   const ix = protoIndex();
   if (!ix.fr.size) return `<div class="empty"><h2>Belum ada frame</h2><p>File ini belum punya frame untuk disambung.</p></div>`;
-  const sel = srcOf(S.src);
   let cards = '', titles = '', dots = '', labels = '';
   for (const { s } of ix.fr.values()) {
     cards += `<div class="pcard" data-sub="${s.id}"><img src="${esc(s.thumb)}" alt="" draggable="false"></div>`;
@@ -1231,13 +1483,30 @@ function mapView() {
     titles += `<span class="pct${start ? ' start' : ''}" data-sub="${s.id}" title="${esc(s.name)}">${start ? `<span class="flag">${I2.play.replace('width="12" height="12"', 'width="8" height="8"')}Mulai</span>` : ''}${esc(subShort(s))}</span>`;
     const srcs = [...s.objects.filter((o) => ix.btn.has(o.id)).map((o) => ({ k: `o:${o.id}`, o, s })), { k: `f:${s.id}`, o: null, s }];
     for (const src of srcs) {
-      const l = PROTO.links[src.k];
-      const desc = `Titik sambung ${srcName(src)}${src.o ? `, ${src.o.text ?? ''}` : ''}, di ${subShort(s)}${l ? `, menuju ${subShort(subOf(l.to))}` : ', belum tersambung'}`;
-      dots += `<button type="button" class="pdot${src.o ? '' : ' fr'}${l ? ' on' : ''}${sel?.k === src.k ? ' sel' : ''}" data-psrc="${src.k}" data-key="d${src.k}" aria-label="${esc(desc)}" title="${esc(srcName(src))}"></button>`;
+      let cls = '', state = '';
+      if (src.o) {
+        const st = instState(src.o.btnId, s.id), g = ix.ids.get(src.o.btnId), mine = S.src === gkey(g.id);
+        cls = st.st === 'ikut' ? ` on${mine ? ' sel' : ''}` : st.st === 'cus' ? ` cus${st.to == null ? ' off' : ''}` : st.st === 'skip' ? ' lew' : '';
+        state = st.st === 'none' ? ', belum tersambung' : st.st === 'skip' ? `, dilewati karena tujuan bersamanya sub page ini` : `, menuju ${toName(st.to)} (${st.st === 'cus' ? 'khusus sub page ini' : 'bersama'})`;
+      } else {
+        const l = PROTO.links[src.k];
+        cls = `${l ? ' on' : ''}${S.src === src.k ? ' sel' : ''}`;
+        state = l ? `, menuju ${toName(l.to)}` : ', belum tersambung';
+      }
+      dots += `<button type="button" class="pdot${src.o ? '' : ' fr'}${cls}" data-psrc="${src.k}" data-key="d${src.k}" aria-label="${esc(`Titik sambung ${srcName(src)}${src.o ? `, ${src.o.text ?? ''}` : ''}, di ${subShort(s)}${state}`)}" title="${esc(srcName(src))}"></button>`;
     }
   }
   for (const { k, l, src } of plinks()) {
-    labels += `<button type="button" class="wl${S.src === k ? ' sel' : ''}" data-csel="${esc(k)}" data-key="w${esc(k)}" aria-label="${esc(`Sambungan ${srcName(src)} ke ${subShort(subOf(l.to))}`)}">${esc(wireText(src, l))}</button>`;
+    labels += `<button type="button" class="wl${S.src === k ? ' sel' : ''}" data-csel="${esc(k)}" data-wl="${esc(k)}" data-key="w${esc(k)}" aria-label="${esc(`Sambungan ${srcName(src)} ke ${toName(l.to)}`)}">${esc(wireText(src, l))}</button>`;
+  }
+  for (const g of sharedList()) {
+    const sh = PROTO.shared[g.id], k = gkey(g.id), sel = S.src === k, n = ikutOf(g).length;
+    const txt = sh.trig === 'delay' ? `Setelah ${secs(sh.delay)} detik` : g.text;
+    labels += `<button type="button" class="wl${sel ? ' sel' : ''}" data-csel="${esc(k)}" data-wl="g:${esc(g.id)}" data-key="w${esc(k)}" aria-label="${esc(`Sambungan bersama ${g.id}, ${n} tombol, ke ${toName(sh.to)}`)}">${esc(txt)}${n > 1 ? ` <span class="x">×${n}</span>` : ''}</button>`;
+    for (const x of subStates(g)) {
+      if (x.st === 'cus' && x.to != null) labels += `<button type="button" class="wl cus${sel ? ' sel' : ''}" data-csel="${esc(k)}" data-wl="x:${esc(excKey(g.id, x.sid))}" data-key="wx${esc(excKey(g.id, x.sid))}" aria-label="${esc(`Tujuan khusus ${g.id} di ${subShort(x.s)} ke ${toName(x.to)}`)}">Khusus: ${esc(g.text)}</button>`;
+      if (x.st === 'skip' && sel) labels += `<span class="wl lew" data-wl="s:${esc(excKey(g.id, x.sid))}" aria-hidden="true">Dilewati</span>`;
+    }
   }
   const heads = ix.groups.map((g) => `<span class="pgh" data-gp="${g.p.id}">${I.page}${esc(g.p.name)}</span>`).join('');
   return `<h1 class="sr-only">Peta alur prototype</h1>
@@ -1304,12 +1573,52 @@ function route(src, l, R, i) {
     const P = [[x0, y0], null, null, [B.l, yE]], d = Math.max(30, (B.l - x0) / 2);
     P[1] = [x0 + d, y0]; P[2] = [B.l - d, yE];
     const t = 0.5, m = (k) => (1 - t) ** 3 * P[0][k] + 3 * (1 - t) ** 2 * t * P[1][k] + 3 * (1 - t) * t ** 2 * P[2][k] + t ** 3 * P[3][k];
-    return { d: `M${P[0]} C${P[1]} ${P[2]} ${P[3]}`, lx: m(0), ly: m(1) };
+    return { ds: [`M${P[0]} C${P[1]} ${P[2]} ${P[3]}`], lx: m(0), ly: m(1), joins: [] };
   }
   const lane = (B.t + B.h < A.t ? B.t + B.h : A.t + A.h) + gy * 0.32 + j, xB = B.l - gx * 0.5 + j, xA = A.l + A.w + gx * 0.5 - j;
   const pts = src.o ? [[x0, y0], [xA, y0], [xA, lane], [xB, lane], [xB, yE], [B.l, yE]] : [[x0, y0], [x0, lane], [xB, lane], [xB, yE], [B.l, yE]];
   const h = src.o ? [xA, xB] : [x0, xB], t = [0.5, 0.3, 0.7][i % 3]; // spread labels that share a lane
-  return { d: rounded(pts), lx: h[0] + (h[1] - h[0]) * t, ly: lane };
+  return { ds: [rounded(pts)], lx: h[0] + (h[1] - h[0]) * t, ly: lane, joins: [] };
+}
+// Several buttons to one target: each runs to the column gap right of its card and along one row gap,
+// where they meet; from there one line goes up or down the gap left of the target, into its left edge.
+// The row gap is the one that keeps the lines shortest. Join points are marked with a dot.
+function busRoute(ins, to, R, i) {
+  if (ins.length === 1) return route(ins[0], { to }, R, i);
+  const B = R.get(to), z = MAP.z, gx = GX * z, gy = GY * z, j = (i % 3) * Math.min(7, gy * 0.06);
+  const yE = B.t + B.h / 2 + ((i % 3) - 1) * 10, xB = B.l - gx * 0.5 + j;
+  const ps = ins.map((src) => { const A = R.get(src.s.id); return { d: dotXY(src, R), A, xe: A.l + A.w + gx * 0.5 - j }; });
+  const bottom = (t) => Math.max(...[...R.values()].filter((r) => Math.abs(r.t - t) < 0.5).map((r) => r.t + r.h));
+  let lane = 0, cost = Infinity;
+  for (const t of new Set([...ps.map((p) => p.A.t), B.t])) {
+    const y = bottom(t) + gy * 0.32 + j, c = ps.reduce((a, p) => a + Math.abs(p.d[1] - y), 0) + Math.abs(yE - y) * ps.length;
+    if (c < cost) { cost = c; lane = y; }
+  }
+  const ds = ps.map((p) => rounded([p.d, [p.xe, p.d[1]], [p.xe, lane], [xB, lane], [xB, yE], [B.l, yE]]));
+  const joins = [], near = (a, b) => Math.abs(a - b) < 1;
+  // Along the row gap: a line that meets one coming from further away.
+  const xs = [...new Set(ps.map((p) => Math.round(p.xe * 10) / 10))];
+  const left = xs.filter((x) => x < xB - 1), right = xs.filter((x) => x > xB + 1);
+  for (const side of [left, right]) for (const x of side) if (side.some((y) => Math.abs(y - xB) > Math.abs(x - xB))) joins.push([x, lane]);
+  if (left.length && right.length) joins.push([xB, lane]);
+  // Up or down a column gap: a button that meets the line of one further from the row gap.
+  for (const p of ps) if (ps.some((q) => q !== p && near(q.xe, p.xe) && Math.sign(q.d[1] - lane) === Math.sign(p.d[1] - lane) && Math.abs(q.d[1] - lane) > Math.abs(p.d[1] - lane) + 1)) joins.push([p.xe, p.d[1]]);
+  const nx = xs.filter((x) => Math.abs(x - xB) > 60).sort((a, b) => Math.abs(a - xB) - Math.abs(b - xB))[0];
+  const lx = nx != null ? xB + Math.sign(nx - xB) * Math.min(90, Math.abs(nx - xB) / 2) : xB, ly = nx != null ? lane : (lane + yE) / 2;
+  return { ds, lx, ly, joins };
+}
+// What the map draws: frame connections, one bundle per shared connection, one dashed line per exception.
+function wireSet() {
+  const out = [];
+  plinks().forEach(({ k, l, src }) => out.push({ k, wl: k, srcs: [src], to: l.to }));
+  for (const g of sharedList()) {
+    const sh = PROTO.shared[g.id], ik = ikutOf(g);
+    if (ik.length) out.push({ k: gkey(g.id), wl: `g:${g.id}`, srcs: ik, to: sh.to, id: g.id });
+    for (const x of subStates(g)) if (x.st === 'cus' && x.to != null) {
+      out.push({ k: gkey(g.id), wl: `x:${excKey(g.id, x.sid)}`, srcs: g.insts.filter((y) => y.s.id === x.sid), to: x.to, cus: true });
+    }
+  }
+  return out;
 }
 function place() {
   const el = document.getElementById('pmap'), L = MAP.L;
@@ -1330,22 +1639,50 @@ function place() {
     const size = Math.max(12, Math.min(coarse ? 44 : 20, near));
     Object.assign(d.n.style, { left: px(d.p[0]), top: px(d.p[1]), width: px(size), height: px(size) });
   }
-  // Wires, with the button outlines on the cards.
-  let boxes = '', wires = '', back = '';
+  // Button outlines on the cards: green for the selected or dragged ID, amber for an exception, dashed grey when skipped.
+  const dragId = DRAG?.on ? DRAG.hot : null, selG = grpOf(S.src);
+  let boxes = '', wires = '', back = '', joins = '';
   for (const { o, s } of protoIndex().btn.values()) {
-    const r = R.get(s.id), on = S.src === `o:${o.id}` || DRAG?.k === `o:${o.id}`;
-    boxes += `<rect x="${r.l + o.x * z}" y="${r.t + o.y * z}" width="${o.w * z}" height="${o.h * z}" rx="2" fill="none" stroke="${on ? GREEN : BLUE}" stroke-width="${on ? 2 : 1}"/>`;
+    const r = R.get(s.id), st = instState(o.btnId, s.id).st;
+    const hot = dragId ? dragId.has(o.id) : (selG?.id === o.btnId && st !== 'skip' && st !== 'cus');
+    const rect = (c, w, extra = '') => `<rect x="${r.l + o.x * z}" y="${r.t + o.y * z}" width="${o.w * z}" height="${o.h * z}" rx="2" fill="none" stroke="${c}" stroke-width="${w}"${extra}/>`;
+    if (hot) boxes += rect(GREEN, 2);
+    else if (st === 'cus') boxes += rect('#141414', 4) + rect(AMBER, 2);
+    else if (st === 'skip') boxes += rect('#141414', 3) + rect('#a0a0a0', 1.5, ' stroke-dasharray="3 2"');
+    else boxes += rect(BLUE, 1);
   }
-  const xs = plinks().sort((a, b) => (a.k === S.src) - (b.k === S.src));
-  xs.forEach(({ k, l, src }, i) => {
-    const r = route(src, l, R, i), sel = k === S.src;
-    back += `<path d="${r.d}" fill="none" stroke="#141414" stroke-width="${sel ? 6 : 5}" stroke-linecap="round"/>`;
-    wires += `<path d="${r.d}" fill="none" stroke="${sel ? GREEN : BLUE}" stroke-width="${sel ? 2.5 : 1.8}" marker-end="url(#ah${sel ? 's' : ''})"/><path class="whit" data-cpath="${esc(k)}" d="${r.d}" fill="none" stroke="transparent" stroke-width="12"/>`;
-    const lb = el.querySelector(`.wl[data-csel="${CSS.escape(k)}"]`);
-    if (lb) Object.assign(lb.style, { left: px(r.lx), top: px(r.ly) });
+  const ws = wireSet().sort((a, b) => (a.k === S.src) - (b.k === S.src)), spots = [];
+  ws.forEach((w, i) => {
+    const r = busRoute(w.srcs, w.to, R, i), sel = w.k === S.src;
+    const c = w.cus ? AMBER : sel ? GREEN : BLUE, mk = w.cus ? 'aha' : sel ? 'ahs' : 'ah', sw = w.cus ? 2.2 : sel ? 2.5 : 1.8;
+    for (const d of r.ds) {
+      back += `<path d="${d}" fill="none" stroke="#141414" stroke-width="${sel ? 6 : 5}" stroke-linecap="round"/>`;
+      wires += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}"${w.cus ? ' stroke-dasharray="7 4"' : ''} marker-end="url(#${mk})"/><path class="whit" data-cpath="${esc(w.k)}" d="${d}" fill="none" stroke="transparent" stroke-width="12"/>`;
+    }
+    for (const [x, y] of r.joins) joins += `<circle cx="${x}" cy="${y}" r="${sel ? 4 : 3.2}" fill="${c}" stroke="#141414" stroke-width="1.5"/>`;
+    const lb = el.querySelector(`.wl[data-wl="${CSS.escape(w.wl)}"]`);
+    if (lb) spots.push({ lb, x: r.lx, y: r.ly, sel });
   });
+  // Labels that would cover each other move along their line, the selected one stays where it is.
+  const put = [];
+  for (const n of el.querySelectorAll('.wl:not(.lew)')) n.style.display = 'none';
+  for (const sp of spots) sp.lb.style.display = '';
+  for (const sp of spots.sort((a, b) => b.sel - a.sel)) {
+    const w = sp.lb.offsetWidth + 6, h = sp.lb.offsetHeight + 2;
+    for (let n = 0; n < 8; n++) {
+      const hit = put.find((q) => Math.abs(q.x - sp.x) < (q.w + w) / 2 && Math.abs(q.y - sp.y) < (q.h + h) / 2);
+      if (!hit) break;
+      sp.x = hit.x + (sp.x >= hit.x ? 1 : -1) * ((hit.w + w) / 2 + 1);
+    }
+    put.push({ x: sp.x, y: sp.y, w, h });
+    Object.assign(sp.lb.style, { left: px(sp.x), top: px(sp.y) });
+  }
+  for (const n of el.querySelectorAll('.wl.lew')) {
+    const m = /^s:(.+)@(\d+)$/.exec(n.dataset.wl), g = m && protoIndex().ids.get(m[1]), src = g?.insts.find((x) => x.s.id === +m[2]);
+    if (src) { const [x, y] = dotXY(src, R); Object.assign(n.style, { left: px(x + 10), top: px(y - 16) }); }
+  }
   const mk = (id, c, s) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="${s}" markerHeight="${s}" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${c}" stroke="#141414" stroke-width=".8"/></marker>`;
-  document.getElementById('pwires').innerHTML = `<defs>${mk('ah', BLUE, 7)}${mk('ahs', GREEN, 6)}</defs>${boxes}${back}${wires}`;
+  document.getElementById('pwires').innerHTML = `<defs>${mk('ah', BLUE, 7)}${mk('ahs', GREEN, 6)}${mk('aha', AMBER, 6)}</defs>${boxes}${back}${wires}${joins}`;
   const zv = document.getElementById('pzv'); if (zv) zv.textContent = `${Math.round(z * 100)}%`;
   document.getElementById('pfit')?.setAttribute('aria-pressed', String(MAP.fit));
   if (DRAG?.on) dragDraw();
@@ -1360,34 +1697,56 @@ function cardAt(x, y) {
   return null;
 }
 function dragStart() {
-  const src = srcOf(DRAG.k), el = document.getElementById('pmap');
-  DRAG.on = true; el.classList.add('dragging'); document.documentElement.classList.add('pdragging');
+  const src = srcOf(DRAG.k), el = document.getElementById('pmap'), md = dragMode(src);
+  DRAG.on = true; DRAG.md = md; el.classList.add('dragging'); document.documentElement.classList.add('pdragging');
+  // Every instance the drop will change lights up with the one being dragged.
+  DRAG.hot = new Set(md.kind === 'shared' ? md.g.insts.filter((x) => !PROTO.exc[excKey(md.g.id, x.s.id)]).map((x) => x.o.id)
+    : md.kind === 'exc' ? md.g.insts.filter((x) => x.s.id === src.s.id).map((x) => x.o.id) : src.o ? [src.o.id] : []);
   DRAG.el.classList.add('src');
+  for (const id of DRAG.hot) el.querySelector(`.pdot[data-psrc="o:${id}"]`)?.classList.add('src');
   const note = document.getElementById('dragnote');
-  if (note) { note.hidden = false; note.innerHTML = `${I2.link}<span>Menyambung dari ${esc(srcName(src))}. Lepas di frame tujuan, <span class="kbd">Esc</span> untuk batal.</span>`; }
+  if (note) {
+    note.hidden = false;
+    const tail = 'Lepas di frame tujuan, <span class="kbd">Esc</span> untuk batal.';
+    if (md.kind === 'shared' && md.g.subs.length > 1) {
+      const subs = joiners(md.g, null).map((sid) => subShort(subOf(sid)));
+      note.innerHTML = `${I2.shared}<span>Menyambung ${esc(md.g.text)} (${esc(md.g.id)}) di ${subs.length} sub page: ${esc(subs.join(', '))}. ${tail}</span>`;
+    } else if (md.kind === 'exc') note.innerHTML = `${I2.link}<span>Mengubah tujuan khusus ${esc(md.g.text)} di ${esc(subShort(src.s))} saja. ${tail}</span>`;
+    else note.innerHTML = `${I2.link}<span>Menyambung dari ${esc(srcName(src))}. ${tail}</span>`;
+  }
   const right = document.getElementById('right');
   right.style.minHeight = `${right.offsetHeight}px`; // a shorter panel would scroll a phone's page under the finger
   right.innerHTML = rightDrag(src);
   place();
 }
 function dragDraw() {
-  const src = srcOf(DRAG.k), [x0, y0] = dotXY(src, MAP.R), [x1, y1] = DRAG.p;
+  const src = srcOf(DRAG.k), md = DRAG.md, [x1, y1] = DRAG.p, R = MAP.R;
   const id = cardAt(x1, y1), self = id === src.s.id, ok = id != null && !self;
   DRAG.to = ok ? id : null;
-  const d = `M${x0},${y0} C${x0 + 40},${y0} ${x1 - 40},${y1} ${x1},${y1}`;
-  document.getElementById('pdrag').innerHTML = `<path d="${d}" fill="none" stroke="#141414" stroke-width="5"/><path d="${d}" fill="none" stroke="${GREEN}" stroke-width="2" stroke-dasharray="6 4"/><circle cx="${x1}" cy="${y1}" r="4" fill="${GREEN}" stroke="#fff" stroke-width="1.3"/>`;
+  // A line from every instance that follows along, so it is clear what the drop connects.
+  const from = md.kind === 'shared' ? md.g.insts.filter((x) => DRAG.hot.has(x.o.id)) : [src];
+  let svg = '';
+  for (const f of from) {
+    const [x0, y0] = dotXY(f, R), d = `M${x0},${y0} C${x0 + 40},${y0} ${x1 - 40},${y1} ${x1},${y1}`;
+    svg += `<path d="${d}" fill="none" stroke="#141414" stroke-width="5"/><path d="${d}" fill="none" stroke="${GREEN}" stroke-width="2" stroke-dasharray="6 4"/>`;
+  }
+  document.getElementById('pdrag').innerHTML = `${svg}<circle cx="${x1}" cy="${y1}" r="4" fill="${GREEN}" stroke="#fff" stroke-width="1.3"/>`;
   const drop = document.getElementById('pdrop'), tip = document.getElementById('droptip'), el = document.getElementById('pmap');
   for (const n of el.querySelectorAll('.pct')) n.classList.toggle('drop', +n.dataset.sub === DRAG.to);
   const to = document.getElementById('dragTo');
   if (!id) { drop.hidden = true; tip.hidden = true; if (to) { to.className = 'k'; to.textContent = 'Arahkan ke frame tujuan'; } return; }
-  const r = MAP.R.get(id), s = subOf(id);
+  const r = R.get(id), s = subOf(id);
   drop.hidden = !ok;
   if (ok) Object.assign(drop.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${r.w}px`, height: `${r.h}px` });
   tip.hidden = false; tip.classList.toggle('no', self);
-  tip.innerHTML = self ? 'Tidak bisa menyambung ke frame sendiri' : `Lepas untuk menyambung ke <b>${esc(subShort(s))}</b>`;
-  const below = r.t + r.h + 10 + 36 < el.clientHeight - 70;
-  const tw = tip.offsetWidth, left = Math.max(8, Math.min(el.clientWidth - tw - 8, r.l + r.w - tw));
-  Object.assign(tip.style, { left: `${left}px`, top: `${below ? r.t + r.h + 10 : Math.max(8, r.t - 20 - 44)}px` });
+  const dest = `<b>${esc(subShort(s))}</b>`;
+  if (self) tip.innerHTML = 'Tidak bisa menyambung ke frame sendiri';
+  else if (md.kind === 'exc') tip.innerHTML = `Lepas untuk menyambung <b>${esc(src.o.text || md.g.text)}</b> khusus sub page ini ke ${dest}`;
+  else if (md.kind === 'shared' && md.g.subs.length > 1) tip.innerHTML = `Lepas untuk menyambung <b>${esc(md.g.text)}</b> di ${joiners(md.g, id).length} sub page ke ${dest}`;
+  else tip.innerHTML = `Lepas untuk menyambung ke ${dest}`;
+  const below = r.t + r.h + 10 + 52 < el.clientHeight - 70;
+  const tw = tip.offsetWidth, th = tip.offsetHeight, left = Math.max(8, Math.min(el.clientWidth - tw - 8, r.l + r.w - tw));
+  Object.assign(tip.style, { left: `${left}px`, top: `${below ? r.t + r.h + 10 : Math.max(8, r.t - 24 - th)}px` });
   if (to) { to.className = ok ? '' : 'k'; to.style.color = ok ? 'var(--green-text)' : ''; to.textContent = ok ? s.name : 'Bukan frame sendiri'; }
 }
 function dragEnd(commit) {
@@ -1397,12 +1756,24 @@ function dragEnd(commit) {
   try { d.el.releasePointerCapture(d.id); } catch {}
   if (!d.on) return;
   NOCLICK = performance.now();
-  const src = srcOf(d.k);
-  if (commit && d.to != null && setLink(d.k, d.to)) S.psaid = `Tersambung: ${srcName(src)} → ${subShort(subOf(d.to))}.`;
-  else S.psaid = 'Sambungan dibatalkan.';
-  S.pundo = null;
+  const src = srcOf(d.k), md = d.md, sel = md.g ? gkey(md.g.id) : d.k;
+  let done = false;
+  if (commit && d.to != null) {
+    if (md.kind === 'shared') {
+      done = setShared(md.g.id, d.to);
+      if (done) S.psaid = `Tersambung: ${md.g.id} di ${ikutOf(md.g).length > 1 ? `${new Set(ikutOf(md.g).map((x) => x.s.id)).size} sub page` : subShort(src.s)} → ${subShort(subOf(d.to))}.`;
+    } else if (md.kind === 'exc') {
+      done = setExc(md.g.id, src.s.id, d.to);
+      if (done) S.psaid = `Tujuan khusus ${md.g.id} di ${subShort(src.s)} → ${subShort(subOf(d.to))}.`;
+    } else {
+      done = setLink(d.k, d.to);
+      if (done) S.psaid = `Tersambung: ${srcName(src)} → ${subShort(subOf(d.to))}.`;
+    }
+  }
+  if (!done) S.psaid = 'Sambungan dibatalkan.';
+  S.pundo = null; S.pexc = null;
   S.focus = `[data-key="${CSS.escape('d' + d.k)}"]`;
-  if (commit && d.to != null && S.src !== d.k) go({ c: d.k }); else render();
+  if (done && S.src !== sel) go({ c: sel }); else render();
 }
 const isMap = () => S.view === 'proto' && document.getElementById('pmap');
 const mainEl = document.getElementById('main');
@@ -1474,7 +1845,7 @@ mainEl.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 // ---------------------------------------------------------------- prototype: Play
-const PLAY = { on: false, cur: null, hist: [], timer: 0, flash: 0 };
+const PLAY = { on: false, cur: null, hist: [], timer: 0, flash: 0, eff: new Map() };
 function setInert(on) { for (const n of document.body.children) if (n.id !== 'pm' && n.tagName !== 'SCRIPT') n.inert = on; }
 function renderPlay() {
   const old = document.getElementById('pm');
@@ -1493,14 +1864,16 @@ function drawPlay(focus) {
   clearTimeout(PLAY.timer);
   if (!s) return;
   const owner = protoIndex().fr.get(s.id).p;
-  const hot = plinks().filter((x) => x.src.o && x.src.s.id === s.id);
-  const timed = plinks().filter((x) => x.src.s.id === s.id && x.l.trig === 'delay').sort((a, b) => a.l.delay - b.l.delay)[0];
-  const spots = hot.map(({ k, l, src: { o } }) => {
-    const to = subShort(subOf(l.to)), cx = (o.x + o.w / 2) / s.w;
+  const here = effLinks().filter((x) => x.src.s.id === s.id);
+  PLAY.eff = new Map(here.map((x) => [x.k, x.to]));
+  const hot = here.filter((x) => x.src.o);
+  const timed = here.filter((x) => x.trig === 'delay').sort((a, b) => a.delay - b.delay)[0];
+  const spots = hot.map(({ k, to: t, src: { o } }) => {
+    const to = toName(t), cx = (o.x + o.w / 2) / s.w;
     return `<button type="button" class="hs${o.y < 60 ? ' below' : ''}${cx > 0.85 ? ' endr' : ''}" data-hs="${esc(k)}" style="left:${(o.x - 3) / s.w * 100}%;top:${(o.y - 3) / s.h * 100}%;width:${(o.w + 6) / s.w * 100}%;height:${(o.h + 6) / s.h * 100}%">
       <span class="tip" aria-hidden="true">Ke ${esc(to)}</span><span class="sr-only">${esc(o.text || o.btnId)}, ke ${esc(to)}</span></button>`;
   }).join('');
-  const hint = [hot.length ? 'Klik area yang disorot untuk lanjut' : '', timed ? `Lanjut ke ${subShort(subOf(timed.l.to))} setelah ${secs(timed.l.delay)} detik` : ''].filter(Boolean).join('. ')
+  const hint = [hot.length ? 'Klik area yang disorot untuk lanjut' : '', timed ? `Lanjut ke ${toName(timed.to)} setelah ${secs(timed.delay)} detik` : ''].filter(Boolean).join('. ')
     || 'Frame ini belum punya sambungan. Pakai Kembali atau Mulai ulang.';
   const html = `<div class="top"><p class="nm" id="pm-nm" aria-live="polite"><span class="k">${esc(owner.name)} / </span>${esc(subShort(s))}</p>
       <p class="phint">${esc(hint)}</p>
@@ -1516,7 +1889,7 @@ function drawPlay(focus) {
   pm.innerHTML = html;
   pm.classList.remove('flash');
   if (focus) document.getElementById('pfr').focus();
-  if (timed) PLAY.timer = setTimeout(() => playGo(timed.l.to), timed.l.delay * 1000);
+  if (timed) PLAY.timer = setTimeout(() => playGo(timed.to), timed.delay * 1000);
 }
 function playGo(to, focus = false) {
   if (!subOf(to)) return;
@@ -1544,7 +1917,7 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => {
   if (S.view === 'play') {
     const t = e.target.closest('#pm button');
-    if (t?.dataset.hs) { const l = PROTO.links[t.dataset.hs]; if (l) playGo(l.to, e.detail === 0); return; }
+    if (t?.dataset.hs) { const to = PLAY.eff.get(t.dataset.hs); if (to != null) playGo(to, e.detail === 0); return; }
     if (t?.id === 'pback' && PLAY.hist.length) { const h = PLAY.hist.slice(0, -1); playJump(PLAY.hist[PLAY.hist.length - 1], h); return; }
     if (t?.id === 'prestart') { playJump(PROTO.start, []); return; }
     if (t?.id === 'pclose') { closePlay(); return; }
@@ -1558,21 +1931,31 @@ document.addEventListener('click', (e) => {
   if (S.view !== 'proto') return;
   const t = e.target.closest('button, [data-cpath]');
   if (performance.now() - NOCLICK < 350 && e.target.closest('#pmap')) return;
-  if (!t) { if (e.target.closest('#pmap') && S.src) go({ c: null }); return; }
-  const d = t.dataset;
-  if (d.psrc) { if (e.detail === 0) S.focus = '#pto'; go({ c: d.psrc }); return; }
-  if (d.csel || d.cpath) { const k = d.csel || d.cpath; if (k !== S.src) go({ c: k }); return; }
+  if (!t) { if (e.target.closest('#pmap') && S.src) { S.pexc = null; go({ c: null }); } return; }
+  const d = t.dataset, g = grpOf(S.src);
+  if (d.psrc) { S.pexc = null; if (e.detail === 0) S.focus = '#pto'; go({ c: selKey(d.psrc) }); return; }
+  if (d.csel || d.cpath) { const k = d.csel || d.cpath; if (k !== S.src) { S.pexc = null; go({ c: k }); } return; }
   if (d.cdel) {
     const xs = [...document.querySelectorAll('[data-cdel]')], i = xs.indexOf(t), next = xs[i + 1] || xs[i - 1];
-    const src = srcOf(d.cdel);
-    delete PROTO.links[d.cdel]; saveProto();
-    S.psaid = `Sambungan ${src ? srcName(src) : ''} dihapus.`; S.pundo = null;
+    const dg = grpOf(d.cdel), src = srcOf(d.cdel);
+    dropSel(d.cdel);
+    S.psaid = `Sambungan ${dg ? dg.id : src ? srcName(src) : ''} dihapus.`; S.pundo = null;
     S.focus = next ? `[data-key="${CSS.escape(next.dataset.key)}"]` : '#h-conn';
     render(); return;
   }
-  if (t.id === 'pdelsel') { delete PROTO.links[S.src]; saveProto(); S.psaid = 'Sambungan dihapus.'; S.pundo = null; S.focus = '#h-conn'; go({ c: null }); return; }
-  if (t.id === 'pclear') { S.pundo = { ...PROTO.links }; PROTO.links = {}; saveProto(); S.psaid = 'Semua sambungan dihapus.'; S.focus = '#pundo'; go({ c: null }); return; }
-  if (t.id === 'pundo' && S.pundo) { PROTO.links = { ...S.pundo, ...PROTO.links }; S.pundo = null; saveProto(); S.psaid = 'Sambungan dikembalikan.'; S.focus = '#h-conn'; render(); return; }
+  if (t.id === 'pdelsel') { dropSel(S.src); S.psaid = g && g.insts.length > 1 ? `Sambungan bersama ${g.id} dihapus.` : 'Sambungan dihapus.'; S.pundo = null; S.pexc = null; S.focus = '#h-conn'; go({ c: null }); return; }
+  if (g && d.pexc) { S.pexc = excKey(g.id, +d.pexc); S.focus = '#pexcto'; render(); return; }
+  if (g && d.pexcx) { const sid = +S.pexc?.split('@').pop(); S.pexc = null; S.focus = `[data-pexc="${sid}"]`; render(); return; }
+  if (g && d.preset) {
+    const sid = +d.preset;
+    delete PROTO.exc[excKey(g.id, sid)]; saveProto();
+    S.psaid = `${subShort(subOf(sid))} kembali ikut sambungan bersama ${g.id}.`; S.focus = `[data-pexc="${sid}"]`; render(); return;
+  }
+  if (t.id === 'pclear') { S.pundo = snapProto(); PROTO.links = {}; PROTO.shared = {}; PROTO.exc = {}; saveProto(); S.psaid = 'Semua sambungan dihapus.'; S.focus = '#pundo'; go({ c: null }); return; }
+  if (t.id === 'pundo' && S.pundo) {
+    PROTO.links = { ...S.pundo.links, ...PROTO.links }; PROTO.shared = { ...S.pundo.shared, ...PROTO.shared }; PROTO.exc = { ...S.pundo.exc, ...PROTO.exc };
+    S.pundo = null; saveProto(); S.psaid = 'Sambungan dikembalikan.'; S.focus = '#h-conn'; render(); return;
+  }
   if (t.id === 'psample') { applySample(); S.psaid = 'Contoh alur dipakai: 6 sambungan, titik awal Order / 1. Initial.'; S.pundo = null; S.focus = '#psample'; render(); return; }
   if (d.pnoticeX != null) { PNOTICE = ''; S.focus = '#h-conn'; render(); return; }
   if (d.play) { S.psaid = ''; go({ v: 'play', s: PROTO.start, c: null, o: null }); return; }
@@ -1584,7 +1967,21 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const id = e.target.id, v = e.target.value;
   if (id === 'pstart') { PROTO.start = +v; saveProto(); S.focus = '#pstart'; render(); return; }
-  if (id === 'psrcsel' && v) { S.focus = '#pto'; go({ c: v }); return; }
+  if (id === 'psrcsel' && v) { S.focus = '#pto'; go({ c: selKey(v) }); return; }
+  const g = grpOf(S.src);
+  if (g) {
+    const sh = PROTO.shared[g.id];
+    if (id === 'pto' && v) { if (setShared(g.id, +v)) S.psaid = `Tersambung: ${g.id} → ${subShort(subOf(+v))}.`; S.focus = '#pto'; render(); return; }
+    if (id === 'pexcto' && v) {
+      const sid = +e.target.dataset.sid, to = v === 'none' ? null : +v;
+      if (setExc(g.id, sid, to)) S.psaid = `Tujuan khusus ${g.id} di ${subShort(subOf(sid))}: ${toName(to)}.`;
+      S.pexc = null; S.focus = `[data-preset="${sid}"], [data-pexc="${sid}"]`; render(); return;
+    }
+    if (!sh) return;
+    if (id === 'ptrig') { sh.trig = v === 'delay' ? 'delay' : 'click'; saveProto(); S.focus = '#ptrig'; render(); return; }
+    if (id === 'pdelay') { sh.delay = clampDelay(v); saveProto(); S.focus = '#pdelay'; render(); }
+    return;
+  }
   const l = PROTO.links[S.src];
   if (id === 'pto' && v) {
     const src = srcOf(S.src);
