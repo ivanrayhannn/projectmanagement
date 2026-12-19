@@ -48,6 +48,17 @@
   .tab { display: flex; align-items: center; gap: 8px; padding: 0 16px; min-width: 150px; font-size: 13px; border-right: 1px solid var(--line); }
   .tab:hover { background: #262626; }
   .tab[aria-current="page"] { background: var(--panel); }
+  /* A file imported from Figma (import-report.json): a tag on its tab, the report in the File panel */
+  .tab .imp { flex: none; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--raised); color: var(--ink); white-space: nowrap; }
+  .impr .meta { margin: 0 8px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+  .impr h3 { font-size: 12px; font-weight: 600; margin: 10px 0 6px; display: flex; align-items: center; justify-content: space-between; padding-right: 8px; }
+  .impr h3 .n { color: var(--muted); font-weight: 400; }
+  .unr { list-style: none; margin: 0 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .unr li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 5px; background: #3a2c0f; border: 1px solid #8a6418; color: #ffd98a; font-size: 11px; overflow-wrap: anywhere; }
+  .unr li svg { flex: none; margin-top: 1px; color: #ffcf70; }
+  .unr .k { display: block; color: #ffd98a; font-weight: 600; }
+  .impr .ok { margin: 0 8px 0 0; }
+  .impr code { font-size: 11px; overflow-wrap: anywhere; }
 
   .ed { display: grid; grid-template-columns: 56px 240px minmax(0, 1fr) 248px; grid-template-rows: minmax(0, 1fr) auto; height: calc(100vh - 40px); }
   .rail { border-right: 1px solid var(--line); padding: 10px 4px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
@@ -307,6 +318,7 @@
     body { font-size: 13px; }
     .tabs { height: auto; min-height: 48px; overflow-x: auto; }
     .tab { min-width: 0; }
+    .tabs:has(.imp) .tab { flex: none; white-space: nowrap; } /* with an imported file: each name and tag on one line, the bar scrolls */
     .ed { display: flex; flex-direction: column; height: auto; }
     .rail { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px; }
     .rail button { width: auto; flex: 1 1 0; max-width: 96px; min-height: 48px; }
@@ -770,11 +782,27 @@ function leftFile() {
       }
     }
   }
-  return `<div class="sect doc"><h2>${esc(f.name)}</h2><p>${esc(f.file)}</p></div>
+  return `<div class="sect doc"><h2>${esc(f.name)}</h2><p>${esc(f.file)}</p></div>${f.imported ? importReport(f) : ''}
     <div class="sect find" role="search"><label for="q">Cari teks, layer atau warna</label><input id="q" type="search" value="${esc(S.q)}" autocomplete="off" spellcheck="false"></div>
     <div class="sect"><h2 id="h-pages">Pages</h2><ul class="list" aria-labelledby="h-pages">${pages}</ul></div>
     <div class="sect"><h2 id="h-layers">Layers <span class="n">${esc(page?.name || '')}</span></h2>${layers ? `<ul class="list" aria-labelledby="h-layers">${layers}</ul>` :
       `<p class="lmsg">${S.q ? `Tidak ada layer yang cocok dengan "${esc(S.q)}" di page ini. Angka di Pages menunjukkan page lain yang cocok.` : 'Page ini belum punya frame.'}</p>${S.q ? '<button type="button" class="ghost" id="clear">Hapus pencarian</button>' : ''}`}</div>`;
+}
+// What scripts/figpulu-import-fig.mjs wrote to import-report.json: where the file came from and the
+// parts FigCraft could not read (engine warnings, missing fonts, counts that changed when saved).
+const UNR_KIND = { engine: 'Dilewati saat dibaca', font: 'Font tidak tersedia', check: 'Berubah saat disimpan' };
+function importReport(f) {
+  const r = f.imported, c = r.counts || {}, xs = r.unreadable || [];
+  const d = r.importedAt ? new Date(r.importedAt) : null;
+  const when = d && !isNaN(d) ? d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+  const size = [c.pages != null && `${c.pages} page`, c.frames != null && `${c.frames} frame`, c.layers != null && `${c.layers} layer`].filter(Boolean).join(', ');
+  const list = xs.length
+    ? `<ul class="unr" aria-labelledby="h-unr">${xs.map((u) => `<li>${I.warn}<span><span class="k">${esc(UNR_KIND[u.kind] || 'Catatan')}</span>${esc(u.text)}</span></li>`).join('')}</ul>`
+    : '<p class="note ok">Tidak ada. FigCraft membaca semua bagian file ini.</p>';
+  return `<div class="sect impr"><h2 id="h-imp">Diimpor dari Figma</h2>
+    <p class="meta">Dari ${esc(r.source || 'file .fig')}${when ? `, ${esc(when)}` : ''}.${size ? ` ${esc(size)}.` : ''}</p>
+    <h3 id="h-unr">Bagian tak terbaca <span class="n">${xs.length}</span></h3>${list}
+    <p class="note" style="margin-top:8px">Laporan lengkap: <code>${esc(f.file.replace(/[^/]*$/, ''))}import-report.json</code></p></div>`;
 }
 function componentIndex() {
   const sets = new Map();
@@ -2016,7 +2044,7 @@ function render() {
   const wrapTop = document.querySelector('.tb-wrap')?.scrollTop ?? 0;
   RENDERING = true;
   document.getElementById('files').innerHTML = DATA.files.map((f, i) =>
-    `<a class="tab" href="${link({ f: i, p: null, s: null, o: null, l: null, a: null, b: null })}" ${i === S.f ? 'aria-current="page"' : ''} style="color:inherit;text-decoration:none">${esc(f.name)}</a>`).join('');
+    `<a class="tab" href="${link({ f: i, p: null, s: null, o: null, l: null, a: null, b: null })}" ${i === S.f ? 'aria-current="page"' : ''} style="color:inherit;text-decoration:none">${esc(f.name)}${f.imported ? '<span class="imp">Diimpor dari Figma</span>' : ''}</a>`).join('');
   document.querySelectorAll('.rail button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
   const proto = S.view === 'proto' || S.view === 'play';
   left.innerHTML = S.view === 'assets' ? leftAssets() : vars ? leftVariables() : S.view === 'buttons' ? leftButtons() : proto ? leftProto() : leftFile();

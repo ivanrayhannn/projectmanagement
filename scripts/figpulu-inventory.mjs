@@ -3,6 +3,7 @@
 // (component instances such as Button/Input/Chip, text, rectangles, shapes, containers) for each
 // .figcraft file under design/figcraft/, with a PNG of each sub page, plus every button ID (Button
 // instances named BTN-<PAGE>-<ACTION>) with the sub pages, rows and layers it is used on and its label variable.
+// A file imported from Figma (scripts/figpulu-import-fig.mjs) also carries its import-report.json.
 //
 //   node scripts/figpulu-inventory.mjs [--src design/figcraft] [--out design/figcraft/inventory]
 //
@@ -37,7 +38,10 @@ function findFiles(dir) {
   }
   return out.sort();
 }
-const files = fs.existsSync(SRC) ? findFiles(SRC) : [];
+// Files imported from Figma come after the others, so the tab order (and links with ?f=) of the
+// existing designs stays the same.
+const imported = (f) => fs.existsSync(path.join(path.dirname(f), 'import-report.json'));
+const files = (fs.existsSync(SRC) ? findFiles(SRC) : []).sort((a, b) => imported(a) - imported(b));
 if (!files.length) die(`no .figcraft files under ${path.relative(ROOT, SRC)}`);
 
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'figpulu-inventory-'));
@@ -181,6 +185,19 @@ for (const [fi, file] of files.entries()) {
   varCols = Object.fromEntries(variables.map((v) => [v.id, v.collection]));
 
   const entry = { file: rel, name: path.basename(file, '.figcraft'), variables, pages: [] };
+  // A file made by figpulu-import-fig.mjs has import-report.json next to it: the page marks its tab
+  // "Diimpor dari Figma" and lists what FigCraft could not read.
+  const reportPath = path.join(path.dirname(file), 'import-report.json');
+  if (fs.existsSync(reportPath)) {
+    try {
+      const r = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+      entry.imported = { source: r.source?.file ?? null, documentName: r.source?.documentName ?? null,
+        importedAt: r.importedAt ?? null, counts: r.counts ?? null,
+        unreadable: Array.isArray(r.unreadable) ? r.unreadable : [] };
+    } catch (e) {
+      console.error(`${path.relative(ROOT, reportPath)}: not readable (${e.message}), shown without the import report`);
+    }
+  }
   for (const tree of trees) {
     await cmd('page.select', { id: tree.id });
     const page = { id: tree.id, name: tree.name, subpages: [], loose: [] };
