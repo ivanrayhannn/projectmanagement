@@ -235,6 +235,64 @@ longer in the file is dropped with a notice. Data is saved as `{ v: 2, start, li
 `shared` by button ID, `exc` by `<ID>@<sub page id>`, `links` for frames. Hotspots are the buttons' rectangles on the PNG, so
 there are no overlays, scrolling or animated transitions.
 
+## Impor file Figma (.fig)
+
+File dari Figma bisa dijadikan file `.figcraft` biasa di repo, lalu tampil di Figpulu seperti
+desain lain. Di Figma, simpan file lewat **File > Save local copy**; hasilnya berakhiran `.fig`
+(bukan `.figma`).
+
+```bash
+node scripts/figpulu-import-fig.mjs ~/Downloads/Dashboard.fig
+node scripts/figpulu-import-fig.mjs ~/Downloads/Dashboard.fig --name dashboard-dealer
+node scripts/figpulu-inventory.mjs
+```
+
+Script membaca file lewat `figcraft-cli` (mesin yang sama dengan server `figpulu`), pada salinan
+di folder sementara, lalu menulis ke `design/figcraft/<nama>/`:
+
+| File | Isi |
+|---|---|
+| `<nama>.figcraft` | Hasil impor, file FigCraft biasa: bisa dibuka, diedit dan dipakai `figpulu-label.mjs` |
+| `<nama>.fig` | Salinan file asli dari Figma, tidak diubah |
+| `import-report.json` | Sumber (nama file, ukuran, sha256), tanggal impor, versi `figcraft-cli`, jumlah page, frame, layer, komponen, instance, teks dan variabel per file dan per page, serta `unreadable`: bagian yang tidak terbaca |
+
+`<nama>` diambil dari nama file sebagai slug (`Laporan Uji (v2).fig` menjadi `laporan-uji-v2`),
+atau dari `--name`. Folder yang sudah ada tidak ditimpa, kecuali dengan `--force` (hanya tiga file
+di atas yang diganti). File yang bukan `.fig`, isinya bukan arsip Figma, atau rusak ditolak dengan
+pesan yang menyebut sebabnya, dan tidak ada yang ditulis.
+
+**Bagian tak terbaca.** FigCraft membaca `.fig` sebisanya (*best effort*). `unreadable` di laporan
+menggabungkan tiga sumber:
+
+- *Dilewati saat dibaca*: peringatan mesin saat membuka file (`open_file`) dan catatan
+  `figcraft-cli info`, apa adanya dalam bahasa Inggris, misalnya `1 image fill(s) whose image isn't
+  in the file show a grey placeholder`.
+- *Font tidak tersedia*: font yang tidak ada di FigCraft; teksnya tampil dengan font pengganti.
+- *Berubah saat disimpan*: jumlah page, frame, layer atau variabel yang berbeda setelah hasilnya
+  disimpan sebagai `.figcraft` dan dibuka lagi. Normalnya kosong.
+
+**Di Figpulu**, file hasil impor muncul sebagai tab baru dengan tanda *Diimpor dari Figma*, setelah
+tab desain lain (urutan dan tautan `#f=` desain lama tidak bergeser). Panel kiri tampilan File
+menampilkan asal file, tanggal impor, jumlahnya, dan daftar **Bagian tak terbaca** (atau *Tidak
+ada*). File tanpa `import-report.json` tampil seperti biasa.
+
+**Contoh:** `design/figcraft/contoh-impor/` adalah hasil impor `.fig` yang diekspor FigCraft dari
+`dashboard-mobil` (*round trip*). Jumlah page (3), frame dan layer (711), komponen, instance dan
+variabel (21) sama dengan aslinya, dan mesin tidak melaporkan bagian tak terbaca. Yang hilang tidak
+terdeteksi saat impor: ikatan 30 label tombol ke variabel `Tombol/…` (`componentProperties/Label`).
+Format `.fig` tidak punya tempat untuk ikatan itu, jadi ekspor menulisnya sebagai teks biasa
+(peringatan saat ekspor: *variables bound to properties the format has no field for were written as
+their values*). Label field (`characters`) tetap terikat.
+
+**File Figma asli bisa berbeda dari round trip.** File yang dibuat di Figma memakai fitur yang tidak
+ada di contoh ini (gambar, efek, komponen dari library, mode variabel, prototipe, font lain), dan
+FigCraft bisa melewatkan sebagian. Periksa daftar *Bagian tak terbaca*, lalu bandingkan PNG di
+Figpulu dengan tampilan di Figma sebelum memakai hasilnya.
+
+Karena `contoh-impor` memakai label yang sama dengan `dashboard-mobil`, `figpulu-label.mjs` dengan
+nama pendek (mis. `"No. Order"`) menemukan dua label dan meminta `--file`. *Salin untuk Claude* di
+Figpulu sudah menambahkan `--file` dalam kasus ini.
+
 ## Where it may read and write
 
 Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anything else
@@ -264,7 +322,8 @@ Only **`design/figcraft/`**. figcraft-cli refuses to open, save or export anythi
 | `scripts/figpulu-inventory.mjs` + `.html` | Builds the inventory page (above) |
 | `docs/figpulu-design.md` | Design direction of the inventory page, with the reason for each choice |
 | `scripts/figpulu-label.mjs` | Lists labels and where they are used; changes one everywhere |
-| `scripts/lib/figcraft-client.mjs` | Small `figcraft-cli mcp` client the two scripts share |
+| `scripts/figpulu-import-fig.mjs` | Imports a Figma `.fig` as `design/figcraft/<nama>/<nama>.figcraft` with `import-report.json` (above) |
+| `scripts/lib/figcraft-client.mjs` | Small `figcraft-cli mcp` client the Figpulu scripts share |
 | `design/figcraft/` | The agent's only folder |
 
 Linux only: the release has no `figcraft-cli` for Windows, and on macOS it is a separate zip that
