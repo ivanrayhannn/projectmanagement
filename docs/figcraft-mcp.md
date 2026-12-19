@@ -168,28 +168,61 @@ scroll to move it; **−**, **+**, **Pas layar** in the bar under it (or Ctrl an
 fingers on a touch screen) zoom.
 
 Every Button instance has a connection dot at the right edge of its real position on the card, and
-every card has one at its bottom edge for a frame connection (*setelah jeda*). To connect:
+every card has one at its bottom edge for a frame connection (*setelah jeda*).
 
-- **Drag** a dot onto another card (mouse or touch). A green dashed line follows the pointer, the
-  card under it is highlighted with *Lepas untuk menyambung ke …*, and releasing connects them.
-  Releasing outside a card, or pressing Esc, cancels; a frame cannot lead to itself. Each source has
-  one connection, so dragging it again only changes the target.
-- **Without dragging:** click a dot, or press Enter on it, or pick the button under **Sumber** in the
-  Design panel, then choose the sub page in **Tujuan**.
+**Shared connections.** A connection from a button belongs to its **button ID**, not to one
+instance: it applies to every instance with that ID in every sub page (for example Ekspor Excel,
+`BTN-ORDER-EKSPOR`, in Order 4 and Order 5, or Buat SJ rows R1 to R5). Changing its target once
+changes it everywhere. Per instance the state is one of:
 
-Each connection is drawn as an arrow from the button to the target card, labelled with the button's
-text, or *Setelah N detik* for a frame connection. Clicking the arrow, its label or its row in
-**Sambungan** selects it; the Design panel then shows the source (ID, row, text, frame), the
-trigger (**Klik** or **Setelah jeda** with the number of seconds), the target with a preview, and
-**Hapus sambungan**. The left panel sets the **Titik awal** (start sub page), lists every
-connection with × to delete it, and has **Hapus semua** (with *Urungkan*) and **Pakai contoh alur**,
-which adds the example flow of `dashboard-mobil`: Cari (1 → 2), frame 2 → 4 after 1 second, Buat SJ
-row R1 (4 → SJ 1), Terbitkan (SJ 1 → SJ 2), Kembali ke Order (SJ 2 → 4) and Ubah kriteria (3 → 1).
-Selecting a connected Button in the **File** view shows *Prototype: menuju …* in the Design panel,
+- **Ikut**: leads to the shared target.
+- **Khusus** (exception): this sub page has a target of its own, or *Tanpa sambungan* (no
+  connection there). *Kembalikan ke bersama* removes the exception.
+- **Dilewati**: the instance sits on the target sub page itself, so it is not connected to itself.
+
+Frame connections (*setelah N detik*) and buttons without an ID stay one connection per source.
+
+To connect:
+
+- **Drag** any instance's dot onto another card (mouse or touch). Every instance with the same ID
+  lights up, the left panel says which sub pages follow, and the card under the pointer shows
+  *Lepas untuk menyambung Ekspor Excel di 2 sub page ke …*; releasing sets the shared connection of
+  that ID. Dragging the dot of an instance whose sub page has an exception changes only that
+  exception (*… khusus sub page ini ke …*). Releasing outside a card, or Esc, cancels; a frame cannot
+  lead to itself.
+- **Without dragging:** click a dot, or press Enter on it, or pick the button ID (or a frame) under
+  **Sumber** in the Design panel, then choose the sub page in **Tujuan**.
+
+On the map the lines of all instances that follow meet in one point and continue as **one arrow**
+to the target, labelled with the button text and the count (*Buat SJ ×5*; no count for one). An
+exception is a dashed amber arrow labelled *Khusus: <teks>*; a skipped instance has no line (grey
+dashed outline, *Dilewati* next to it while selected). Frame connections are labelled *Setelah N
+detik*. Overlapping labels move apart along their line.
+
+Selecting a shared connection (its arrow, label, row or a dot) shows in the Design panel: **Sambungan
+bersama** with ID and text, **Pemicu**, **Tujuan** (applies to every sub page that follows),
+**Berlaku di N sub page** with one line per sub page (Ikut / Khusus → target / Dilewati, and
+**Atur khusus**, which opens a target dropdown for that sub page only, or **Kembalikan ke
+bersama**), and **Hapus sambungan bersama**. The left panel sets the **Titik awal**, lists one row
+per shared connection (*BTN-ORDER-EKSPOR, 2 sub page → 1. Form*) with its exceptions and skipped sub
+pages under it, plus the frame connections, each with × to delete; **Hapus semua** (with
+*Urungkan*) and **Pakai contoh alur**, which adds the example flow of `dashboard-mobil` as shared
+connections: Cari (→ 2), frame 2 → 4 after 1 second, Buat SJ (→ SJ 1, all five rows), Terbitkan
+(→ SJ 2), Kembali ke Order (→ 4) and Ubah kriteria (→ 1). Selecting a connected Button in the
+**File** view shows *Prototype: menuju … (bersama)* or *(khusus sub page ini)* in the Design panel,
 linking back here.
 
+**Migration.** Connections saved before shared connections existed (one per button instance) are
+converted once when the page loads: per ID the target most instances had becomes the shared target
+(a tie goes to the first instance in sub page order), and each sub page whose instances led
+elsewhere gets an exception. Instances that were not connected but share the ID now follow the
+shared connection. A notice *Sambungan lama dipindahkan ke sambungan bersama* lists those, once.
+An exception is per sub page, so two rows of the same sub page with different old targets keep the
+more common one (also named in the notice).
+
 **Play** (in the left panel or the bar) opens the start sub page full screen (`#v=play&s=<id>`, so a
-frame can be linked). Only the connected buttons respond: hovering or focusing one outlines it with
+frame can be linked). Only the connected buttons respond, each to its effective target (shared or
+its sub page's exception): hovering or focusing one outlines it with
 its target, clicking it (or Tab and Enter) goes there, and a frame connection runs by itself after
 its delay. Clicking elsewhere briefly shows every clickable area (a steady outline when the system
 asks for reduced motion). The top bar has the sub page name, a hint, **Kembali** (previous sub page),
@@ -198,7 +231,8 @@ asks for reduced motion). The top bar has the sub page name, a hint, **Kembali**
 Limits: connections live in this browser's `localStorage` per design file, like the label edits, so
 another browser or person does not see them and they are **not written to the `.figcraft` file**
 (nor exported with it). After the inventory is rebuilt, a connection whose button or sub page is no
-longer in the file is dropped with a notice. Hotspots are the buttons' rectangles on the PNG, so
+longer in the file is dropped with a notice. Data is saved as `{ v: 2, start, links, shared, exc }`:
+`shared` by button ID, `exc` by `<ID>@<sub page id>`, `links` for frames. Hotspots are the buttons' rectangles on the PNG, so
 there are no overlays, scrolling or animated transitions.
 
 ## Where it may read and write
