@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { ROOT, CLI_VERSION, connect, pageTrees, variableUses } from './lib/figcraft-client.mjs';
 
 const args = process.argv.slice(2);
@@ -155,6 +156,24 @@ function buttonIndex(entry) {
   return [...ids.values()];
 }
 
+// When each file last changed, for the Home page: the date of the last commit that touched it. Without
+// git (or for a file never committed) there is no date, and the page shows none; the file's mtime is
+// not used, since a checkout sets it to the time of the checkout. In a shallow clone (CI checks out one
+// commit) the oldest commit fetched also stands for every earlier one, so its date is not used either.
+const git = (...a) => {
+  try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  catch { return null; }
+};
+const shallowPath = git('rev-parse', '--git-path', 'shallow');
+const shallow = new Set(shallowPath && fs.existsSync(path.resolve(ROOT, shallowPath))
+  ? fs.readFileSync(path.resolve(ROOT, shallowPath), 'utf8').split(/\s+/).filter(Boolean) : []);
+function lastModified(file) {
+  const out = git('log', '-1', '--format=%H %cI', '--', path.relative(ROOT, file));
+  if (!out) return null;
+  const [hash, date] = out.split(' ');
+  return shallow.has(hash) ? null : date || null;
+}
+
 // ---------------------------------------------------------------- walk the files
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true });
@@ -221,6 +240,12 @@ for (const [fi, file] of files.entries()) {
     entry.pages.push(page);
   }
   entry.buttons = buttonIndex(entry);
+  // What the Home page shows on the file's card: its first sub page as the thumbnail, the counts and
+  // when it last changed.
+  const first = entry.pages.flatMap((p) => p.subpages)[0];
+  entry.summary = { pages: entry.pages.length, frames: entry.pages.reduce((n, p) => n + p.subpages.length, 0),
+    buttons: entry.buttons.length, variables: entry.variables.length, thumb: first?.thumb ?? null,
+    thumbW: first?.w ?? null, thumbH: first?.h ?? null, lastModified: lastModified(file) };
   inventory.files.push(entry);
   console.error(`${rel}: ${entry.pages.length} pages, ${entry.pages.reduce((n, p) => n + p.subpages.length, 0)} sub pages`);
 }
