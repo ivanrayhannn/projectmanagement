@@ -37,6 +37,22 @@ grouped by type:
 Each sub page gets a PNG; hovering a row outlines that object on the PNG, and the search box
 filters by text, layer name or colour.
 
+### Home: all design files
+
+Figpulu opens on **Home** (`#v=home`, or no hash): a grid with one card per design file. Each card
+shows the PNG of the file's first sub page, its name, `N page, N frame`, `N tombol, N variabel`,
+`Diubah <tanggal>` and, for a file imported from Figma, the tag `Diimpor dari Figma, <sumber>.fig`.
+The whole card is one link that opens the file (`#f=<i>`). The tab bar holds **Semua file**, which goes
+back to Home, then only the file that is open. Links made before Home (`#v=variables`, `#s=...&o=...`,
+`#b=...`, `#v=proto`, `#v=play`, `#f=1`...) still open the file directly.
+
+The generator adds a `summary` to each file in `inventory.json` (counts, first thumbnail and
+`lastModified`). `lastModified` is the date of the last commit that touched the `.figcraft`
+(`git log -1 --format=%cI`). Without git, for a file never committed, or when that commit is the
+boundary of a shallow clone, it is `null` and the card shows no date; the file's mtime is never used.
+The Pages workflow checks out with the default `fetch-depth: 1`, so its only commit is that boundary
+and the deployed Home shows no date; `fetch-depth: 0` on `actions/checkout` would give real dates there.
+
 ### Button IDs
 
 Every Button instance is named by a fixed ID, `BTN-<PAGE>-<ACTION>` (e.g. `BTN-ORDER-CARI`,

@@ -48,6 +48,33 @@
   .tab { display: flex; align-items: center; gap: 8px; padding: 0 16px; min-width: 150px; font-size: 13px; border-right: 1px solid var(--line); }
   .tab:hover { background: #262626; }
   .tab[aria-current="page"] { background: var(--panel); }
+  /* "Semua file" goes back to Home; after it, only the file that is open has a tab */
+  .tab.home { min-width: 0; color: inherit; text-decoration: none; border-left: 1px solid var(--line); }
+  .tab.home svg { color: var(--muted); }
+  .tab.home[aria-current="page"] svg { color: var(--green-text); }
+
+  /* Home: every design file as FigCraft's file browser shows it, a thumbnail with the name and facts under it */
+  main.home { padding: 28px 32px 48px; max-width: 1280px; }
+  main.home[hidden], .ed[hidden] { display: none; }
+  main.home:focus { outline: none; }
+  .home .head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+  .home h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  .home h1 .n { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .home .gen { margin: 0; color: var(--muted); }
+  .hgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px 24px; }
+  .hfile { display: flex; flex-direction: column; gap: 10px; border-radius: 8px; padding: 6px; margin: -6px; color: inherit; text-decoration: none; }
+  .hfile:hover { background: #333; }
+  .hfile:hover .hth { border-color: var(--edge); }
+  .hfile:focus-visible { outline-offset: 0; border-radius: 8px; }
+  .hth { aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); overflow: hidden; padding: 14px; }
+  .hth img { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
+  .hnm { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; min-width: 0; }
+  .hnm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hnm svg { color: var(--muted); }
+  .hfacts { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); margin: -4px 0 0 22px; }
+  .himp { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-left: 22px; font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--raised); color: var(--ink); }
+  .himp svg { color: var(--purple); }
   /* A file imported from Figma (import-report.json): a tag on its tab, the report in the File panel */
   .tab .imp { flex: none; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--raised); color: var(--ink); white-space: nowrap; }
   .impr .meta { margin: 0 8px 0 0; color: var(--muted); overflow-wrap: anywhere; }
@@ -318,6 +345,12 @@
     body { font-size: 13px; }
     .tabs { height: auto; min-height: 48px; overflow-x: auto; }
     .tab { min-width: 0; }
+    .brand { padding: 0 12px; }
+    .tab { padding: 0 14px; }
+    main.home { padding: 20px 16px 40px; }
+    .hgrid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .hfile { padding: 4px; margin: -4px; }
+    .hth { padding: 10px; }
     .tabs:has(.imp) .tab { flex: none; white-space: nowrap; } /* with an imported file: each name and tag on one line, the bar scrolls */
     .ed { display: flex; flex-direction: column; height: auto; }
     .rail { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px; }
@@ -532,8 +565,10 @@
 <a class="skip" href="#main">Langsung ke kanvas</a>
 <header class="tabs">
   <div class="brand"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v12H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><path d="M6 6h4v4H6z" fill="currentColor"/></svg>Figpulu</div>
+  <a class="tab home" id="hometab" href="#v=home"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 6.5 7 2l5.5 4.5V12.5h-3.5v-3.5h-4v3.5H1.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Semua file</a>
   <nav id="files" aria-label="File desain" style="display:flex"></nav>
 </header>
+<main class="home" id="home" tabindex="-1" hidden></main>
 <div class="ed">
   <nav class="rail" aria-label="Panel kiri">
     <button type="button" data-view="file" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>File</button>
@@ -575,8 +610,13 @@ const groupIcon = (c, l) => l[0].kind === 'component' ? I.comp : iconOf(l[0]);
 // ---------------------------------------------------------------- state (kept in the URL hash)
 const S = { f: 0, view: 'file', p: null, s: null, o: null, label: null, u: null, asset: null, btn: null, zoom: 'fit', q: '', open: new Set(), copied: '',
   lopen: new Set(), cEdit: null, rEdit: null, pop: null, draft: null, err: null, said: '', src: null, psaid: '', pundo: null };
+// Home (the list of design files) is shown for an empty hash or #v=home; any other hash, old links
+// included, opens a file as before.
+const HASH_KEYS = ['f', 'v', 'p', 's', 'o', 'l', 'u', 'a', 'b', 'c'];
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
+  S.home = h.get('v') === 'home' || !HASH_KEYS.some((k) => h.has(k));
+  if (S.home) { S.view = 'file'; S.o = null; S.src = null; return; }
   S.f = Math.min(+h.get('f') || 0, Math.max(0, (DATA?.files?.length || 1) - 1));
   S.view = ['file', 'assets', 'variables', 'buttons', 'proto', 'play'].includes(h.get('v')) ? h.get('v') : 'file';
   S.src = h.get('c');
@@ -609,7 +649,8 @@ const link = (over) => {
   if (st.v !== 'proto') st.c = null;
   const h = new URLSearchParams();
   for (const [k, v] of Object.entries(st)) if (v != null && v !== '' && !(k === 'v' && v === 'file') && !(k === 'f' && v === 0)) h.set(k, v);
-  return '#' + h.toString();
+  // File 0 in the File view has no keys left: name the file, since an empty hash is Home.
+  return '#' + (h.toString() || 'f=0');
 };
 const go = (over) => { const h = link(over); if (h === location.hash) render(); else location.hash = h; };
 const file = () => DATA.files[S.f];
@@ -2020,7 +2061,7 @@ document.addEventListener('change', (e) => {
   if (id === 'ptrig') { l.trig = v === 'delay' ? 'delay' : 'click'; saveProto(); S.focus = '#ptrig'; render(); return; }
   if (id === 'pdelay') { l.delay = clampDelay(v); saveProto(); S.focus = '#pdelay'; render(); }
 });
-window.addEventListener('resize', () => { if (S.view === 'proto' || S.view === 'play') mapInit(); });
+window.addEventListener('resize', () => { if (!S.home && (S.view === 'proto' || S.view === 'play')) mapInit(); });
 window.addEventListener('storage', (e) => { if (DATA?.files?.length && e.key === protoKey()) { loadProto(); render(); } });
 
 // ---------------------------------------------------------------- render
@@ -2034,6 +2075,12 @@ function render() {
     main.innerHTML = '<div class="empty"><h2>Belum ada desain</h2><p>Simpan file .figcraft di <code>design/figcraft/</code>, lalu jalankan <code>node scripts/figpulu-inventory.mjs</code>.</p></div>';
     return;
   }
+  document.getElementById('home').hidden = !S.home;
+  document.querySelector('.ed').hidden = S.home;
+  const ht = document.getElementById('hometab');
+  if (S.home) ht.setAttribute('aria-current', 'page'); else ht.removeAttribute('aria-current');
+  document.querySelector('.skip').textContent = S.home ? 'Langsung ke daftar file' : 'Langsung ke kanvas';
+  if (S.home) { renderHome(); renderPlay(); return; }
   const active = document.activeElement;
   const typing = /^(q|cin|rin|pin)$/.test(active?.id || '') ? active.id : null;
   const key = active?.dataset?.key || typing;
@@ -2043,8 +2090,9 @@ function render() {
   LAST_LABEL = S.label;
   const wrapTop = document.querySelector('.tb-wrap')?.scrollTop ?? 0;
   RENDERING = true;
-  document.getElementById('files').innerHTML = DATA.files.map((f, i) =>
-    `<a class="tab" href="${link({ f: i, p: null, s: null, o: null, l: null, a: null, b: null })}" ${i === S.f ? 'aria-current="page"' : ''} style="color:inherit;text-decoration:none">${esc(f.name)}${f.imported ? '<span class="imp">Diimpor dari Figma</span>' : ''}</a>`).join('');
+  const f = file();
+  document.getElementById('files').innerHTML =
+    `<a class="tab" href="${link({ p: null, s: null, o: null, l: null, a: null, b: null })}" aria-current="page" style="color:inherit;text-decoration:none">${esc(f.name)}${f.imported ? '<span class="imp">Diimpor dari Figma</span>' : ''}</a>`;
   document.querySelectorAll('.rail button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
   const proto = S.view === 'proto' || S.view === 'play';
   left.innerHTML = S.view === 'assets' ? leftAssets() : vars ? leftVariables() : S.view === 'buttons' ? leftButtons() : proto ? leftProto() : leftFile();
@@ -2069,6 +2117,35 @@ function render() {
   else if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
   RENDERING = false;
   if (SCROLL) { SCROLL = false; scrollToLabel(); }
+}
+// Home: one card per design file; the whole card is the link that opens it.
+const dateFmt = (iso, time) => {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}) });
+};
+function renderHome() {
+  document.getElementById('files').innerHTML = '';
+  const card = (f, i) => {
+    const sm = f.summary || {};
+    const subs = f.pages.flatMap((p) => p.subpages);
+    const thumb = sm.thumb ?? subs[0]?.thumb;
+    const n = (k, v) => sm[k] ?? v;
+    const facts = [`${n('pages', f.pages.length)} page, ${n('frames', subs.length)} frame`,
+      `${n('buttons', (f.buttons || []).length)} tombol, ${n('variables', (f.variables || []).length)} variabel`];
+    const changed = sm.lastModified ? dateFmt(sm.lastModified) : '';
+    if (changed) facts.push(`Diubah ${changed}`);
+    const src = f.imported ? (f.imported.source ? `Diimpor dari Figma, ${esc(f.imported.source.split(/[\\/]/).pop())}` : 'Diimpor dari Figma') : '';
+    return `<li><a class="hfile" href="#f=${i}">` +
+      `<div class="hth">${thumb ? `<img src="${esc(thumb)}" alt="" width="${esc(sm.thumbW ?? '')}" height="${esc(sm.thumbH ?? '')}">` : ''}</div>` +
+      `<div class="hnm">${I.page.replace('class="ic"', 'width="14" height="14"')}<span>${esc(f.name)}</span></div>` +
+      `<div class="hfacts">${facts.map((x) => `<span>${x}</span>`).join('')}</div>` +
+      (src ? `<span class="himp"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v7M4 5.5l3 3 3-3M2 10v2.5h10V10" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>${src}</span>` : '') +
+      `</a></li>`;
+  };
+  const gen = DATA.generated ? dateFmt(DATA.generated, true) : '';
+  document.getElementById('home').innerHTML = `<div class="head"><h1>File desain<span class="n">${DATA.files.length}</span></h1>` +
+    (gen ? `<p class="gen">Inventory dibuat ${esc(gen)}</p>` : '') + `</div>` +
+    `<ul class="hgrid">${DATA.files.map(card).join('')}</ul>`;
 }
 // Bring the selected label row into view, with its group heading and open uses when they fit.
 function scrollToLabel() {
@@ -2253,6 +2330,11 @@ window.addEventListener('hashchange', () => {
 if (DATA?.generated) {
   document.getElementById('foot').innerHTML = `Dibuat ${esc(new Date(DATA.generated).toLocaleString('id-ID'))} dengan figcraft-cli ${esc(DATA.figcraftCli)}. Buat ulang: <code>node scripts/figpulu-inventory.mjs</code>`;
 }
+// The skip link goes to the canvas or, on Home, to the list, without touching the hash.
+document.querySelector('.skip').addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById(S.home ? 'home' : 'main').focus();
+});
 if (DATA?.files?.length) readHash();
 SCROLL = S.view === 'variables' && !!S.label;
 render();
