@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uji jembatan FigCraft (dev)</title>
+  <style>
+    html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; }
+    body { display: grid; grid-template-columns: 300px 1fr; }
+    aside { padding: 12px; border-right: 1px solid #ccc; overflow: auto; }
+    aside form, aside section { margin-bottom: 12px; display: grid; gap: 6px; }
+    #status { font-weight: 600; }
+    #log { font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+    #editor { position: relative; min-height: 0; }
+  </style>
+</head>
+<body>
+  <aside>
+    <p>Halaman uji jembatan mode host FigCraft. Bukan UI final.</p>
+    <form id="login">
+      <input name="email" type="email" placeholder="Email" autocomplete="username" required>
+      <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button>Masuk</button>
+    </form>
+    <section>
+      <button id="refresh" type="button">Muat daftar file</button>
+      <ul id="files"></ul>
+    </section>
+    <form id="import">
+      <input name="file" type="file" accept=".fig,.figcraft" required>
+      <button>Import lalu buka</button>
+    </form>
+    <p id="status">Memuat editor...</p>
+    <div id="log"></div>
+  </aside>
+  <main id="editor"></main>
+  <script type="module" src="./host-test.js"></script>
+</body>
+</html>

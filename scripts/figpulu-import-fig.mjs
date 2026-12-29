@@ -16,8 +16,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { ROOT, CLI_VERSION, connect, ensureCli, pageTrees } from './lib/figcraft-client.mjs';
+import { ROOT } from './lib/figcraft-client.mjs';
+import { CLI_VERSION, FigConvertError, convertFig, sniffFig } from './lib/fig-convert.mjs';
 
 const USAGE = 'pemakaian: node scripts/figpulu-import-fig.mjs <file.fig> [--name <nama>] [--force]';
 const die = (msg) => { console.error(`figpulu-import-fig: ${msg}`); process.exit(1); };
@@ -47,9 +47,7 @@ const head = Buffer.alloc(8);
 const fd = fs.openSync(src, 'r');
 const got = fs.readSync(fd, head, 0, 8, 0);
 fs.closeSync(fd);
-const isZip = got >= 4 && head.readUInt32LE(0) === 0x04034b50;
-const isKiwi = head.subarray(0, got).toString('latin1') === 'fig-kiwi';
-if (!isZip && !isKiwi) die(`${path.basename(src)} rusak atau bukan file Figma: isinya bukan arsip .fig (zip) maupun kanvas fig-kiwi.`);
+if (!sniffFig(head.subarray(0, got))) die(`${path.basename(src)} rusak atau bukan file Figma: isinya bukan arsip .fig (zip) maupun kanvas fig-kiwi.`);
 
 const slug = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
@@ -69,74 +67,19 @@ const figCopy = path.join(WORK, `${name}.fig`);
 const outCopy = path.join(WORK, `${name}.figcraft`);
 fs.copyFileSync(src, figCopy);
 
-// ---------------------------------------------------------------- read
-const fc = await connect(WORK);
-let opened;
+// ---------------------------------------------------------------- read, save as .figcraft, check
+let result;
 try {
-  opened = await fc.tool('open_file', { path: figCopy });
+  result = await convertFig({ figPath: figCopy, outPath: outCopy, workDir: WORK });
 } catch (e) {
-  await fc.close();
-  die(`${path.basename(src)} rusak atau tidak bisa dibaca FigCraft: ${String(e.message).replace(/^open_file: /, '')}`);
-}
-const docName = opened.document?.name ?? null;
-const engineWarnings = opened.opened?.warnings || [];
-
-function count(trees, nVariables) {
-  const c = { pages: trees.length, frames: 0, layers: 0, components: 0, instances: 0, texts: 0, variables: nVariables };
-  const pages = [];
-  const walk = (n, acc) => {
-    for (const k of n.children || []) {
-      acc.layers++;
-      if (k.type === 'COMPONENT') c.components++;
-      if (k.type === 'INSTANCE') c.instances++;
-      if (k.type === 'TEXT') c.texts++;
-      walk(k, acc);
-    }
-  };
-  for (const t of trees) {
-    const acc = { layers: 0 };
-    walk(t, acc);
-    const frames = (t.children || []).filter((k) => ['FRAME', 'SECTION', 'COMPONENT', 'COMPONENT_SET', 'GROUP'].includes(k.type)).length;
-    c.frames += frames;
-    c.layers += acc.layers;
-    pages.push({ name: t.name, frames, layers: acc.layers });
-  }
-  return { counts: c, pages };
-}
-const nVars = async () => ((await fc.cmd('variable.list')).variables || []).length;
-const before = count(await pageTrees(fc), await nVars());
-if (!before.counts.pages) { await fc.close(); die(`${path.basename(src)} terbuka tapi tidak berisi page; file mungkin rusak.`); }
-
-// ---------------------------------------------------------------- save as .figcraft and check it
-await fc.tool('save_file', { path: outCopy });
-let after;
-try {
-  await fc.tool('open_file', { path: outCopy });
-  after = count(await pageTrees(fc), await nVars());
-} catch (e) {
-  await fc.close();
+  if (!(e instanceof FigConvertError)) throw e;
+  if (e.code === 'unreadable') die(`${path.basename(src)} rusak atau tidak bisa dibaca FigCraft: ${e.message}`);
+  if (e.code === 'empty') die(`${path.basename(src)} ${e.message}`);
   die(`hasil .figcraft tidak bisa dibuka lagi (${e.message}); tidak ada yang disimpan`);
 }
-await fc.close();
-
-// Notes and missing fonts from `figcraft-cli info` (the same reader as open_file).
-let info = { notes: [], missingFonts: [] };
-try {
-  info = JSON.parse(execFileSync(ensureCli(), ['info', figCopy, '--json', '--automation-read-root', WORK],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FIGCRAFT_NO_SYSTEM_FONTS: process.env.FIGCRAFT_NO_SYSTEM_FONTS ?? '1' } }));
-} catch (e) {
-  console.error(`figpulu-import-fig: figcraft-cli info gagal, catatan tambahan dilewati (${String(e.stderr || e.message).trim()})`);
-}
-
-const warnings = [...new Set([...engineWarnings, ...(info.notes || [])])];
-const missingFonts = info.missingFonts || [];
-const diffs = Object.keys(before.counts).filter((k) => before.counts[k] !== after.counts[k])
-  .map((k) => `${k}: ${before.counts[k]} di .fig, ${after.counts[k]} di .figcraft`);
-const unreadable = [
-  ...warnings.map((text) => ({ kind: 'engine', text })),
-  ...missingFonts.map((f) => ({ kind: 'font', text: `Font ${f.family} tidak tersedia di FigCraft (${f.layers} layer); teksnya tampil dengan font pengganti.` })),
-  ...diffs.map((d) => ({ kind: 'check', text: `Jumlah berubah setelah disimpan sebagai .figcraft, ${d}.` })),
-];
+if (result.infoError) console.error(`figpulu-import-fig: figcraft-cli info gagal, catatan tambahan dilewati (${result.infoError})`);
+const { documentName: docName, warnings, missingFonts, unreadable } = result;
+const after = { counts: result.counts, pages: result.pages };
 
 const sha256 = crypto.createHash('sha256').update(fs.readFileSync(src)).digest('hex');
 const report = {
@@ -147,10 +90,10 @@ const report = {
   output: { figcraft: `${name}.figcraft`, figcraftBytes: fs.statSync(outCopy).size, fig: `${name}.fig` },
   counts: after.counts,
   pages: after.pages,
-  images: opened.opened?.summary?.images ?? info.images ?? 0,
+  images: result.images,
   warnings,
   missingFonts,
-  check: { reopened: true, sameCounts: diffs.length === 0, differences: diffs },
+  check: result.check,
   unreadable,
 };
 

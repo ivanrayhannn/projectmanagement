@@ -29,3 +29,6 @@ smoke-output/
 
 # Figpulu inventory output (scripts/figpulu-inventory.mjs); CI publishes it at /figpulu/
 design/figcraft/inventory/
+
+# FigCraft web build embedded by Studio (scripts/studio-figcraft.mjs): about 26 MB, never in git
+studio-dist/
