@@ -55,3 +55,19 @@ export const notificationChannel = pgEnum('notification_channel', ['in-app', 'em
 
 // How a person groups the Kanban board into swimlanes (PRD Modul 6: by assignee, module or priority).
 export const boardSwimlane = pgEnum('board_swimlane', ['none', 'assignee', 'module', 'priority'])
+
+// FigCraft / Figpulu design files (docs/figcraft-db.md).
+// How a design file started: drawn in FigCraft, or imported from a Figma .fig or a .figcraft file.
+export const designFileSource = pgEnum('design_file_source', ['created', 'imported_fig', 'imported_figcraft'])
+
+// Why a version exists: a save from the editor, an import, or a restore of an older version.
+export const designVersionOrigin = pgEnum('design_version_origin', ['save', 'import', 'restore'])
+
+// What a person a file is shared with may do. The owner is not a share row.
+export const fileShareRole = pgEnum('file_share_role', ['editor', 'viewer'])
+
+// Format of an imported source file.
+export const importSourceFormat = pgEnum('import_source_format', ['fig', 'figcraft'])
+
+// Outcome of an audited action: done, failed (bad input, wrong password) or refused by access rules.
+export const auditResult = pgEnum('audit_result', ['success', 'failure', 'denied'])
